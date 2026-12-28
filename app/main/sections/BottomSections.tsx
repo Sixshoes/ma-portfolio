@@ -5,10 +5,12 @@ import { motion, useInView, useReducedMotion } from 'motion/react';
 import { Check, Copy, Download, Mail } from 'lucide-react';
 import { EDITORIAL_EASE, InkRule } from '@/app/components/EditorialMotion';
 import { RadialRankGauge } from '@/app/components/RadialRankGauge';
+import { ScholarlyCertificatesPanel } from '@/app/components/ScholarlyCertificatesPanel';
 import { copyTextToClipboard } from '@/lib/clientUtils';
 import { useRenderProfiler } from './useRenderProfiler';
 import { uiTokens } from './uiTokens';
 import { impactData } from '@/lib/impactData';
+import type { ContactText, ImpactText } from '@/lib/i18n';
 
 const DEVELOPER_EMAIL = 'wl03112816@gmail.com';
 const DEVELOPER_MAILTO =
@@ -16,45 +18,8 @@ const DEVELOPER_MAILTO =
 
 type BottomSectionsProps = {
   t: {
-    impact: {
-      title: string;
-      subtitle: string;
-      ndhu: string;
-      ndhuLocation: string;
-      fgu: string;
-      fguLocation: string;
-      worldRank: string;
-      countryRank: string;
-      uniRank: string;
-      hIndex: string;
-      total: string;
-      last5: string;
-      ratio: string;
-      source: string;
-    };
-    contact: {
-      title: string;
-      subtitle: string;
-      labelEmail: string;
-      labelPhone: string;
-      labelFax: string;
-      email: string;
-      emailAdditional?: string[];
-      phone: string;
-      phoneHref?: string;
-      fax: string;
-      copyAction: string;
-      copiedAction: string;
-      vcard: string;
-      vcardModal: {
-        add: string;
-        click: string;
-        downloadTooltip: string;
-      };
-      footer: string;
-      developer: string;
-      backToTop: string;
-    };
+    impact: ImpactText;
+    contact: ContactText;
   };
   lang: 'en' | 'zh';
   serverYear?: number;
@@ -157,13 +122,26 @@ function BottomSectionsComponent({
                 {t.impact.source}
               </p>
             </div>
-            <p className="mt-2.5 text-sm text-[var(--app-muted)]">
+            <p className="mt-2.5 text-sm leading-relaxed text-[var(--app-muted)]">
               {isZh
-                ? `註：本區採 AD Scientific Index（Google Scholar 基準），與首頁總覽之 Scopus 資料庫統計口徑（H-Index ${hIndexValue}）不同。`
-                : `Note: Metrics below follow AD Scientific Index (Google Scholar), whereas the overview stats above are sourced from Scopus (H-Index ${hIndexValue}).`}
+                ? `口徑說明：首頁總覽採 Scopus 資料庫 H-Index ${hIndexValue}；官方證書區採 Scholarly Index 2026 版本 H-Index 49；下方機構排名儀表採 AD Scientific Index Google Scholar 基準，東華 62、佛大 52。`
+                : `Database methodology: overview metrics use Scopus H-Index ${hIndexValue}, verified certificates follow Scholarly Index 2026 H-Index 49, and institutional gauges below use AD Scientific Index Google Scholar baselines with NDHU 62 and FGU 52.`}
             </p>
           </div>
-          <InkRule thick className="mb-8" />
+          <InkRule thick className="mb-10" />
+
+          {/* Scholarly Index 2026 官方簽署驗證證書雙展櫃 */}
+          <ScholarlyCertificatesPanel lang={lang} labels={t.impact} />
+
+          {/* AD Scientific Index 機構排名儀表環小標題 */}
+          <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="font-editorial text-2xl font-semibold tracking-[-0.015em] text-[var(--app-ink)]">
+              {isZh ? 'AD Scientific Index 雙校影響力排名' : 'AD Scientific Index Institutional Gauges'}
+            </h3>
+            <span className="font-mono text-xs text-[var(--app-muted)]">
+              {isZh ? '東華 #1 · 佛光 #2' : 'NDHU #1 · FGU #2'}
+            </span>
+          </div>
 
           <div ref={impactGridRef} className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {institutions.map((inst, idx) => (

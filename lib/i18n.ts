@@ -121,6 +121,15 @@ export type AboutText = {
 export type ImpactText = {
   title: string;
   subtitle: string;
+  certificatesTag: string;
+  certificatesTitle: string;
+  certificatesSubtitle: string;
+  verifyOnline: string;
+  downloadPdf: string;
+  inspectCert: string;
+  certIdLabel: string;
+  issuedLabel: string;
+  methodologyLink: string;
   ndhu: string;
   ndhuLocation: string;
   fgu: string;
@@ -321,6 +330,8 @@ export const dict: Record<Lang, I18nDict> = {
       ],
       awardsLabel: 'Honors & Awards',
       awards: [
+        'Scholarly Index World Rank #145 & Taiwan Rank #1 in Transition Metal Oxide Nanomaterials (2026)',
+        'Scholarly Index World Top 1% Scholar in Materials Science (2026)',
         'Visiting Distinguished Professor, Indian Institute of Technology Indore (IITI) (2025)',
         'Fellow, International Association of Advanced Materials (IAAM) (2025)',
         'Vebleo Fellow (2025)',
@@ -339,6 +350,15 @@ export const dict: Record<Lang, I18nDict> = {
     impact: {
       title: 'Scientific',
       subtitle: 'Impact',
+      certificatesTag: 'Official Verified · 2026',
+      certificatesTitle: 'Scholarly Index Verified Certificates',
+      certificatesSubtitle: 'Signed official ranking records issued by Scholarly Index Top1000 Scholar.',
+      verifyOnline: 'Verify Online',
+      downloadPdf: 'Download PDF',
+      inspectCert: 'Inspect certificate',
+      certIdLabel: 'Certificate ID',
+      issuedLabel: 'Issued',
+      methodologyLink: 'Methodology',
       ndhu: 'National Dong Hwa University',
       ndhuLocation: 'Hualien, Taiwan',
       fgu: 'Fo Guang University',
@@ -521,6 +541,8 @@ export const dict: Record<Lang, I18nDict> = {
       ],
       awardsLabel: '榮譽與獲獎',
       awards: [
+        'Scholarly Index 過渡金屬氧化物奈米材料全球第 145 名與台灣第 1 名認證 (2026)',
+        'Scholarly Index 材料科學全球前 1% 頂尖學者認證 (2026)',
         '印度理工學院印多爾分校 (IITI) 訪問特聘教授 (2025)',
         '國際先進材料協會 (IAAM) Fellow (2025)',
         'Vebleo Fellow (2025)',
@@ -539,6 +561,15 @@ export const dict: Record<Lang, I18nDict> = {
     impact: {
       title: '學術',
       subtitle: '影響力',
+      certificatesTag: '官方簽署驗證 · 2026',
+      certificatesTitle: 'Scholarly Index 官方排名驗證證書',
+      certificatesSubtitle: '收錄自 Scholarly Index Top1000 Scholar 2026 官方版本，支援線上即時核驗與原檔下載。',
+      verifyOnline: '線上核驗',
+      downloadPdf: '下載 PDF 原檔',
+      inspectCert: '放大檢視證書',
+      certIdLabel: '證書編號',
+      issuedLabel: '核發日期',
+      methodologyLink: '評比方法論',
       ndhu: '國立東華大學',
       ndhuLocation: '台灣・花蓮',
       fgu: '佛光大學',

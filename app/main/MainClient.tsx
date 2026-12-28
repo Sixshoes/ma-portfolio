@@ -211,6 +211,7 @@ export function MainClient({
           statsText={t.stats}
           researchText={t.research}
           lang={lang}
+          isMobile={isMobile}
           totalPubs={totalPubs}
           totalCitations={totalCitations}
           hIndexValue={hIndexValue}

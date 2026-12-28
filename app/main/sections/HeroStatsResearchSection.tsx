@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  ShieldCheck,
   ZoomIn,
 } from 'lucide-react';
 import {
@@ -18,7 +19,7 @@ import {
 import { DomainDonutChart } from '@/app/components/DomainDonutChart';
 import { ChalkboardFallbackGraphic } from '@/app/components/ChalkboardFallbackGraphic';
 import { ChalkboardGallerySection } from '@/app/components/ChalkboardGallerySection';
-import { ResearchPhysicsGlyph } from '@/app/components/ResearchPhysicsGlyph';
+import { ThreePhysicsStageShell } from '@/app/components/ThreePhysicsStageShell';
 import {
   FigureLightboxModal,
   type FigureLightboxPayload,
@@ -66,6 +67,7 @@ type HeroStatsResearchSectionProps = {
   statsText: StatsText;
   researchText: ResearchText;
   lang: 'en' | 'zh';
+  isMobile?: boolean;
   totalPubs: number | string;
   totalCitations: number | string;
   hIndexValue?: number | string;
@@ -81,6 +83,7 @@ function HeroStatsResearchSectionComponent({
   statsText,
   researchText,
   lang,
+  isMobile = false,
   totalPubs,
   totalCitations,
   hIndexValue,
@@ -100,8 +103,8 @@ function HeroStatsResearchSectionComponent({
   }, [chalkboards]);
 
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
+  const [selectedStageIdx, setSelectedStageIdx] = useState(0);
   const [failedHeroIds, setFailedHeroIds] = useState<Record<string, boolean>>({});
-  const [hoveredBlueprintIdx, setHoveredBlueprintIdx] = useState<number | null>(null);
   const [lightbox, setLightbox] = useState<FigureLightboxPayload | null>(null);
   const heroBoardImgRef = useRef<HTMLImageElement>(null);
 
@@ -213,6 +216,35 @@ function HeroStatsResearchSectionComponent({
               >
                 {heroText.desc}
               </motion.p>
+
+              {/* 2026 官方排名驗證直達膠囊 */}
+              <motion.div
+                initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: reduceMotion ? 0 : 0.5, delay: 0.2, ease: EDITORIAL_EASE }}
+                className="mt-4 flex flex-wrap items-center gap-2"
+              >
+                <a
+                  href="#scholarly-certificates"
+                  onClick={(e) => scrollToSection(e, 'scholarly-certificates')}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#C88A2B]/45 bg-[#D99B32]/14 px-3.5 py-1 text-xs font-semibold text-[#7A4B08] transition-colors hover:border-[#C88A2B] hover:bg-[#D99B32] hover:text-[#1A1205] dark:border-[#F3DF87]/35 dark:bg-[#F3DF87]/12 dark:text-[#F3DF87] dark:hover:bg-[#F3DF87] dark:hover:text-[#152820]"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  {isZh
+                    ? 'Scholarly Index 2026 · 材料科學全球前 1%'
+                    : 'Scholarly Index 2026 · World Top 1% Materials Science'}
+                </a>
+                <a
+                  href="#scholarly-certificates"
+                  onClick={(e) => scrollToSection(e, 'scholarly-certificates')}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#1B4965]/30 bg-[var(--app-surface-card)]/90 px-3.5 py-1 text-xs font-semibold text-[var(--app-accent)] transition-colors hover:border-[var(--app-accent)] hover:bg-[var(--app-accent)] hover:text-[var(--app-bg)]"
+                >
+                  <Award className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  {isZh
+                    ? 'TMO 奈米材料台灣第 1 · 全球 #145'
+                    : 'TMO Nanomaterials · TW #1 · World #145'}
+                </a>
+              </motion.div>
             </div>
 
             <motion.div
@@ -503,11 +535,11 @@ function HeroStatsResearchSectionComponent({
             className="mb-14 h-px w-full border-b border-dashed border-[#3B6251]"
           />
 
-          {/* 下半層：五大研究領域粉筆科學藍圖展櫃 */}
+          {/* 下半層：五大研究領域純 3D 互動展廳（已移除重複之 2D 藍圖卡片） */}
           <div id="research" className="scroll-mt-24">
             <div className="mb-8">
               <span className="inline-flex items-center rounded-full border border-[#E88D84]/40 bg-[#152820] px-3.5 py-1 font-mono text-xs font-medium tracking-wider text-[#E88D84]">
-                {isZh ? '五大研究藍圖展櫃' : 'FIVE SCIENTIFIC BLUEPRINTS'}
+                {isZh ? '五大研究領域 3D 展廳' : 'INTERACTIVE 3D RESEARCH HALL'}
               </span>
               <h2 className="font-editorial mt-3 text-3xl font-semibold tracking-tight text-[#F4F1EA] sm:text-4xl">
                 {lang === 'en'
@@ -516,121 +548,18 @@ function HeroStatsResearchSectionComponent({
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-              {domainStats.map(({ domain, count, citations }, i) => {
-                const textItem = researchText.items[i];
-                const isSelected = activeDomainId === domain.id;
-                const isHovered = hoveredBlueprintIdx === i;
-
-                return (
-                  <motion.article
-                    key={domain.id}
-                    initial={reduceMotion ? false : { opacity: 0, y: 14 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, margin: '-50px' }}
-                    transition={{
-                      duration: reduceMotion ? 0 : 0.48,
-                      delay: reduceMotion ? 0 : i * 0.055,
-                      ease: EDITORIAL_EASE,
-                    }}
-                    onMouseEnter={() => setHoveredBlueprintIdx(i)}
-                    onMouseLeave={() =>
-                      setHoveredBlueprintIdx((prev) => (prev === i ? null : prev))
-                    }
-                    className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border p-4 transition-all duration-300 ${
-                      i === 4 ? 'sm:col-span-2 lg:col-span-1' : ''
-                    } ${
-                      isSelected
-                        ? 'border-[#F3DF87] bg-[#142920] shadow-[0_14px_34px_-16px_rgba(243,223,135,0.28)]'
-                        : 'border-[#2F5243] bg-[#152820]/90 hover:-translate-y-1 hover:border-[#F3DF87]/65 hover:bg-[#142920]'
-                    }`}
-                  >
-                    <div>
-                      {/* 頂部礦物五色圓潤徽章與篇數 */}
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={`inline-flex h-9 w-9 items-center justify-center rounded-xl font-editorial text-sm font-bold shadow-sm ${
-                            domain.color === '#C88A2B' ? 'text-[#1A1205]' : 'text-white'
-                          }`}
-                          style={{ backgroundColor: domain.color }}
-                        >
-                          {domain.roman}
-                        </span>
-                        <span className="rounded-full bg-[#1F3A2F] px-2.5 py-0.5 font-mono text-xs text-[#F3DF87] [font-variant-numeric:tabular-nums]">
-                          {count} {isZh ? '篇' : 'pubs'}
-                        </span>
-                      </div>
-
-                      {/* 彈性高度透明粉筆藍圖框（h-auto 避免第 IV/V 張雙行公式壓線溢位，無底色接縫補丁） */}
-                      <button
-                        type="button"
-                        aria-pressed={isSelected}
-                        aria-label={
-                          isZh
-                            ? `依「${textItem?.title ?? domain.labelZh}」篩選論文（${count} 篇）`
-                            : `Filter publications by ${textItem?.title ?? domain.labelEn} (${count} works)`
-                        }
-                        onClick={() => onFilterByDomain(domain.id)}
-                        className="my-3 flex h-auto min-h-[192px] w-full cursor-pointer flex-col items-center justify-between gap-2.5 rounded-xl border border-dashed border-[#34594A] bg-transparent px-3 py-3.5 transition-colors group-hover:border-[#F3DF87]/55"
-                      >
-                        <ResearchPhysicsGlyph
-                          index={i}
-                          isActive={isHovered || isSelected}
-                          variant="blueprint"
-                          chalkAccent={domain.chalkColor}
-                        />
-                        <span
-                          className="flex min-h-[2.5rem] items-center justify-center text-center font-mono text-[11.5px] leading-snug tracking-tight"
-                          style={{ color: domain.chalkColor }}
-                        >
-                          {domain.formulaTag}
-                        </span>
-                      </button>
-
-                      {/* 標題與簡介 */}
-                      <h3 className="font-editorial text-lg font-semibold leading-snug text-[#F4F1EA] group-hover:text-[#F3DF87]">
-                        {textItem?.title ?? (isZh ? domain.labelZh : domain.labelEn)}
-                      </h3>
-                      {textItem?.desc ? (
-                        <p className="mt-2 line-clamp-4 text-[14px] leading-relaxed text-[#B6D1C6]">
-                          {textItem.desc}
-                        </p>
-                      ) : null}
-                    </div>
-
-                    {/* 底部材料關鍵詞圓角膠囊（固定最小高度對齊分隔線）＋ 引用數與篩選鈕 */}
-                    <div className="mt-4 space-y-3 border-t border-[#28473A] pt-3">
-                      <div className="flex min-h-[3.75rem] flex-wrap content-start gap-1.5">
-                        {domain.keywords.slice(0, 3).map((kw) => (
-                          <button
-                            key={kw.label}
-                            type="button"
-                            onClick={() => onFilterByKeyword(kw.query)}
-                            className="rounded-full border border-[#34594A] bg-[#1B3329] px-2.5 py-0.5 font-mono text-xs text-[#D7E6DF] transition-colors hover:border-[#F3DF87] hover:text-[#F3DF87]"
-                          >
-                            {kw.label}
-                          </button>
-                        ))}
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-mono text-[#BFD3C8] [font-variant-numeric:tabular-nums]">
-                          {citations.toLocaleString('en-US')} {isZh ? '引' : 'cit.'}
-                        </span>
-                        <button
-                          type="button"
-                          aria-pressed={isSelected}
-                          onClick={() => onFilterByDomain(domain.id)}
-                          className="inline-flex items-center gap-1 rounded-full bg-[#F3DF87]/15 px-3 py-1 font-medium text-[#F3DF87] transition-colors hover:bg-[#F3DF87] hover:text-[#152820]"
-                        >
-                          {isZh ? '篩選' : 'Filter'}
-                          <ArrowDown className="h-3.5 w-3.5" aria-hidden />
-                        </button>
-                      </div>
-                    </div>
-                  </motion.article>
-                );
-              })}
+            <div id="physics-stage" className="scroll-mt-24">
+              <ThreePhysicsStageShell
+                domainStats={domainStats}
+                researchItems={researchText.items}
+                selectedIdx={selectedStageIdx}
+                onSelectIdx={setSelectedStageIdx}
+                activeDomainId={activeDomainId}
+                lang={lang}
+                isMobile={isMobile}
+                onFilterByDomain={onFilterByDomain}
+                onFilterByKeyword={onFilterByKeyword}
+              />
             </div>
           </div>
         </div>
