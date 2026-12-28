@@ -27,6 +27,16 @@
   z-index: 9999;
 }
 
+/* 僅於主題切換瞬間啟用輕量背景與邊框柔順過渡，避免影響平時互動與捲動效能 */
+html[data-theme-transitioning="true"] body,
+html[data-theme-transitioning="true"] nav,
+html[data-theme-transitioning="true"] section,
+html[data-theme-transitioning="true"] .atlas-card {
+  transition:
+    background-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* 晝讀圖鑑版（預設：石灰岩紙底 × 典藏淺紙 × 暖礦石展廳） */
 :root,
 [data-theme="light"] {

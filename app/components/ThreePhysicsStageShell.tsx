@@ -229,7 +229,7 @@ function ThreePhysicsStageShellComponent({
             </span>
             {!webglFailed ? (
               <span className="rounded-full border border-[#5D8D81]/45 bg-[#152820]/80 px-2.5 py-1 font-mono text-[11px] text-[#BFD3C8] backdrop-blur-sm">
-                WebGL
+                {isMobile || reduceMotion ? 'WebGL · Lite' : 'WebGL · Cinema PBR'}
               </span>
             ) : null}
           </div>

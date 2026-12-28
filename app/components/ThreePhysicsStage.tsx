@@ -2,6 +2,11 @@
 
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 export type ThreePhysicsStageProps = {
   domainIndex: number;
@@ -27,6 +32,14 @@ type DynamicControlState = {
   reduceMotion: boolean;
 };
 
+type SharedAssets = {
+  glowTexture: THREE.CanvasTexture | null;
+  ceramicNormal: THREE.CanvasTexture | null;
+  ceramicRoughness: THREE.CanvasTexture | null;
+  substrateBump: THREE.CanvasTexture | null;
+  textureSet: Set<THREE.Texture>;
+};
+
 type SpecimenHandle = {
   group: THREE.Group;
   update: (elapsed: number, dt: number, controls: DynamicControlState) => void;
@@ -35,6 +48,12 @@ type SpecimenHandle = {
   defaultRadius: number;
 };
 
+function seededUnit(seed: number): number {
+  const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/** 建立柔和徑向發光載子微粒貼圖 */
 function createSoftGlowTexture(): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const size = 64;
@@ -45,7 +64,7 @@ function createSoftGlowTexture(): THREE.CanvasTexture | null {
   if (!ctx) return null;
   const grad = ctx.createRadialGradient(size / 2, size / 2, 1, size / 2, size / 2, size / 2);
   grad.addColorStop(0, 'rgba(255,250,235,1)');
-  grad.addColorStop(0.35, 'rgba(243,223,135,0.65)');
+  grad.addColorStop(0.32, 'rgba(243,223,135,0.72)');
   grad.addColorStop(1, 'rgba(243,223,135,0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
@@ -54,6 +73,121 @@ function createSoftGlowTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
+/** 建立程序化陶瓷／金屬氧化物微晶顆粒法線與粗糙度貼圖（消除塑膠平滑感） */
+function createCeramicMicroTextures(): {
+  normal: THREE.CanvasTexture | null;
+  roughness: THREE.CanvasTexture | null;
+} {
+  if (typeof document === 'undefined') return { normal: null, roughness: null };
+  const size = 256;
+  const height = new Float32Array(size * size);
+
+  // 多頻率平滑結晶微紋理高度場
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const idx = y * size + x;
+      const n1 = Math.sin(x * 0.21 + y * 0.07) * Math.cos(y * 0.19 - x * 0.05) * 0.35;
+      const n2 = seededUnit(x * 13.7 + y * 29.3) * 0.55;
+      const streak = Math.sin(x * 0.65) * 0.12;
+      height[idx] = 0.5 + (n1 + n2 + streak) * 0.32;
+    }
+  }
+
+  const normCanvas = document.createElement('canvas');
+  normCanvas.width = size;
+  normCanvas.height = size;
+  const normCtx = normCanvas.getContext('2d');
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = size;
+  roughCanvas.height = size;
+  const roughCtx = roughCanvas.getContext('2d');
+
+  if (!normCtx || !roughCtx) return { normal: null, roughness: null };
+
+  const normImg = normCtx.createImageData(size, size);
+  const roughImg = roughCtx.createImageData(size, size);
+  const strength = 2.4;
+
+  for (let y = 0; y < size; y++) {
+    const yUp = (y - 1 + size) % size;
+    const yDn = (y + 1) % size;
+    for (let x = 0; x < size; x++) {
+      const xLt = (x - 1 + size) % size;
+      const xRt = (x + 1) % size;
+      const dx = (height[y * size + xRt] - height[y * size + xLt]) * strength;
+      const dy = (height[yDn * size + x] - height[yUp * size + x]) * strength;
+      const len = Math.hypot(dx, dy, 1);
+      const p = (y * size + x) * 4;
+      normImg.data[p] = Math.round((-dx / len * 0.5 + 0.5) * 255);
+      normImg.data[p + 1] = Math.round((-dy / len * 0.5 + 0.5) * 255);
+      normImg.data[p + 2] = Math.round((1 / len * 0.5 + 0.5) * 255);
+      normImg.data[p + 3] = 255;
+
+      const rv = Math.max(0, Math.min(255, Math.round((0.55 + (height[y * size + x] - 0.5) * 0.65) * 255)));
+      roughImg.data[p] = rv;
+      roughImg.data[p + 1] = rv;
+      roughImg.data[p + 2] = rv;
+      roughImg.data[p + 3] = 255;
+    }
+  }
+
+  normCtx.putImageData(normImg, 0, 0);
+  roughCtx.putImageData(roughImg, 0, 0);
+
+  const normal = new THREE.CanvasTexture(normCanvas);
+  normal.wrapS = THREE.RepeatWrapping;
+  normal.wrapT = THREE.RepeatWrapping;
+  normal.repeat.set(2, 3);
+  normal.needsUpdate = true;
+
+  const roughness = new THREE.CanvasTexture(roughCanvas);
+  roughness.wrapS = THREE.RepeatWrapping;
+  roughness.wrapT = THREE.RepeatWrapping;
+  roughness.repeat.set(2, 3);
+  roughness.needsUpdate = true;
+
+  return { normal, roughness };
+}
+
+/** 建立藍寶石／FTO 晶圓載台同心蝕刻凹凸貼圖 */
+function createSubstrateEtchTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, size, size);
+
+  const cx = size / 2;
+  const cy = size / 2;
+  for (let r = 24; r < 248; r += 18) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = r % 54 === 0 ? '#a8a8a8' : '#646464';
+    ctx.lineWidth = r % 54 === 0 ? 2 : 1;
+    ctx.stroke();
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * 32, cy + Math.sin(a) * 32);
+    ctx.lineTo(cx + Math.cos(a) * 244, cy + Math.sin(a) * 244);
+    ctx.strokeStyle = 'rgba(155,155,155,0.45)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** 建立極點精靈標籤（維持清晰單色不誤觸發 Bloom 溢出） */
 function createTextSprite(text: string, color: string): THREE.Sprite | null {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
@@ -68,6 +202,7 @@ function createTextSprite(text: string, color: string): THREE.Sprite | null {
   ctx.fillStyle = color;
   ctx.fillText(text, canvas.width / 2, canvas.height / 2);
   const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
   texture.needsUpdate = true;
   const material = new THREE.SpriteMaterial({
     map: texture,
@@ -79,11 +214,134 @@ function createTextSprite(text: string, color: string): THREE.Sprite | null {
   return sprite;
 }
 
+/** 暗房光學漸層與微粒噪點全螢幕背景著色器（與 #102019 無縫融合且杜絕 UnrealBloomPass alpha 黑底問題） */
+function createDarkroomBackdrop(): { mesh: THREE.Mesh; uniforms: { uTime: { value: number } } } {
+  const uniforms = {
+    uTime: { value: 0 },
+    uBaseColor: { value: new THREE.Color('#0C1813') },
+    uMidColor: { value: new THREE.Color('#132720') },
+    uWarmSpot: { value: new THREE.Color('#2B2212') },
+    uCoolLift: { value: new THREE.Color('#112936') },
+  };
+  const mat = new THREE.ShaderMaterial({
+    uniforms,
+    depthTest: false,
+    depthWrite: false,
+    transparent: false,
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = vec4(position.xy, 0.9999, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uBaseColor;
+      uniform vec3 uMidColor;
+      uniform vec3 uWarmSpot;
+      uniform vec3 uCoolLift;
+      varying vec2 vUv;
+
+      float hash12(vec2 p) {
+        vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+        p3 += dot(p3, p3.yzx + 33.33);
+        return fract((p3.x + p3.y) * p3.z);
+      }
+
+      void main() {
+        vec2 c = vUv - vec2(0.5);
+        float centerLift = exp(-dot(c * vec2(1.15, 1.35), c * vec2(1.15, 1.35)) * 2.5);
+        vec3 col = mix(uBaseColor, uMidColor, centerLift);
+
+        // 棚拍右上暖金柔光暈
+        vec2 warmD = vUv - vec2(0.84, 0.86);
+        float warmGlow = exp(-dot(warmD, warmD) * 4.5);
+        col += uWarmSpot * warmGlow * 0.2;
+
+        // 中心光學鋼藍補光
+        vec2 coolD = vUv - vec2(0.46, 0.44);
+        float coolGlow = exp(-dot(coolD, coolD) * 4.2);
+        col += uCoolLift * coolGlow * 0.18;
+
+        // 極柔和四角暗角
+        float vig = smoothstep(0.95, 0.22, length(c * vec2(1.32, 1.25)));
+        col *= mix(0.76, 1.0, vig);
+
+        // 細微底片噪點僅用於消除暗部色階斷層
+        float grain = (hash12(gl_FragCoord.xy + fract(uTime * 0.1) * 100.0) - 0.5) * 0.005;
+        col = max(vec3(0.0), col + grain);
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = -1000;
+  return { mesh, uniforms };
+}
+
+/** 建立客製 GLSL 菲涅爾光學薄膜／玻璃著色器（透亮中央＋優雅掠射光邊） */
+function createFresnelShellMaterial(options: {
+  rimColor: string;
+  coreColor: string;
+  power?: number;
+  baseAlpha?: number;
+  rimAlpha?: number;
+  doubleSide?: boolean;
+}): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uRimColor: { value: new THREE.Color(options.rimColor) },
+      uCoreColor: { value: new THREE.Color(options.coreColor) },
+      uPower: { value: options.power ?? 2.6 },
+      uBaseAlpha: { value: options.baseAlpha ?? 0.06 },
+      uRimAlpha: { value: options.rimAlpha ?? 0.58 },
+    },
+    transparent: true,
+    depthWrite: false,
+    side: options.doubleSide ? THREE.DoubleSide : THREE.FrontSide,
+    vertexShader: /* glsl */ `
+      varying vec3 vNormalView;
+      varying vec3 vViewDir;
+      void main() {
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vNormalView = normalize(normalMatrix * normal);
+        vViewDir = normalize(-mvPos.xyz);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uRimColor;
+      uniform vec3 uCoreColor;
+      uniform float uPower;
+      uniform float uBaseAlpha;
+      uniform float uRimAlpha;
+      varying vec3 vNormalView;
+      varying vec3 vViewDir;
+      void main() {
+        float ndv = abs(dot(normalize(vNormalView), normalize(vViewDir)));
+        float fresnel = pow(clamp(1.0 - ndv, 0.0, 1.0), uPower);
+        vec3 col = mix(uCoreColor, uRimColor * 1.18, fresnel);
+        float alpha = mix(uBaseAlpha, uRimAlpha, fresnel);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+}
+
 function disposeMaterial(mat: THREE.Material) {
-  const withMap = mat as THREE.Material & { map?: THREE.Texture | null };
-  if (withMap.map) {
-    withMap.map.dispose();
-  }
+  const withMaps = mat as THREE.Material & {
+    map?: THREE.Texture | null;
+    normalMap?: THREE.Texture | null;
+    roughnessMap?: THREE.Texture | null;
+    bumpMap?: THREE.Texture | null;
+  };
+  withMaps.map?.dispose();
+  withMaps.normalMap?.dispose();
+  withMaps.roughnessMap?.dispose();
+  withMaps.bumpMap?.dispose();
   mat.dispose();
 }
 
@@ -93,59 +351,72 @@ function disposeObject3D(root: THREE.Object3D, sharedTextures: Set<THREE.Texture
       geometry?: THREE.BufferGeometry;
       material?: THREE.Material | THREE.Material[];
     };
-    if (mesh.geometry) {
-      mesh.geometry.dispose();
-    }
+    mesh.geometry?.dispose();
     if (mesh.material) {
       const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       for (const m of materials) {
-        const withMap = m as THREE.Material & { map?: THREE.Texture | null };
-        if (withMap.map && sharedTextures.has(withMap.map)) {
-          withMap.map = null;
-        }
+        const withMaps = m as THREE.Material & {
+          map?: THREE.Texture | null;
+          normalMap?: THREE.Texture | null;
+          roughnessMap?: THREE.Texture | null;
+          bumpMap?: THREE.Texture | null;
+        };
+        if (withMaps.map && sharedTextures.has(withMaps.map)) withMaps.map = null;
+        if (withMaps.normalMap && sharedTextures.has(withMaps.normalMap)) withMaps.normalMap = null;
+        if (withMaps.roughnessMap && sharedTextures.has(withMaps.roughnessMap)) withMaps.roughnessMap = null;
+        if (withMaps.bumpMap && sharedTextures.has(withMaps.bumpMap)) withMaps.bumpMap = null;
         disposeMaterial(m);
       }
     }
   });
 }
 
-function seededUnit(seed: number): number {
-  const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
-  return x - Math.floor(x);
-}
-
-/** 01 · 一維金屬氧化物六角奈米柱陣列（WO₃ / ZnO [001]） */
-function buildNanorodsSpecimen(glowTexture: THREE.Texture | null): SpecimenHandle {
+/** 01 · 一維金屬氧化物六角奈米柱陣列（WO₃ / ZnO [001]）— 陶瓷 PBR 微紋理、實體柔影與 HDR 金頂輝光 */
+function buildNanorodsSpecimen(assets: SharedAssets, useShadows: boolean): SpecimenHandle {
   const group = new THREE.Group();
   const baseY = -1.05;
 
-  // 結晶基板與座標刻環
-  const subGeo = new THREE.CylinderGeometry(2.65, 2.78, 0.16, 48);
+  // 藍寶石／FTO 精密蝕刻載台
+  const subGeo = new THREE.CylinderGeometry(2.68, 2.82, 0.16, 64);
   const subMat = new THREE.MeshStandardMaterial({
-    color: 0x162b23,
-    metalness: 0.35,
-    roughness: 0.62,
+    color: 0x0f1f18,
+    metalness: 0.28,
+    roughness: 0.68,
+    bumpMap: assets.substrateBump ?? undefined,
+    bumpScale: 0.025,
   });
   const substrate = new THREE.Mesh(subGeo, subMat);
   substrate.position.y = baseY - 0.08;
+  substrate.receiveShadow = useShadows;
   group.add(substrate);
 
-  const ringMat = new THREE.LineBasicMaterial({
-    color: 0x5c8c78,
-    transparent: true,
-    opacity: 0.42,
+  // 外圈精密倒角金屬邊環
+  const rimGeo = new THREE.TorusGeometry(2.67, 0.02, 12, 80);
+  const rimMat = new THREE.MeshStandardMaterial({
+    color: 0x4b6e61,
+    metalness: 0.66,
+    roughness: 0.42,
   });
-  for (const r of [1.1, 1.9, 2.52]) {
+  const rim = new THREE.Mesh(rimGeo, rimMat);
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = baseY + 0.005;
+  group.add(rim);
+
+  const ringMat = new THREE.LineBasicMaterial({
+    color: 0x79b29d,
+    transparent: true,
+    opacity: 0.36,
+  });
+  for (const r of [1.1, 1.9, 2.48]) {
     const pts: THREE.Vector3[] = [];
-    for (let i = 0; i <= 64; i++) {
-      const a = (i / 64) * Math.PI * 2;
+    for (let i = 0; i <= 72; i++) {
+      const a = (i / 72) * Math.PI * 2;
       pts.push(new THREE.Vector3(Math.cos(a) * r, baseY + 0.015, Math.sin(a) * r));
     }
     group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), ringMat.clone()));
   }
   ringMat.dispose();
 
-  // 六角晶柱座標：中心 1 根 + 內環 6 根 + 外環 12 根
   const rodCoords: Array<{ x: number; z: number; ring: number }> = [{ x: 0, z: 0, ring: 0 }];
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2 + 0.15;
@@ -158,26 +429,27 @@ function buildNanorodsSpecimen(glowTexture: THREE.Texture | null): SpecimenHandl
   }
 
   const wireSegments: THREE.LineSegments[] = [];
-  const rodMaterials: THREE.MeshStandardMaterial[] = [];
   const rodCaps: THREE.Mesh[] = [];
-  const palette = [0x1f5f7a, 0x2a6f68, 0x1b4965, 0x357a8c];
+  const palette = [0x144b66, 0x1a5e58, 0x113a54, 0x1f6278];
 
   rodCoords.forEach((coord, idx) => {
     const rSeed = seededUnit(idx * 3.1 + 1.4);
     const height =
-      coord.ring === 0 ? 2.55 : coord.ring === 1 ? 1.65 + rSeed * 0.82 : 0.92 + rSeed * 0.95;
-    const radiusTop = coord.ring === 0 ? 0.24 : 0.17 + rSeed * 0.055;
+      coord.ring === 0 ? 2.58 : coord.ring === 1 ? 1.65 + rSeed * 0.84 : 0.94 + rSeed * 0.96;
+    const radiusTop = coord.ring === 0 ? 0.245 : 0.172 + rSeed * 0.055;
     const radiusBot = radiusTop * 1.1;
 
     const geo = new THREE.CylinderGeometry(radiusTop, radiusBot, height, 6);
     const mat = new THREE.MeshStandardMaterial({
       color: palette[idx % palette.length],
-      emissive: idx === 0 ? 0x1b4f5c : 0x0b2229,
-      emissiveIntensity: idx === 0 ? 0.55 : 0.28,
-      metalness: 0.48,
-      roughness: 0.3,
+      emissive: idx === 0 ? 0x0f3240 : 0x05141a,
+      emissiveIntensity: idx === 0 ? 0.28 : 0.12,
+      metalness: 0.46,
+      roughness: 0.38,
+      normalMap: assets.ceramicNormal ?? undefined,
+      normalScale: new THREE.Vector2(0.22, 0.22),
+      roughnessMap: assets.ceramicRoughness ?? undefined,
     });
-    rodMaterials.push(mat);
 
     const holder = new THREE.Group();
     holder.position.set(coord.x, baseY, coord.z);
@@ -189,28 +461,49 @@ function buildNanorodsSpecimen(glowTexture: THREE.Texture | null): SpecimenHandl
 
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.y = height / 2;
+    mesh.castShadow = useShadows;
+    mesh.receiveShadow = useShadows;
     holder.add(mesh);
 
-    // [001] 頂面高光晶面帽
-    const capGeo = new THREE.CylinderGeometry(radiusTop * 0.96, radiusTop * 0.96, 0.05, 6);
+    // 主柱專屬 GLSL 菲涅爾光邊包覆
+    if (idx === 0) {
+      const fresGeo = new THREE.CylinderGeometry(radiusTop * 1.03, radiusBot * 1.03, height * 1.005, 6);
+      const fresMesh = new THREE.Mesh(
+        fresGeo,
+        createFresnelShellMaterial({
+          rimColor: '#F3DF87',
+          coreColor: '#1B4965',
+          power: 2.8,
+          baseAlpha: 0.02,
+          rimAlpha: 0.36,
+        }),
+      );
+      fresMesh.position.y = height / 2;
+      holder.add(fresMesh);
+    }
+
+    // HDR [001] 頂面金／青瓷帽（控制發光強度，呈現溫潤琥珀金微光不爆白）
+    const isGoldCap = idx % 3 === 0;
+    const capGeo = new THREE.CylinderGeometry(radiusTop * 0.96, radiusTop * 0.98, 0.055, 6);
     const capMat = new THREE.MeshStandardMaterial({
-      color: idx % 3 === 0 ? 0xf3df87 : 0x8ed1c6,
-      emissive: idx % 3 === 0 ? 0xc88a2b : 0x2a6f68,
-      emissiveIntensity: 0.45,
-      metalness: 0.65,
-      roughness: 0.22,
+      color: isGoldCap ? 0xe8c766 : 0x62b0a4,
+      emissive: isGoldCap ? 0xc88f28 : 0x216e66,
+      emissiveIntensity: isGoldCap ? 0.88 : 0.3,
+      metalness: 0.58,
+      roughness: 0.28,
     });
     const cap = new THREE.Mesh(capGeo, capMat);
-    cap.position.y = height + 0.02;
+    cap.position.y = height + 0.024;
+    cap.castShadow = useShadows;
     holder.add(cap);
     rodCaps.push(cap);
 
-    // [001] 稜線線框
+    // 精緻晶面稜線
     const edges = new THREE.EdgesGeometry(geo, 16);
     const edgeMat = new THREE.LineBasicMaterial({
-      color: idx === 0 ? 0xf3df87 : 0x7fb3d5,
+      color: idx === 0 ? 0xf3df87 : 0x83b9da,
       transparent: true,
-      opacity: idx === 0 ? 0.92 : 0.62,
+      opacity: idx === 0 ? 0.85 : 0.48,
     });
     const lines = new THREE.LineSegments(edges, edgeMat);
     lines.position.y = height / 2;
@@ -221,30 +514,30 @@ function buildNanorodsSpecimen(glowTexture: THREE.Texture | null): SpecimenHandl
   });
 
   // 上升發光載子微粒
-  const moteCount = 46;
+  const moteCount = 54;
   const motePositions = new Float32Array(moteCount * 3);
   const moteSpeeds = new Float32Array(moteCount);
   for (let i = 0; i < moteCount; i++) {
     const a = seededUnit(i * 7.3) * Math.PI * 2;
-    const rad = 0.25 + seededUnit(i * 2.9) * 2.15;
+    const rad = 0.22 + seededUnit(i * 2.9) * 2.22;
     motePositions[i * 3] = Math.cos(a) * rad;
-    motePositions[i * 3 + 1] = baseY + 0.2 + seededUnit(i * 11.1) * 3.1;
+    motePositions[i * 3 + 1] = baseY + 0.2 + seededUnit(i * 11.1) * 3.2;
     motePositions[i * 3 + 2] = Math.sin(a) * rad;
-    moteSpeeds[i] = 0.22 + seededUnit(i * 4.7) * 0.28;
+    moteSpeeds[i] = 0.22 + seededUnit(i * 4.7) * 0.3;
   }
   const moteGeo = new THREE.BufferGeometry();
   moteGeo.setAttribute('position', new THREE.BufferAttribute(motePositions, 3));
   const moteMat = new THREE.PointsMaterial({
-    color: 0xf3df87,
-    size: 0.12,
-    map: glowTexture ?? undefined,
+    color: 0xf7e7a1,
+    size: 0.135,
+    map: assets.glowTexture ?? undefined,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.82,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
+    sizeAttenuation: true,
   });
-  const motes = new THREE.Points(moteGeo, moteMat);
-  group.add(motes);
+  group.add(new THREE.Points(moteGeo, moteMat));
 
   return {
     group,
@@ -256,10 +549,11 @@ function buildNanorodsSpecimen(glowTexture: THREE.Texture | null): SpecimenHandl
         seg.visible = controls.showLatticeWireframe;
       }
       if (!controls.reduceMotion) {
-        const pulse = 0.35 + Math.sin(elapsed * 2.1) * 0.16;
         rodCaps.forEach((cap, idx) => {
           const mat = cap.material as THREE.MeshStandardMaterial;
-          mat.emissiveIntensity = pulse + (idx % 3 === 0 ? 0.15 : 0);
+          const isGold = idx % 3 === 0;
+          const base = isGold ? 0.84 : 0.28;
+          mat.emissiveIntensity = base + Math.sin(elapsed * 2.0 + idx * 0.65) * 0.14;
         });
         if (controls.isPlaying) {
           const attr = moteGeo.getAttribute('position') as THREE.BufferAttribute;
@@ -267,7 +561,7 @@ function buildNanorodsSpecimen(glowTexture: THREE.Texture | null): SpecimenHandl
           for (let i = 0; i < moteCount; i++) {
             arr[i * 3 + 1] += moteSpeeds[i] * dt;
             if (arr[i * 3 + 1] > baseY + 3.45) {
-              arr[i * 3 + 1] = baseY + 0.18;
+              arr[i * 3 + 1] = baseY + 0.16;
             }
           }
           attr.needsUpdate = true;
@@ -277,8 +571,8 @@ function buildNanorodsSpecimen(glowTexture: THREE.Texture | null): SpecimenHandl
   };
 }
 
-/** 02 · 二維凡德瓦鐵磁蜂巢晶格與自旋陣列（CrI₃ / CrTe₂） */
-function buildFerromagneticSpecimen(): SpecimenHandle {
+/** 02 · 二維凡德瓦鐵磁蜂巢晶格與自旋陣列 — GLSL 菲涅爾彩虹薄膜與高光自旋矢 */
+function buildFerromagneticSpecimen(useShadows: boolean): SpecimenHandle {
   const group = new THREE.Group();
   type SpinNode = {
     arrowGroup: THREE.Group;
@@ -287,40 +581,50 @@ function buildFerromagneticSpecimen(): SpecimenHandle {
     seedX: number;
     seedZ: number;
     phase: number;
-    layerIdx: number;
   };
   const spinNodes: SpinNode[] = [];
   const layerYs = [-0.62, 0.62];
   const spacing = 0.88;
   const bondMat = new THREE.LineBasicMaterial({
-    color: 0x8ed1c6,
+    color: 0x98ddd1,
     transparent: true,
-    opacity: 0.45,
+    opacity: 0.48,
   });
   const interlayerMat = new THREE.LineBasicMaterial({
     color: 0x5d8d81,
     transparent: true,
-    opacity: 0.25,
+    opacity: 0.26,
   });
 
   const positionsPerLayer: THREE.Vector3[][] = [[], []];
 
   layerYs.forEach((ly, layerIdx) => {
-    // 蜂巢型層狀薄膜底面
-    const plateGeo = new THREE.CylinderGeometry(2.55, 2.55, 0.04, 6);
-    const plateMat = new THREE.MeshStandardMaterial({
-      color: layerIdx === 0 ? 0x1b4965 : 0x2a6f68,
-      transparent: true,
-      opacity: 0.16,
-      roughness: 0.5,
-      metalness: 0.2,
-      depthWrite: false,
+    // GLSL 菲涅爾光學二維薄膜層
+    const plateGeo = new THREE.CylinderGeometry(2.58, 2.58, 0.036, 6);
+    const plateMat = createFresnelShellMaterial({
+      rimColor: layerIdx === 0 ? '#7FB3D5' : '#8ED1C6',
+      coreColor: layerIdx === 0 ? '#123244' : '#18403A',
+      power: 1.9,
+      baseAlpha: 0.16,
+      rimAlpha: 0.56,
+      doubleSide: true,
     });
     const plate = new THREE.Mesh(plateGeo, plateMat);
     plate.position.y = ly;
     group.add(plate);
 
-    // 建置 3x3 區域內的六角晶格金屬節點
+    // 蜂巢六邊形金屬框線
+    const plateEdge = new THREE.LineSegments(
+      new THREE.EdgesGeometry(plateGeo, 20),
+      new THREE.LineBasicMaterial({
+        color: layerIdx === 0 ? 0x7fb3d5 : 0x8ed1c6,
+        transparent: true,
+        opacity: 0.52,
+      }),
+    );
+    plateEdge.position.y = ly;
+    group.add(plateEdge);
+
     const pts: THREE.Vector3[] = [];
     for (let q = -1; q <= 1; q++) {
       for (let r = -1; r <= 1; r++) {
@@ -330,7 +634,6 @@ function buildFerromagneticSpecimen(): SpecimenHandle {
         pts.push(new THREE.Vector3(x, ly, z));
       }
     }
-    // 補充外圈三個蜂巢頂點形成均衡對稱視圖
     const extraAngles = [0, 1, 2, 3, 4, 5].map((i) => (i / 6) * Math.PI * 2 + Math.PI / 6);
     extraAngles.forEach((a) => {
       const candidate = new THREE.Vector3(Math.cos(a) * 1.72, ly, Math.sin(a) * 1.72);
@@ -340,7 +643,6 @@ function buildFerromagneticSpecimen(): SpecimenHandle {
     });
     positionsPerLayer[layerIdx] = pts;
 
-    // 鄰近化學鍵
     const bondPts: number[] = [];
     for (let i = 0; i < pts.length; i++) {
       for (let j = i + 1; j < pts.length; j++) {
@@ -354,21 +656,23 @@ function buildFerromagneticSpecimen(): SpecimenHandle {
     bondGeo.setAttribute('position', new THREE.Float32BufferAttribute(bondPts, 3));
     group.add(new THREE.LineSegments(bondGeo, bondMat.clone()));
 
-    // 原子球與自旋箭頭
-    const atomGeo = new THREE.SphereGeometry(0.145, 20, 20);
-    const shaftGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.62, 10);
-    const coneGeo = new THREE.ConeGeometry(0.092, 0.24, 12);
+    const atomGeo = new THREE.SphereGeometry(0.145, 24, 24);
+    const shaftGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.62, 12);
+    const coneGeo = new THREE.ConeGeometry(0.095, 0.25, 16);
 
     pts.forEach((p, idx) => {
-      const atomMat = new THREE.MeshStandardMaterial({
+      const atomMat = new THREE.MeshPhysicalMaterial({
         color: layerIdx === 0 ? 0x7fb3d5 : 0x8ed1c6,
-        emissive: layerIdx === 0 ? 0x1b4965 : 0x1d524c,
-        emissiveIntensity: 0.4,
-        metalness: 0.55,
-        roughness: 0.25,
+        emissive: layerIdx === 0 ? 0x16425b : 0x174d46,
+        emissiveIntensity: 0.35,
+        metalness: 0.62,
+        roughness: 0.2,
+        clearcoat: 0.85,
+        clearcoatRoughness: 0.16,
       });
       const atom = new THREE.Mesh(atomGeo.clone(), atomMat);
       atom.position.copy(p);
+      atom.castShadow = useShadows;
       group.add(atom);
 
       const arrowGroup = new THREE.Group();
@@ -376,12 +680,18 @@ function buildFerromagneticSpecimen(): SpecimenHandle {
 
       const shaftMat = new THREE.MeshStandardMaterial({
         color: 0xf3df87,
-        emissive: 0xc88a2b,
-        emissiveIntensity: 0.35,
-        metalness: 0.62,
-        roughness: 0.26,
+        emissive: 0xdba63d,
+        emissiveIntensity: 0.52,
+        metalness: 0.72,
+        roughness: 0.22,
       });
-      const coneMat = shaftMat.clone();
+      const coneMat = new THREE.MeshStandardMaterial({
+        color: 0xf9ecb0,
+        emissive: 0xebb74e,
+        emissiveIntensity: 1.05,
+        metalness: 0.76,
+        roughness: 0.18,
+      });
 
       const shaft = new THREE.Mesh(shaftGeo.clone(), shaftMat);
       shaft.position.y = 0.08;
@@ -398,7 +708,6 @@ function buildFerromagneticSpecimen(): SpecimenHandle {
         seedX: (seededUnit(seed) - 0.5) * 2.4,
         seedZ: (seededUnit(seed + 1.9) - 0.5) * 2.4,
         phase: seededUnit(seed + 3.1) * Math.PI * 2,
-        layerIdx,
       });
     });
 
@@ -407,7 +716,6 @@ function buildFerromagneticSpecimen(): SpecimenHandle {
     coneGeo.dispose();
   });
 
-  // 層間弱凡德瓦交互作用線
   bondMat.dispose();
   const interPts: number[] = [];
   const count = Math.min(positionsPerLayer[0].length, positionsPerLayer[1].length);
@@ -421,9 +729,9 @@ function buildFerromagneticSpecimen(): SpecimenHandle {
   group.add(new THREE.LineSegments(interGeo, interlayerMat));
 
   const goldColor = new THREE.Color(0xf3df87);
-  const goldEmissive = new THREE.Color(0xc88a2b);
+  const goldEmissive = new THREE.Color(0xebb74e);
   const coralColor = new THREE.Color(0xe88d84);
-  const coralEmissive = new THREE.Color(0x9e3b33);
+  const coralEmissive = new THREE.Color(0xd15247);
   let orderFactor = 1;
 
   return {
@@ -442,28 +750,28 @@ function buildFerromagneticSpecimen(): SpecimenHandle {
           node.seedX + (controls.reduceMotion ? 0 : Math.sin(elapsed * 1.9 + node.phase) * 0.55);
         const disorderZ =
           node.seedZ + (controls.reduceMotion ? 0 : Math.cos(elapsed * 2.2 + node.phase) * 0.55);
-        const orderedX = wave;
-        const orderedZ = wave * 0.7;
 
-        node.arrowGroup.rotation.x = THREE.MathUtils.lerp(disorderX, orderedX, orderFactor);
-        node.arrowGroup.rotation.z = THREE.MathUtils.lerp(disorderZ, orderedZ, orderFactor);
+        node.arrowGroup.rotation.x = THREE.MathUtils.lerp(disorderX, wave, orderFactor);
+        node.arrowGroup.rotation.z = THREE.MathUtils.lerp(disorderZ, wave * 0.7, orderFactor);
         node.shaftMat.color.copy(coralColor).lerp(goldColor, orderFactor);
         node.shaftMat.emissive.copy(coralEmissive).lerp(goldEmissive, orderFactor);
-        node.coneMat.color.copy(node.shaftMat.color);
-        node.coneMat.emissive.copy(node.shaftMat.emissive);
+        node.coneMat.color.copy(coralColor).lerp(goldColor, orderFactor);
+        node.coneMat.emissive.copy(coralEmissive).lerp(goldEmissive, orderFactor);
+        node.coneMat.emissiveIntensity =
+          controls.reduceMotion ? 0.9 : 0.96 + Math.sin(elapsed * 2.4 + node.phase) * 0.16;
       }
     },
   };
 }
 
-/** 03 · 電致變色 WO₆ 八面體晶格與 Li⁺ 嵌脫動態 */
-function buildElectrochromicSpecimen(): SpecimenHandle {
+/** 03 · 電致變色 WO₆ 八面體晶格與 Li⁺ 嵌脫動態 — Clearcoat 玻璃晶體與 HDR 金黃離子通道 */
+function buildElectrochromicSpecimen(assets: SharedAssets): SpecimenHandle {
   const group = new THREE.Group();
   const frameGeo = new THREE.BoxGeometry(3.85, 2.55, 3.85);
   const frameEdges = new THREE.EdgesGeometry(frameGeo);
   const frameLines = new THREE.LineSegments(
     frameEdges,
-    new THREE.LineBasicMaterial({ color: 0x7fb3d5, transparent: true, opacity: 0.35 }),
+    new THREE.LineBasicMaterial({ color: 0x7fb3d5, transparent: true, opacity: 0.34 }),
   );
   frameGeo.dispose();
   group.add(frameLines);
@@ -476,7 +784,7 @@ function buildElectrochromicSpecimen(): SpecimenHandle {
   const ys = [-0.55, 0.55];
   const zs = [-1.1, 0, 1.1];
   const octGeo = new THREE.OctahedronGeometry(0.46, 0);
-  const coreGeo = new THREE.SphereGeometry(0.11, 12, 12);
+  const coreGeo = new THREE.SphereGeometry(0.115, 16, 16);
 
   for (const x of xs) {
     for (const y of ys) {
@@ -485,8 +793,14 @@ function buildElectrochromicSpecimen(): SpecimenHandle {
           color: 0xd7e6df,
           emissive: 0x103657,
           emissiveIntensity: 0.08,
-          roughness: 0.25,
-          metalness: 0.15,
+          roughness: 0.22,
+          metalness: 0.12,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.14,
+          ior: 1.65,
+          reflectivity: 0.9,
+          normalMap: assets.ceramicNormal ?? undefined,
+          normalScale: new THREE.Vector2(0.08, 0.08),
           transparent: true,
           opacity: 0.28,
         });
@@ -510,10 +824,10 @@ function buildElectrochromicSpecimen(): SpecimenHandle {
 
         const coreMat = new THREE.MeshStandardMaterial({
           color: 0xc8d9e6,
-          emissive: 0x1b4965,
-          emissiveIntensity: 0.25,
-          metalness: 0.5,
-          roughness: 0.3,
+          emissive: 0x3b8bc4,
+          emissiveIntensity: 0.45,
+          metalness: 0.65,
+          roughness: 0.22,
         });
         coreMats.push(coreMat);
         const core = new THREE.Mesh(coreGeo.clone(), coreMat);
@@ -525,7 +839,24 @@ function buildElectrochromicSpecimen(): SpecimenHandle {
   octGeo.dispose();
   coreGeo.dispose();
 
-  // 可嵌入晶格間隙之 Li+ 離子
+  // 垂直 Li+ 擴散通道微光束
+  const channelMats: THREE.LineBasicMaterial[] = [];
+  for (const cx of [-0.55, 0.55]) {
+    for (const cz of [-0.55, 0.55]) {
+      const chMat = new THREE.LineBasicMaterial({
+        color: 0xf3df87,
+        transparent: true,
+        opacity: 0.2,
+      });
+      channelMats.push(chMat);
+      const chGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(cx, -1.25, cz),
+        new THREE.Vector3(cx, 1.45, cz),
+      ]);
+      group.add(new THREE.Line(chGeo, chMat));
+    }
+  }
+
   type IonItem = {
     mesh: THREE.Mesh;
     outer: THREE.Vector3;
@@ -533,7 +864,7 @@ function buildElectrochromicSpecimen(): SpecimenHandle {
     phase: number;
   };
   const ions: IonItem[] = [];
-  const ionGeo = new THREE.SphereGeometry(0.115, 16, 16);
+  const ionGeo = new THREE.SphereGeometry(0.118, 20, 20);
   const innerSites: THREE.Vector3[] = [];
   for (const x of [-0.55, 0.55]) {
     for (const z of [-0.55, 0.55]) {
@@ -549,11 +880,11 @@ function buildElectrochromicSpecimen(): SpecimenHandle {
       inner.z * 2.35,
     );
     const mat = new THREE.MeshStandardMaterial({
-      color: 0xf3df87,
-      emissive: 0xc88a2b,
-      emissiveIntensity: 0.65,
+      color: 0xfae79c,
+      emissive: 0xe6af3c,
+      emissiveIntensity: 1.25,
       metalness: 0.45,
-      roughness: 0.22,
+      roughness: 0.18,
     });
     const mesh = new THREE.Mesh(ionGeo.clone(), mat);
     mesh.position.copy(outer);
@@ -565,10 +896,12 @@ function buildElectrochromicSpecimen(): SpecimenHandle {
   const bleachedOct = new THREE.Color(0xd7e6df);
   const coloredOct = new THREE.Color(0x16538a);
   const bleachedEdge = new THREE.Color(0xe6ece8);
-  const coloredEdge = new THREE.Color(0x7fc4f5);
+  const coloredEdge = new THREE.Color(0x88ccff);
   const bleachedCore = new THREE.Color(0xc8d9e6);
-  const coloredCore = new THREE.Color(0xf3df87);
-  let currentBias = 0.65;
+  const coloredCore = new THREE.Color(0xf6e289);
+  const bleachedCoreEm = new THREE.Color(0x2a6991);
+  const coloredCoreEm = new THREE.Color(0xdca235);
+  let currentBias = 0.68;
 
   return {
     group,
@@ -581,16 +914,20 @@ function buildElectrochromicSpecimen(): SpecimenHandle {
 
       octMats.forEach((mat) => {
         mat.color.copy(bleachedOct).lerp(coloredOct, currentBias);
-        mat.opacity = THREE.MathUtils.lerp(0.24, 0.86, currentBias);
-        mat.emissiveIntensity = THREE.MathUtils.lerp(0.06, 0.42, currentBias);
+        mat.opacity = THREE.MathUtils.lerp(0.24, 0.84, currentBias);
+        mat.emissiveIntensity = THREE.MathUtils.lerp(0.06, 0.36, currentBias);
       });
       octEdgeMats.forEach((mat) => {
         mat.color.copy(bleachedEdge).lerp(coloredEdge, currentBias);
-        mat.opacity = THREE.MathUtils.lerp(0.36, 0.82, currentBias);
+        mat.opacity = THREE.MathUtils.lerp(0.32, 0.78, currentBias);
       });
       coreMats.forEach((mat) => {
         mat.color.copy(bleachedCore).lerp(coloredCore, currentBias);
-        mat.emissiveIntensity = THREE.MathUtils.lerp(0.2, 0.65, currentBias);
+        mat.emissive.copy(bleachedCoreEm).lerp(coloredCoreEm, currentBias);
+        mat.emissiveIntensity = THREE.MathUtils.lerp(0.25, 1.05, currentBias);
+      });
+      channelMats.forEach((m) => {
+        m.opacity = THREE.MathUtils.lerp(0.08, 0.42, currentBias);
       });
 
       for (const ion of ions) {
@@ -602,39 +939,48 @@ function buildElectrochromicSpecimen(): SpecimenHandle {
   };
 }
 
-/** 04 · 超級電容器雙電層離子充放電模型 */
-function buildSupercapacitorSpecimen(): SpecimenHandle {
+/** 04 · 超級電容器雙電層離子充放電模型 — 多孔電極紋理、棚拍拉絲金屬集流片與流動脈衝 */
+function buildSupercapacitorSpecimen(assets: SharedAssets, useShadows: boolean): SpecimenHandle {
   const group = new THREE.Group();
 
-  // 左正電極板 (+)、右負電極板 (-)
   const leftMat = new THREE.MeshStandardMaterial({
-    color: 0x3b4942,
-    metalness: 0.42,
-    roughness: 0.65,
+    color: 0x38463f,
+    metalness: 0.45,
+    roughness: 0.62,
+    normalMap: assets.ceramicNormal ?? undefined,
+    normalScale: new THREE.Vector2(0.32, 0.32),
+    roughnessMap: assets.ceramicRoughness ?? undefined,
   });
   const rightMat = new THREE.MeshStandardMaterial({
-    color: 0x334756,
-    metalness: 0.42,
-    roughness: 0.65,
+    color: 0x314554,
+    metalness: 0.45,
+    roughness: 0.62,
+    normalMap: assets.ceramicNormal ?? undefined,
+    normalScale: new THREE.Vector2(0.32, 0.32),
+    roughnessMap: assets.ceramicRoughness ?? undefined,
   });
   const plateGeo = new THREE.BoxGeometry(0.34, 2.7, 2.6);
   const leftPlate = new THREE.Mesh(plateGeo.clone(), leftMat);
   leftPlate.position.x = -2.05;
+  leftPlate.castShadow = useShadows;
+  leftPlate.receiveShadow = useShadows;
   const rightPlate = new THREE.Mesh(plateGeo.clone(), rightMat);
   rightPlate.position.x = 2.05;
+  rightPlate.castShadow = useShadows;
+  rightPlate.receiveShadow = useShadows;
   plateGeo.dispose();
   group.add(leftPlate, rightPlate);
 
-  // 集流板金屬背片
+  // 高反射銅金／拉絲鋼集流板
   const brassMat = new THREE.MeshStandardMaterial({
-    color: 0xc88a2b,
-    metalness: 0.72,
-    roughness: 0.28,
+    color: 0xd49a3a,
+    metalness: 0.9,
+    roughness: 0.2,
   });
   const steelMat = new THREE.MeshStandardMaterial({
-    color: 0x7fb3d5,
-    metalness: 0.68,
-    roughness: 0.3,
+    color: 0x9ac4df,
+    metalness: 0.88,
+    roughness: 0.22,
   });
   const foilGeo = new THREE.BoxGeometry(0.08, 2.86, 2.74);
   const leftFoil = new THREE.Mesh(foilGeo.clone(), brassMat);
@@ -644,21 +990,27 @@ function buildSupercapacitorSpecimen(): SpecimenHandle {
   foilGeo.dispose();
   group.add(leftFoil, rightFoil);
 
-  // 隔離膜虛線平面
+  // 隔離膜光學薄片
   const sepGeo = new THREE.PlaneGeometry(2.6, 2.7);
-  const sepMat = new THREE.MeshBasicMaterial({
-    color: 0x8ed1c6,
-    transparent: true,
-    opacity: 0.08,
-    side: THREE.DoubleSide,
-    depthWrite: false,
+  const sepMat = createFresnelShellMaterial({
+    rimColor: '#8ED1C6',
+    coreColor: '#1F4B43',
+    power: 2.0,
+    baseAlpha: 0.05,
+    rimAlpha: 0.24,
+    doubleSide: true,
   });
   const separator = new THREE.Mesh(sepGeo, sepMat);
   separator.rotation.y = Math.PI / 2;
   group.add(separator);
 
-  // 電場力線
+  // 電場力線與流動電荷微脈衝
   const fieldMats: THREE.LineBasicMaterial[] = [];
+  const pulses: Array<{ mesh: THREE.Mesh; rowY: number; colZ: number; offset: number }> = [];
+  const pulseGeo = new THREE.SphereGeometry(0.045, 10, 10);
+  const pulseMatBase = new THREE.MeshBasicMaterial({ color: 0xe6f8f4 });
+  let pulseIdx = 0;
+
   for (let row = -1; row <= 1; row++) {
     for (let col = -1; col <= 1; col++) {
       const pts = [
@@ -668,12 +1020,20 @@ function buildSupercapacitorSpecimen(): SpecimenHandle {
       const fMat = new THREE.LineBasicMaterial({
         color: 0xbfd3c8,
         transparent: true,
-        opacity: 0.35,
+        opacity: 0.36,
       });
       fieldMats.push(fMat);
       group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), fMat));
+
+      const pMesh = new THREE.Mesh(pulseGeo.clone(), pulseMatBase.clone());
+      pMesh.position.set(0, row * 0.78, col * 0.75);
+      group.add(pMesh);
+      pulses.push({ mesh: pMesh, rowY: row * 0.78, colZ: col * 0.75, offset: pulseIdx * 0.17 });
+      pulseIdx++;
     }
   }
+  pulseGeo.dispose();
+  pulseMatBase.dispose();
 
   type ElectrolyteIon = {
     mesh: THREE.Mesh;
@@ -682,23 +1042,22 @@ function buildSupercapacitorSpecimen(): SpecimenHandle {
     phase: number;
   };
   const ions: ElectrolyteIon[] = [];
-  const ionGeo = new THREE.SphereGeometry(0.11, 14, 14);
+  const ionGeo = new THREE.SphereGeometry(0.112, 18, 18);
   const cationMat = new THREE.MeshStandardMaterial({
-    color: 0xf3df87,
-    emissive: 0xc88a2b,
-    emissiveIntensity: 0.52,
-    metalness: 0.35,
-    roughness: 0.25,
+    color: 0xf7e38f,
+    emissive: 0xe0a835,
+    emissiveIntensity: 1.05,
+    metalness: 0.4,
+    roughness: 0.2,
   });
   const anionMat = new THREE.MeshStandardMaterial({
-    color: 0xe88d84,
-    emissive: 0x9e3b33,
-    emissiveIntensity: 0.48,
-    metalness: 0.35,
-    roughness: 0.25,
+    color: 0xef9a91,
+    emissive: 0xc84e43,
+    emissiveIntensity: 0.92,
+    metalness: 0.4,
+    roughness: 0.22,
   });
 
-  // 24 正離子 (向右負極貼合) + 24 負離子 (向左正極貼合)
   for (let i = 0; i < 24; i++) {
     const r = Math.floor(i / 4);
     const c = i % 4;
@@ -751,28 +1110,33 @@ function buildSupercapacitorSpecimen(): SpecimenHandle {
       fieldMats.forEach((m) => {
         m.opacity = THREE.MathUtils.lerp(0.08, 0.5, chargeFactor);
       });
+      pulses.forEach((p) => {
+        p.mesh.visible = chargeFactor > 0.25 && !controls.reduceMotion;
+        const frac = (elapsed * 0.65 + p.offset) % 1;
+        p.mesh.position.x = THREE.MathUtils.lerp(-1.82, 1.82, frac);
+        const s = 0.7 + Math.sin(frac * Math.PI) * 0.6;
+        p.mesh.scale.setScalar(s * chargeFactor);
+      });
     },
   };
 }
 
-/** 05 · 量子電腦布洛赫球 |ψ⟩ = cos(θ/2)|0⟩ + e^(iφ)sin(θ/2)|1⟩ */
+/** 05 · 量子電腦布洛赫球 — GLSL 菲涅爾光學玻璃球殼與漸淡拉莫進動輝光軌跡 */
 function buildBlochSphereSpecimen(): SpecimenHandle {
   const group = new THREE.Group();
   const radius = 1.62;
 
-  // 半透明球殼
-  const shellGeo = new THREE.SphereGeometry(radius, 40, 28);
-  const shellMat = new THREE.MeshPhysicalMaterial({
-    color: 0x7fb3d5,
-    transparent: true,
-    opacity: 0.14,
-    roughness: 0.25,
-    metalness: 0.1,
-    depthWrite: false,
+  // GLSL 菲涅爾光學玻璃球殼（中心通透不混濁、邊緣清亮）
+  const shellGeo = new THREE.SphereGeometry(radius, 56, 36);
+  const shellMat = createFresnelShellMaterial({
+    rimColor: '#9FD2F2',
+    coreColor: '#163547',
+    power: 2.5,
+    baseAlpha: 0.04,
+    rimAlpha: 0.52,
   });
   group.add(new THREE.Mesh(shellGeo, shellMat));
 
-  // 赤道與兩條經線
   const makeRing = (rotX: number, rotY: number, color: number, opacity: number) => {
     const pts: THREE.Vector3[] = [];
     for (let i = 0; i <= 96; i++) {
@@ -787,22 +1151,20 @@ function buildBlochSphereSpecimen(): SpecimenHandle {
     line.rotation.y = rotY;
     return line;
   };
-  group.add(makeRing(0, 0, 0xbfd3c8, 0.72));
-  group.add(makeRing(Math.PI / 2, 0, 0x7fb3d5, 0.35));
-  group.add(makeRing(Math.PI / 2, Math.PI / 2, 0x7fb3d5, 0.35));
+  group.add(makeRing(0, 0, 0xc7dcd1, 0.72));
+  group.add(makeRing(Math.PI / 2, 0, 0x89bee0, 0.34));
+  group.add(makeRing(Math.PI / 2, Math.PI / 2, 0x89bee0, 0.34));
 
-  // 正交坐標軸 (Z 朝上對應 |0⟩)
-  const axisLen = 2.08;
+  const axisLen = 2.04;
   const makeAxis = (from: THREE.Vector3, to: THREE.Vector3, color: number) =>
     new THREE.Line(
       new THREE.BufferGeometry().setFromPoints([from, to]),
-      new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.75 }),
+      new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.76 }),
     );
   group.add(makeAxis(new THREE.Vector3(0, -axisLen, 0), new THREE.Vector3(0, axisLen, 0), 0xe6ece8));
   group.add(makeAxis(new THREE.Vector3(-axisLen, 0, 0), new THREE.Vector3(axisLen, 0, 0), 0x8ed1c6));
   group.add(makeAxis(new THREE.Vector3(0, 0, -axisLen), new THREE.Vector3(0, 0, axisLen), 0x8ed1c6));
 
-  // 極點標籤精靈
   const labels: Array<[string, [number, number, number], string]> = [
     ['|0⟩', [0, 2.14, 0], '#F3DF87'],
     ['|1⟩', [0, -2.14, 0], '#E88D84'],
@@ -818,88 +1180,118 @@ function buildBlochSphereSpecimen(): SpecimenHandle {
     }
   }
 
-  // 原點球與極點球
-  const dotGeo = new THREE.SphereGeometry(0.065, 14, 14);
+  const dotGeo = new THREE.SphereGeometry(0.068, 16, 16);
   const originDot = new THREE.Mesh(
     dotGeo.clone(),
     new THREE.MeshBasicMaterial({ color: 0xe6ece8 }),
   );
   const northDot = new THREE.Mesh(
     dotGeo.clone(),
-    new THREE.MeshBasicMaterial({ color: 0xf3df87 }),
+    new THREE.MeshStandardMaterial({
+      color: 0xf7e49c,
+      emissive: 0xe3ac3e,
+      emissiveIntensity: 0.95,
+    }),
   );
   northDot.position.y = radius;
   const southDot = new THREE.Mesh(
     dotGeo.clone(),
-    new THREE.MeshBasicMaterial({ color: 0xe88d84 }),
+    new THREE.MeshStandardMaterial({
+      color: 0xef9c93,
+      emissive: 0xc95248,
+      emissiveIntensity: 0.85,
+    }),
   );
   southDot.position.y = -radius;
   dotGeo.dispose();
   group.add(originDot, northDot, southDot);
 
-  // 態向量箭頭 |ψ⟩
+  // HDR 態向量箭頭 |ψ⟩
   const statePivot = new THREE.Group();
   const shaftLen = radius - 0.24;
   const shaft = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.042, 0.042, shaftLen, 12),
+    new THREE.CylinderGeometry(0.042, 0.042, shaftLen, 16),
     new THREE.MeshStandardMaterial({
-      color: 0xf3df87,
-      emissive: 0xc88a2b,
-      emissiveIntensity: 0.58,
-      metalness: 0.55,
-      roughness: 0.24,
+      color: 0xf5e293,
+      emissive: 0xdca539,
+      emissiveIntensity: 0.72,
+      metalness: 0.65,
+      roughness: 0.22,
     }),
   );
   shaft.position.y = shaftLen / 2;
   const cone = new THREE.Mesh(
-    new THREE.ConeGeometry(0.115, 0.28, 16),
+    new THREE.ConeGeometry(0.115, 0.28, 20),
     new THREE.MeshStandardMaterial({
-      color: 0xf3df87,
-      emissive: 0xc88a2b,
-      emissiveIntensity: 0.65,
-      metalness: 0.55,
-      roughness: 0.22,
+      color: 0xf9ecb2,
+      emissive: 0xebb545,
+      emissiveIntensity: 1.05,
+      metalness: 0.68,
+      roughness: 0.18,
     }),
   );
   cone.position.y = radius - 0.14;
   const beacon = new THREE.Mesh(
-    new THREE.SphereGeometry(0.095, 16, 16),
-    new THREE.MeshBasicMaterial({ color: 0xfff6e2 }),
+    new THREE.SphereGeometry(0.095, 20, 20),
+    new THREE.MeshStandardMaterial({
+      color: 0xfff8e6,
+      emissive: 0xf5d678,
+      emissiveIntensity: 1.65,
+      roughness: 0.1,
+    }),
   );
   beacon.position.y = radius;
   statePivot.add(shaft, cone, beacon);
   group.add(statePivot);
 
-  // 赤道投影線與垂直輔助線
+  // 赤道投影與垂直輔助線
   const dropGeo = new THREE.BufferGeometry().setFromPoints([
     new THREE.Vector3(0, 0, 0),
     new THREE.Vector3(0, radius, 0),
   ]);
-  const dropLine = new THREE.Line(
-    dropGeo,
-    new THREE.LineBasicMaterial({ color: 0xf3df87, transparent: true, opacity: 0.55 }),
+  group.add(
+    new THREE.Line(
+      dropGeo,
+      new THREE.LineBasicMaterial({ color: 0xf3df87, transparent: true, opacity: 0.5 }),
+    ),
   );
-  group.add(dropLine);
-
   const projGeo = new THREE.BufferGeometry().setFromPoints([
     new THREE.Vector3(0, 0, 0),
     new THREE.Vector3(0, 0, 0),
   ]);
-  const projLine = new THREE.Line(
-    projGeo,
-    new THREE.LineBasicMaterial({ color: 0x8ed1c6, transparent: true, opacity: 0.72 }),
+  group.add(
+    new THREE.Line(
+      projGeo,
+      new THREE.LineBasicMaterial({ color: 0x8ed1c6, transparent: true, opacity: 0.72 }),
+    ),
   );
-  group.add(projLine);
 
-  // 方位角進動軌跡環
+  // 方位角基底輔助環
   const latPts = new Float32Array(97 * 3);
   const latGeo = new THREE.BufferGeometry();
   latGeo.setAttribute('position', new THREE.BufferAttribute(latPts, 3));
-  const latRing = new THREE.Line(
-    latGeo,
-    new THREE.LineBasicMaterial({ color: 0xf3df87, transparent: true, opacity: 0.28 }),
+  group.add(
+    new THREE.Line(
+      latGeo,
+      new THREE.LineBasicMaterial({ color: 0xf3df87, transparent: true, opacity: 0.2 }),
+    ),
   );
-  group.add(latRing);
+
+  // 拉莫進動漸淡輝光拖尾弧
+  const trailSegs = 48;
+  const trailPos = new Float32Array((trailSegs + 1) * 3);
+  const trailCol = new Float32Array((trailSegs + 1) * 3);
+  const trailGeo = new THREE.BufferGeometry();
+  trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+  trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 3));
+  const trailMat = new THREE.LineBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.92,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  group.add(new THREE.Line(trailGeo, trailMat));
 
   let currentTheta = THREE.MathUtils.degToRad(52);
   let azimuth = 0.68;
@@ -947,23 +1339,38 @@ function buildBlochSphereSpecimen(): SpecimenHandle {
         arr[i * 3 + 2] = Math.sin(a) * ringR;
       }
       ringAttr.needsUpdate = true;
+
+      // 更新拉莫進動輝光拖尾
+      const tPosAttr = trailGeo.getAttribute('position') as THREE.BufferAttribute;
+      const tColAttr = trailGeo.getAttribute('color') as THREE.BufferAttribute;
+      const arcSpan = 1.65;
+      for (let i = 0; i <= trailSegs; i++) {
+        const t = i / trailSegs;
+        const a = azimuth - (1 - t) * arcSpan;
+        tPosAttr.setXYZ(i, ringR * Math.sin(a), tipY, ringR * Math.cos(a));
+        const glow = t * t * 1.15;
+        tColAttr.setXYZ(i, 0.96 * glow, 0.84 * glow, 0.44 * glow);
+      }
+      tPosAttr.needsUpdate = true;
+      tColAttr.needsUpdate = true;
     },
   };
 }
 
 function buildSpecimenByIndex(
   index: number,
-  glowTexture: THREE.Texture | null,
+  assets: SharedAssets,
+  useShadows: boolean,
 ): SpecimenHandle {
   switch (index % 5) {
     case 0:
-      return buildNanorodsSpecimen(glowTexture);
+      return buildNanorodsSpecimen(assets, useShadows);
     case 1:
-      return buildFerromagneticSpecimen();
+      return buildFerromagneticSpecimen(useShadows);
     case 2:
-      return buildElectrochromicSpecimen();
+      return buildElectrochromicSpecimen(assets);
     case 3:
-      return buildSupercapacitorSpecimen();
+      return buildSupercapacitorSpecimen(assets, useShadows);
     default:
       return buildBlochSphereSpecimen();
   }
@@ -997,10 +1404,10 @@ export function ThreePhysicsStage({
   const onFallbackRef = useRef(onWebGLFallback);
   const activeSpecimenRef = useRef<SpecimenHandle | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
-  const glowTexRef = useRef<THREE.CanvasTexture | null>(null);
-  const sharedTexturesRef = useRef<Set<THREE.Texture>>(new Set());
-  const orbitTargetRef = useRef({ theta: 0.65, phi: 1.08, radius: 6.2 });
-  const orbitCurrentRef = useRef({ theta: 0.65, phi: 1.08, radius: 6.2 });
+  const assetsRef = useRef<SharedAssets | null>(null);
+  const useCinemaRef = useRef<boolean>(!isMobile && !reduceMotion);
+  const orbitTargetRef = useRef({ theta: 0.65, phi: 1.08, radius: 7.05 });
+  const orbitCurrentRef = useRef({ theta: 0.65, phi: 1.08, radius: 7.05 });
   const triggerRenderRef = useRef<() => void>(() => {});
   const resetCountRef = useRef(resetSignal);
 
@@ -1029,17 +1436,19 @@ export function ThreePhysicsStage({
     onFallbackRef.current = onWebGLFallback;
   }, [onWebGLFallback]);
 
-  // 主 WebGL 渲染器生命週期：僅掛載一次，避免切換參數重建 Context
   useEffect(() => {
     const container = containerRef.current;
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
 
+    const useCinema = !isMobile && !reduceMotion;
+    useCinemaRef.current = useCinema;
+
     let renderer: THREE.WebGLRenderer | null = null;
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
-        alpha: true,
+        alpha: false,
         antialias: true,
         powerPreference: 'high-performance',
       });
@@ -1048,32 +1457,76 @@ export function ThreePhysicsStage({
       return;
     }
 
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+    renderer.toneMappingExposure = 0.92;
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
+    renderer.setPixelRatio(dpr);
+
+    if (useCinema) {
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    }
 
     const scene = new THREE.Scene();
     sceneRef.current = scene;
 
-    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 40);
+    // 暗房光學漸層與微噪點底景（徹底消除 UnrealBloomPass 透明底與色階斷層問題）
+    const backdrop = createDarkroomBackdrop();
+    scene.add(backdrop.mesh);
 
-    // 三點攝影棚布光，適配講堂深墨綠底色 (#13261F)
-    const hemiLight = new THREE.HemisphereLight(0xf4f1ea, 0x162b23, 0.85);
-    const keyLight = new THREE.DirectionalLight(0xfff6e2, 2.0);
-    keyLight.position.set(4.5, 6.2, 5.2);
-    const fillLight = new THREE.DirectionalLight(0x7fb3d5, 1.05);
-    fillLight.position.set(-5.2, 1.8, -3.5);
-    const rimLight = new THREE.DirectionalLight(0xf3df87, 0.9);
-    rimLight.position.set(0.5, -3.2, -5.0);
+    // 攝影棚柔光箱環境反射貼圖（收斂強度保留深邃暗部與金屬高光層次）
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    pmremGenerator.compileEquirectangularShader();
+    const roomEnv = new RoomEnvironment();
+    const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
+    scene.environment = envTarget.texture;
+    scene.environmentIntensity = useCinema ? 0.34 : 0.42;
+
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 45);
+
+    // 電影感明暗對比三點布光（主燈投射柔和實體陰影）
+    const hemiLight = new THREE.HemisphereLight(0xdfe8e4, 0x0a1712, 0.28);
+    const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.65);
+    keyLight.position.set(4.8, 6.8, 5.2);
+    if (useCinema) {
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(1024, 1024);
+      keyLight.shadow.bias = -0.0005;
+      keyLight.shadow.normalBias = 0.025;
+      keyLight.shadow.camera.near = 1.5;
+      keyLight.shadow.camera.far = 18;
+      keyLight.shadow.camera.left = -4.2;
+      keyLight.shadow.camera.right = 4.2;
+      keyLight.shadow.camera.top = 4.2;
+      keyLight.shadow.camera.bottom = -4.2;
+    }
+    const fillLight = new THREE.DirectionalLight(0x5fa2cc, 0.55);
+    fillLight.position.set(-5.2, 2.0, -3.5);
+    const rimLight = new THREE.DirectionalLight(0xf3df87, 0.52);
+    rimLight.position.set(0.4, -3.0, -5.2);
     scene.add(hemiLight, keyLight, fillLight, rimLight);
 
-    const glowTex = createSoftGlowTexture();
-    glowTexRef.current = glowTex;
-    const sharedTextures = new Set<THREE.Texture>();
-    if (glowTex) sharedTextures.add(glowTex);
-    sharedTexturesRef.current = sharedTextures;
+    // 建立共用程序化貼圖快取
+    const glowTexture = createSoftGlowTexture();
+    const ceramic = createCeramicMicroTextures();
+    const substrateBump = createSubstrateEtchTexture();
+    const textureSet = new Set<THREE.Texture>();
+    if (glowTexture) textureSet.add(glowTexture);
+    if (ceramic.normal) textureSet.add(ceramic.normal);
+    if (ceramic.roughness) textureSet.add(ceramic.roughness);
+    if (substrateBump) textureSet.add(substrateBump);
 
-    const initialSpecimen = buildSpecimenByIndex(domainIndex, glowTex);
+    const assets: SharedAssets = {
+      glowTexture,
+      ceramicNormal: ceramic.normal,
+      ceramicRoughness: ceramic.roughness,
+      substrateBump,
+      textureSet,
+    };
+    assetsRef.current = assets;
+
+    const initialSpecimen = buildSpecimenByIndex(domainIndex, assets, useCinema);
     activeSpecimenRef.current = initialSpecimen;
     scene.add(initialSpecimen.group);
     orbitTargetRef.current = {
@@ -1083,6 +1536,38 @@ export function ThreePhysicsStage({
     };
     orbitCurrentRef.current = { ...orbitTargetRef.current };
 
+    // 4x MSAA 半浮點選擇性泛光後製管線（僅桌機啟用）
+    let composer: EffectComposer | null = null;
+    let renderTarget: THREE.WebGLRenderTarget | null = null;
+    let bloomPass: UnrealBloomPass | null = null;
+    let outputPass: OutputPass | null = null;
+
+    const initW = Math.max(container.clientWidth, 1);
+    const initH = Math.max(container.clientHeight, 1);
+    camera.aspect = initW / initH;
+    camera.updateProjectionMatrix();
+    renderer.setSize(initW, initH, false);
+
+    if (useCinema) {
+      renderTarget = new THREE.WebGLRenderTarget(initW, initH, {
+        type: THREE.HalfFloatType,
+        samples: renderer.capabilities.isWebGL2 ? 4 : 0,
+      });
+      composer = new EffectComposer(renderer, renderTarget);
+      composer.setPixelRatio(dpr);
+      composer.setSize(initW, initH);
+      composer.addPass(new RenderPass(scene, camera));
+      bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(initW, initH),
+        0.24,
+        0.42,
+        1.18,
+      );
+      composer.addPass(bloomPass);
+      outputPass = new OutputPass();
+      composer.addPass(outputPass);
+    }
+
     const updateSize = () => {
       if (!renderer || !container) return;
       const w = Math.max(container.clientWidth, 1);
@@ -1090,8 +1575,12 @@ export function ThreePhysicsStage({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
+      if (composer && bloomPass) {
+        composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        composer.setSize(w, h);
+        bloomPass.setSize(w, h);
+      }
     };
-    updateSize();
 
     const resizeObserver = new ResizeObserver(() => {
       updateSize();
@@ -1111,11 +1600,13 @@ export function ThreePhysicsStage({
     const renderFrame = (dt: number) => {
       if (!renderer) return;
       const c = controlsRef.current;
+      backdrop.uniforms.uTime.value = elapsed;
+
       if (!isDragging && c.isPlaying && !c.reduceMotion) {
-        orbitTargetRef.current.theta += dt * 0.24;
+        orbitTargetRef.current.theta += dt * 0.22;
       }
 
-      const damp = c.reduceMotion ? 1 : Math.min(1, dt * 8.5);
+      const damp = c.reduceMotion ? 1 : Math.min(1, dt * 8.0);
       orbitCurrentRef.current.theta +=
         (orbitTargetRef.current.theta - orbitCurrentRef.current.theta) * damp;
       orbitCurrentRef.current.phi +=
@@ -1132,7 +1623,11 @@ export function ThreePhysicsStage({
       camera.lookAt(0, 0, 0);
 
       activeSpecimenRef.current?.update(elapsed, dt, c);
-      renderer.render(scene, camera);
+      if (composer) {
+        composer.render();
+      } else {
+        renderer.render(scene, camera);
+      }
     };
 
     const tick = (now: number) => {
@@ -1148,7 +1643,8 @@ export function ThreePhysicsStage({
         (isVisible && isTabVisible && controlsRef.current.isPlaying && !controlsRef.current.reduceMotion) ||
         isDragging ||
         Math.abs(orbitTargetRef.current.theta - orbitCurrentRef.current.theta) > 0.002 ||
-        Math.abs(orbitTargetRef.current.phi - orbitCurrentRef.current.phi) > 0.002;
+        Math.abs(orbitTargetRef.current.phi - orbitCurrentRef.current.phi) > 0.002 ||
+        Math.abs(orbitTargetRef.current.radius - orbitCurrentRef.current.radius) > 0.004;
 
       if (needsContinuous && isVisible && isTabVisible) {
         rafId = window.requestAnimationFrame(tick);
@@ -1164,7 +1660,6 @@ export function ThreePhysicsStage({
     };
     triggerRenderRef.current = triggerRender;
 
-    // 首次立即繪製一幀確保靜態與 reduced-motion 狀態有完整畫面
     renderFrame(0.016);
     triggerRender();
 
@@ -1268,29 +1763,49 @@ export function ThreePhysicsStage({
       canvas.removeEventListener('pointerup', onPointerUp);
       canvas.removeEventListener('pointercancel', onPointerUp);
       canvas.removeEventListener('dblclick', onDoubleClick);
+
       if (activeSpecimenRef.current) {
         scene.remove(activeSpecimenRef.current.group);
-        disposeObject3D(activeSpecimenRef.current.group, sharedTextures);
+        disposeObject3D(activeSpecimenRef.current.group, textureSet);
         activeSpecimenRef.current = null;
       }
-      if (glowTex) glowTex.dispose();
+      scene.remove(backdrop.mesh);
+      backdrop.mesh.geometry.dispose();
+      (backdrop.mesh.material as THREE.Material).dispose();
+
+      glowTexture?.dispose();
+      ceramic.normal?.dispose();
+      ceramic.roughness?.dispose();
+      substrateBump?.dispose();
+
+      bloomPass?.dispose();
+      outputPass?.dispose();
+      composer?.dispose();
+      renderTarget?.dispose();
+
+      scene.environment = null;
+      envTarget.dispose();
+      roomEnv.dispose();
+      pmremGenerator.dispose();
       renderer?.dispose();
+
       sceneRef.current = null;
-      glowTexRef.current = null;
+      assetsRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isMobile]);
+  }, [isMobile, reduceMotion]);
 
-  // 切換研究領域時僅替換 3D 標本並完整釋放舊幾何與材質記憶體
+  // 切換研究領域時僅替換 3D 標本並以顯微鏡調焦感平滑推近鏡頭
   useEffect(() => {
     const scene = sceneRef.current;
-    if (!scene) return;
+    const assets = assetsRef.current;
+    if (!scene || !assets) return;
     if (activeSpecimenRef.current) {
       scene.remove(activeSpecimenRef.current.group);
-      disposeObject3D(activeSpecimenRef.current.group, sharedTexturesRef.current);
+      disposeObject3D(activeSpecimenRef.current.group, assets.textureSet);
       activeSpecimenRef.current = null;
     }
-    const next = buildSpecimenByIndex(domainIndex, glowTexRef.current);
+    const next = buildSpecimenByIndex(domainIndex, assets, useCinemaRef.current);
     activeSpecimenRef.current = next;
     scene.add(next.group);
     orbitTargetRef.current = {
@@ -1298,10 +1813,12 @@ export function ThreePhysicsStage({
       phi: next.defaultPhi,
       radius: next.defaultRadius,
     };
+    if (!controlsRef.current.reduceMotion) {
+      orbitCurrentRef.current.radius = next.defaultRadius + 0.85;
+    }
     triggerRenderRef.current();
   }, [domainIndex]);
 
-  // 重置視角按鈕觸發
   useEffect(() => {
     if (resetSignal === resetCountRef.current) return;
     resetCountRef.current = resetSignal;
@@ -1316,7 +1833,7 @@ export function ThreePhysicsStage({
   }, [resetSignal]);
 
   return (
-    <div ref={containerRef} className="relative h-full w-full">
+    <div ref={containerRef} className="relative h-full w-full bg-[#102019]">
       <canvas
         ref={canvasRef}
         className="block h-full w-full cursor-grab touch-pan-y select-none active:cursor-grabbing"

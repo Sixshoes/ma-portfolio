@@ -7,8 +7,9 @@ import {
   useScroll,
   useSpring,
 } from 'motion/react';
-import { Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { Menu, Search, X } from 'lucide-react';
 import { LanguageSwitcher } from '@/app/components/LanguageSwitcher';
+import { ElectrochromicToggle } from '@/app/components/ElectrochromicToggle';
 import { EDITORIAL_EASE } from '@/app/components/EditorialMotion';
 import { useTheme } from '@/app/ThemeContext';
 import { getPreferredScrollBehavior } from '@/lib/clientUtils';
@@ -235,39 +236,12 @@ export function Navbar({ navText, lang, onOpenCommandPalette }: NavbarProps) {
               <span className="hidden font-mono text-xs sm:inline">⌘K</span>
             </button>
 
-            {/* 電致變色晝／夜雙版切換鈕（柔和膠囊） */}
-            <button
-              type="button"
-              onClick={handleThemeToggleClick}
-              aria-label={
-                isDark
-                  ? isZh
-                    ? '切換為晝讀紙本白版'
-                    : 'Switch to light paper theme'
-                  : isZh
-                    ? '切換為夜讀典藏黑版'
-                    : 'Switch to archival dark theme'
-              }
-              title={
-                isDark
-                  ? isZh
-                    ? '切換為晝讀紙本白版'
-                    : 'Switch to light theme'
-                  : isZh
-                    ? '切換為夜讀典藏黑版'
-                    : 'Switch to dark theme'
-              }
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--app-rule)] bg-[var(--app-surface-card)]/80 px-3 py-1.5 text-sm text-[var(--app-ink)] transition-colors hover:border-[var(--app-ink)] hover:bg-[var(--app-hover)]"
-            >
-              {isDark ? (
-                <Sun className="h-4 w-4 text-[var(--app-accent)]" aria-hidden />
-              ) : (
-                <Moon className="h-4 w-4 text-[var(--app-accent)]" aria-hidden />
-              )}
-              <span className="hidden font-sans text-sm font-medium sm:inline">
-                {isDark ? (isZh ? '晝' : 'Day') : isZh ? '夜' : 'Night'}
-              </span>
-            </button>
+            {/* 電致變色光學透鏡晝／夜切換開關 */}
+            <ElectrochromicToggle
+              isDark={isDark}
+              lang={lang}
+              onToggle={handleThemeToggleClick}
+            />
 
             <LanguageSwitcher />
 

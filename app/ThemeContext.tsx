@@ -1,7 +1,6 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { flushSync } from 'react-dom';
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -24,10 +23,35 @@ const ThemeContext = createContext<ThemeContextValue>({
   toggleTheme: () => {},
 });
 
+let activeWaveEl: HTMLDivElement | null = null;
+let activeWaveAnim: Animation | null = null;
+let activeWaveTimer: number | null = null;
+let activeThemeTimer: number | null = null;
+let activeRafId = 0;
+
+function cleanupActiveWave() {
+  if (activeRafId) {
+    window.cancelAnimationFrame(activeRafId);
+    activeRafId = 0;
+  }
+  if (activeWaveTimer !== null) {
+    window.clearTimeout(activeWaveTimer);
+    activeWaveTimer = null;
+  }
+  if (activeWaveAnim) {
+    activeWaveAnim.cancel();
+    activeWaveAnim = null;
+  }
+  if (activeWaveEl) {
+    activeWaveEl.remove();
+    activeWaveEl = null;
+  }
+}
+
 /**
- * 電致變色圓形光圈轉場（View Transitions API）：
- * 從點擊座標向外以 550ms 五次方減速曲線擴散渲染新主題；
- * 若瀏覽器不支援或使用者啟用減少動態效果，則安全降級為即時切換。
+ * 零截圖 GPU 電致變色光波轉場：
+ * 移除會造成整頁 3D 畫布與毛玻璃快照卡頓的 startViewTransition，
+ * 改以純合成層 radial veil 擴散波搭配局部 CSS 背景過渡，快速連點也能維持滿幀流暢。
  */
 export function toggleThemeWithRipple(
   origin: RippleOrigin | undefined,
@@ -39,12 +63,14 @@ export function toggleThemeWithRipple(
     return;
   }
 
-  const prefersReduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const doc = document as Document & {
-    startViewTransition?: (cb: () => void) => { ready: Promise<void> };
-  };
+  cleanupActiveWave();
+  if (activeThemeTimer !== null) {
+    window.clearTimeout(activeThemeTimer);
+    activeThemeTimer = null;
+  }
 
-  if (!doc.startViewTransition || prefersReduce) {
+  const prefersReduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (prefersReduce) {
     document.documentElement.dataset.theme = nextTheme;
     applyTheme(nextTheme);
     return;
@@ -52,37 +78,70 @@ export function toggleThemeWithRipple(
 
   const x = origin?.clientX ?? window.innerWidth - 64;
   const y = origin?.clientY ?? 32;
-  // 放大 6% 確保圓形光圈完全覆蓋最遠左下角，杜絕收尾前露出白色三角殘影
-  const maxRadius =
-    Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) * 1.06;
+  const maxRadius = Math.hypot(
+    Math.max(x, window.innerWidth - x),
+    Math.max(y, window.innerHeight - y),
+  );
+  const size = Math.ceil(maxRadius * 2);
 
-  const transition = doc.startViewTransition(() => {
+  // 純 GPU 合成層徑向電致變色光波（位於粒子層下方 z-99990，絕不遮擋按鈕光環）
+  const veil = document.createElement('div');
+  const toDark = nextTheme === 'dark';
+  veil.setAttribute('aria-hidden', 'true');
+  veil.style.cssText = [
+    'position:fixed',
+    `left:${x - maxRadius}px`,
+    `top:${y - maxRadius}px`,
+    `width:${size}px`,
+    `height:${size}px`,
+    'border-radius:50%',
+    'pointer-events:none',
+    'z-index:99990',
+    'will-change:transform,opacity',
+    `background:${
+      toDark
+        ? 'radial-gradient(circle, rgba(15,48,82,0.52) 0%, rgba(15,48,82,0.28) 52%, rgba(15,48,82,0) 72%)'
+        : 'radial-gradient(circle, rgba(250,247,238,0.6) 0%, rgba(250,247,238,0.3) 52%, rgba(250,247,238,0) 72%)'
+    }`,
+  ].join(';');
+  document.body.appendChild(veil);
+  activeWaveEl = veil;
+
+  const anim = veil.animate(
+    [
+      { transform: 'scale(0.02)', opacity: 0.48 },
+      { transform: 'scale(1)', opacity: 0 },
+    ],
+    {
+      duration: 440,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      fill: 'forwards',
+    },
+  );
+  activeWaveAnim = anim;
+
+  const removeVeil = () => {
+    if (activeWaveEl === veil) {
+      cleanupActiveWave();
+    } else {
+      veil.remove();
+    }
+  };
+  anim.onfinish = removeVeil;
+  activeWaveTimer = window.setTimeout(removeVeil, 520);
+
+  // 於下一幀立即切換主題與短時 CSS 背景過渡，杜絕主執行緒快照凍結
+  document.documentElement.dataset.themeTransitioning = 'true';
+  activeRafId = window.requestAnimationFrame(() => {
+    activeRafId = 0;
     document.documentElement.dataset.theme = nextTheme;
-    flushSync(() => {
-      applyTheme(nextTheme);
-    });
+    applyTheme(nextTheme);
   });
 
-  transition.ready
-    .then(() => {
-      document.documentElement.animate(
-        {
-          clipPath: [
-            `circle(0px at ${x}px ${y}px)`,
-            `circle(${maxRadius}px at ${x}px ${y}px)`,
-          ],
-        },
-        {
-          duration: 420,
-          easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
-          fill: 'both',
-          pseudoElement: '::view-transition-new(root)',
-        },
-      );
-    })
-    .catch(() => {
-      /* 忽略中斷的轉場動畫 */
-    });
+  activeThemeTimer = window.setTimeout(() => {
+    delete document.documentElement.dataset.themeTransitioning;
+    activeThemeTimer = null;
+  }, 340);
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
