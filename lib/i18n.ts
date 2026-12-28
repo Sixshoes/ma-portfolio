@@ -125,7 +125,6 @@ export type ImpactText = {
   certificatesTitle: string;
   certificatesSubtitle: string;
   verifyOnline: string;
-  downloadPdf: string;
   inspectCert: string;
   certIdLabel: string;
   issuedLabel: string;
@@ -352,9 +351,8 @@ export const dict: Record<Lang, I18nDict> = {
       subtitle: 'Impact',
       certificatesTag: 'Official Verified · 2026',
       certificatesTitle: 'Scholarly Index Verified Certificates',
-      certificatesSubtitle: 'Signed official ranking records issued by Scholarly Index Top1000 Scholar.',
+      certificatesSubtitle: 'Signed official ranking records issued by Scholarly Index Top1000 Scholar with live online verification.',
       verifyOnline: 'Verify Online',
-      downloadPdf: 'Download PDF',
       inspectCert: 'Inspect certificate',
       certIdLabel: 'Certificate ID',
       issuedLabel: 'Issued',
@@ -563,9 +561,8 @@ export const dict: Record<Lang, I18nDict> = {
       subtitle: '影響力',
       certificatesTag: '官方簽署驗證 · 2026',
       certificatesTitle: 'Scholarly Index 官方排名驗證證書',
-      certificatesSubtitle: '收錄自 Scholarly Index Top1000 Scholar 2026 官方版本，支援線上即時核驗與原檔下載。',
+      certificatesSubtitle: '收錄自 Scholarly Index Top1000 Scholar 2026 官方版本，支援點擊放大檢視與官方線上即時核驗。',
       verifyOnline: '線上核驗',
-      downloadPdf: '下載 PDF 原檔',
       inspectCert: '放大檢視證書',
       certIdLabel: '證書編號',
       issuedLabel: '核發日期',

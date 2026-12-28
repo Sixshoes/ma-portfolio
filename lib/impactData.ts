@@ -41,8 +41,6 @@ export type VerifiedCertificate = {
   verifyUrl: string;
   methodologyUrl: string;
   imagePath: string;
-  pdfPath: string;
-  pdfFilename: string;
   metrics: VerifiedCertificateMetric[];
 };
 
@@ -71,8 +69,6 @@ export const scholarlyIndexCertificates: VerifiedCertificate[] = [
     verifyUrl: 'https://scholarlyindex.com/verify/SI2026-R-88E525B5-52968B5B',
     methodologyUrl: 'https://scholarlyindex.com/methodology',
     imagePath: '/certificates/scholarly-index-2026-materials-science.webp',
-    pdfPath: '/certificates/scholarly-index-2026-materials-science.pdf',
-    pdfFilename: 'Scholar_Index_Yuan-Ron_Ma_Materials_Science_2026.pdf',
     metrics: [
       { labelEn: 'Lifetime Citations', labelZh: '生涯總引用', value: '7,478' },
       { labelEn: 'Lifetime Works', labelZh: '生涯著作', value: '220' },
@@ -104,8 +100,6 @@ export const scholarlyIndexCertificates: VerifiedCertificate[] = [
     verifyUrl: 'https://scholarlyindex.com/verify/SI2026-P-88E525B5-1CB34506',
     methodologyUrl: 'https://scholarlyindex.com/methodology',
     imagePath: '/certificates/scholarly-index-2026-tmo-nanomaterials.webp',
-    pdfPath: '/certificates/scholarly-index-2026-tmo-nanomaterials.pdf',
-    pdfFilename: 'Scholar_Index_Yuan-Ron_Ma_TMO_Nanomaterials_2026.pdf',
     metrics: [
       { labelEn: 'Impact Score', labelZh: '影響力分數', value: '94.62' },
       { labelEn: 'Percentile', labelZh: '統計百分位', value: 'Top 2.40%' },

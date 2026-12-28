@@ -2,7 +2,7 @@
 
 import React, { memo, useCallback, useState } from 'react';
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
-import { Award, ExternalLink, FileDown, ShieldCheck, ZoomIn } from 'lucide-react';
+import { Award, ExternalLink, ShieldCheck, ZoomIn } from 'lucide-react';
 import {
   scholarlyIndexCertificates,
   type VerifiedCertificate,
@@ -22,7 +22,6 @@ type ScholarlyCertificatesPanelProps = {
     | 'certificatesTitle'
     | 'certificatesSubtitle'
     | 'verifyOnline'
-    | 'downloadPdf'
     | 'inspectCert'
     | 'certIdLabel'
     | 'issuedLabel'
@@ -30,7 +29,7 @@ type ScholarlyCertificatesPanelProps = {
   >;
 };
 
-/** 2026 官方簽署排名驗證證書雙展櫃：支援高解析原圖燈箱放大、官方即時核驗與 PDF 下載 */
+/** 2026 官方簽署排名驗證證書雙展櫃：支援高解析原圖燈箱放大與官方線上即時核驗 */
 function ScholarlyCertificatesPanelComponent({
   lang,
   labels,
@@ -158,8 +157,8 @@ function ScholarlyCertificatesPanelComponent({
                           <ShieldCheck className="h-6 w-6 text-[#C88A2B]" aria-hidden />
                           <span>
                             {isZh
-                              ? '證書預覽圖暫時無法載入，請點擊下方按鈕下載 PDF 原檔。'
-                              : 'Certificate preview unavailable. Please download the original PDF below.'}
+                              ? '證書預覽圖暫時無法載入，請點擊下方按鈕前往官方線上核驗。'
+                              : 'Certificate preview unavailable. Please use the online verification button below.'}
                           </span>
                         </div>
                       ) : (
@@ -233,14 +232,6 @@ function ScholarlyCertificatesPanelComponent({
                         <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
                         {labels.verifyOnline}
                         <ExternalLink className="h-3 w-3 opacity-80" aria-hidden />
-                      </a>
-                      <a
-                        href={cert.pdfPath}
-                        download={cert.pdfFilename}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--app-rule)] bg-[var(--app-surface-card)] px-4 py-2 text-xs font-medium text-[var(--app-ink)] transition-colors hover:border-[var(--app-ink)] hover:bg-[var(--app-hover)]"
-                      >
-                        <FileDown className="h-3.5 w-3.5" aria-hidden />
-                        {labels.downloadPdf}
                       </a>
                     </div>
                   </div>
