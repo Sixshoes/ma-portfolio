@@ -219,7 +219,7 @@ export function MainClient({
     <div className="relative min-h-screen overflow-x-clip bg-[var(--app-bg)] font-sans text-[var(--app-body)]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100005] focus:rounded-full focus:bg-[var(--app-ink)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--app-bg)] focus:shadow-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100005] focus:rounded-lg focus:bg-[var(--app-ink)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--app-bg)] focus:shadow-lg"
       >
         {lang === 'zh' ? '跳至主要內容' : 'Skip to main content'}
       </a>

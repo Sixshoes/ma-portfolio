@@ -103,7 +103,7 @@ function TopJournalsChartComponent({
             <button
               type="button"
               onClick={() => onSelectJournal(null)}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--app-ink)] bg-[var(--app-ink)] px-3 py-1 text-xs text-[var(--app-bg)] transition-colors hover:border-[var(--app-accent)] hover:bg-[var(--app-accent)]"
+              className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--app-ink)] bg-[var(--app-ink)] px-2.5 py-1 text-xs text-[var(--app-bg)] transition-colors hover:border-[var(--app-accent)] hover:bg-[var(--app-accent)]"
             >
               {isZh ? '清除' : 'Clear'}
               <X className="h-3.5 w-3.5" aria-hidden />
@@ -151,7 +151,7 @@ function TopJournalsChartComponent({
                   </span>
                 </div>
 
-                <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--app-rule)]/55">
+                <div className="h-2 w-full overflow-hidden rounded-sm bg-[var(--app-rule)]/55">
                   <motion.div
                     initial={reduceMotion ? { scaleX: 1 } : { scaleX: 0 }}
                     animate={{ scaleX: isInView || reduceMotion ? 1 : 0 }}
@@ -165,7 +165,7 @@ function TopJournalsChartComponent({
                       transformOrigin: 'left',
                       backgroundColor: isSelected ? 'var(--app-accent)' : barColor,
                     }}
-                    className="h-full rounded-r-full will-change-transform"
+                    className="h-full rounded-r-sm will-change-transform"
                   />
                 </div>
               </button>

@@ -173,7 +173,7 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
         {highlightedHonors.length > 0 ? (
           <div className="mb-10">
             <div className="mb-4 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C88A2B]/15 px-3.5 py-1 font-mono text-xs font-semibold text-[#8A560B] dark:text-[#F3DF87]">
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-[#8A560B] dark:text-[#F3DF87]">
                 <Award className="h-4 w-4" aria-hidden />
                 {isZh ? '重點國際榮譽與院士頭銜' : 'FEATURED HONORS & FELLOWSHIPS'}
               </span>
@@ -210,7 +210,7 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                         {main}
                       </p>
                       {period ? (
-                        <span className="mt-1.5 inline-block rounded-full bg-[var(--app-hover)] px-2.5 py-0.5 font-mono text-xs text-[var(--app-muted)]">
+                        <span className="mt-1.5 block font-mono text-xs text-[var(--app-muted)] [font-variant-numeric:tabular-nums]">
                           {period}
                         </span>
                       ) : null}
@@ -253,7 +253,7 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                   <p className="mt-0.5 text-sm text-[var(--app-muted)]">
                     {isZh ? '佛光大學 · 國立東華大學' : 'Fo Guang University · NDHU'}
                   </p>
-                  <span className="mt-1.5 inline-block rounded-full bg-[var(--app-hover)] px-2.5 py-0.5 font-mono text-xs text-[var(--app-accent)]">
+                  <span className="mt-1 block font-mono text-xs text-[var(--app-accent)]">
                     {aboutText.leadership}
                   </span>
                 </div>
@@ -301,7 +301,7 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                           />
                         ) : null}
                         <span className="text-base">{label}</span>
-                        <span className="rounded-full bg-[var(--app-bg)] px-2.5 py-0.5 font-mono text-xs text-[var(--app-muted)] [font-variant-numeric:tabular-nums]">
+                        <span className="font-mono text-xs text-[var(--app-muted)] [font-variant-numeric:tabular-nums]">
                           {String(count).padStart(2, '0')}
                         </span>
                       </button>
@@ -450,7 +450,7 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                           </span>
                           <span className="flex flex-1 flex-wrap items-baseline gap-2 text-base leading-relaxed text-[var(--app-ink)]">
                             <span>{main}</span>
-                            <span className="rounded-full bg-[#C88A2B]/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#8A560B] dark:text-[#F3DF87]">
+                            <span className="rounded-md bg-[#C88A2B]/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#8A560B] dark:text-[#F3DF87]">
                               {isZh ? '精選' : 'Featured'}
                             </span>
                           </span>

@@ -199,18 +199,18 @@ const PublicationJournalRow = memo(function PublicationJournalRow({
         {/* 左欄：年份膠囊、預刊與通訊星號 */}
         <div className="flex flex-wrap items-center gap-2 md:w-32 md:shrink-0 md:flex-col md:items-start md:gap-2">
           <div className="flex items-center gap-2">
-            <span className="rounded-full bg-[var(--app-hover)] px-3 py-0.5 font-mono text-sm font-semibold text-[var(--app-ink)] [font-variant-numeric:tabular-nums]">
+            <span className="rounded-md bg-[var(--app-hover)] px-2.5 py-0.5 font-mono text-sm font-semibold text-[var(--app-ink)] [font-variant-numeric:tabular-nums]">
               {pub.year > 0 ? pub.year : '—'}
             </span>
             {isInPress ? (
-              <span className="rounded-full bg-[var(--app-accent)]/15 px-2.5 py-0.5 text-xs font-medium text-[var(--app-accent)]">
+              <span className="rounded-md bg-[var(--app-accent)]/15 px-2 py-0.5 text-xs font-medium text-[var(--app-accent)]">
                 {pubsText.inPress}
               </span>
             ) : null}
           </div>
 
           {featuredRank !== undefined ? (
-            <span className="rounded-full bg-[#C88A2B]/15 px-2.5 py-0.5 text-xs font-semibold text-[#8A560B] dark:text-[#F3DF87]">
+            <span className="rounded-md bg-[#C88A2B]/15 px-2 py-0.5 text-xs font-semibold text-[#8A560B] dark:text-[#F3DF87]">
               {pubsText.featuredSpotlight} {String(featuredRank).padStart(2, '0')}
             </span>
           ) : null}
@@ -224,7 +224,7 @@ const PublicationJournalRow = memo(function PublicationJournalRow({
           )}
         </div>
 
-        {/* 中欄：書目主內容（長英文論文標題改用俐落無襯線半粗 Plus Jakarta Sans，久讀不累） */}
+        {/* 中欄：書目主內容（長英文論文標題改用俐落無襯線半粗 IBM Plex Sans，久讀不累） */}
         <div className="flex min-w-0 flex-1 flex-col">
           <h3 className="mb-2 font-sans text-lg font-semibold leading-[1.42] text-[var(--app-ink)] transition-colors group-hover:text-[var(--app-accent)] md:text-[1.18rem]">
             {pub.title}
@@ -248,7 +248,10 @@ const PublicationJournalRow = memo(function PublicationJournalRow({
             <span className="font-journal-italic text-base text-[var(--app-body)]">
               {pub.journal}
             </span>
-            <span className="rounded-full bg-[var(--app-hover)] px-3 py-0.5 font-mono text-xs font-medium text-[var(--app-ink)] [font-variant-numeric:tabular-nums]">
+            <span aria-hidden="true" className="text-[var(--app-rule)]">
+              ·
+            </span>
+            <span className="font-mono text-xs font-medium text-[var(--app-muted)] [font-variant-numeric:tabular-nums]">
               {pub.citations.toLocaleString(locale)} {pubsText.citations}
             </span>
             {pub.doi ? (
@@ -413,7 +416,7 @@ const PublicationJournalRow = memo(function PublicationJournalRow({
                   }}
                   aria-label={pubsText.zoomFigure}
                   title={pubsText.zoomFigure}
-                  className="absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--app-rule)] bg-[var(--app-bg)]/95 text-[var(--app-ink)] opacity-85 transition-colors hover:border-[var(--app-ink)] hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)] focus-visible:opacity-100 group-hover/img:opacity-100 md:h-7 md:w-7 md:opacity-70"
+                  className="absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--app-rule)] bg-[var(--app-bg)]/95 text-[var(--app-ink)] opacity-85 transition-colors hover:border-[var(--app-ink)] hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)] focus-visible:opacity-100 group-hover/img:opacity-100 md:h-7 md:w-7 md:opacity-70"
                 >
                   <ZoomIn className="h-3.5 w-3.5" aria-hidden />
                 </button>
@@ -487,11 +490,11 @@ const PublicationCompactRow = memo(function PublicationCompactRow({
         className="pointer-events-none absolute bottom-3 left-0 top-3 hidden w-[3px] origin-top scale-y-0 rounded-full bg-[var(--app-accent)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-y-100 motion-reduce:transition-none md:block"
       />
       <div className="flex items-center gap-2 md:w-32 md:shrink-0">
-        <span className="rounded-full bg-[var(--app-hover)] px-2.5 py-0.5 font-mono text-sm font-medium text-[var(--app-ink)] [font-variant-numeric:tabular-nums]">
+        <span className="rounded-md bg-[var(--app-hover)] px-2 py-0.5 font-mono text-sm font-medium text-[var(--app-ink)] [font-variant-numeric:tabular-nums]">
           {pub.year > 0 ? pub.year : '—'}
         </span>
         {isInPress ? (
-          <span className="rounded-full bg-[var(--app-accent)]/15 px-2 py-0.5 text-xs text-[var(--app-accent)]">
+          <span className="rounded-md bg-[var(--app-accent)]/15 px-2 py-0.5 text-xs text-[var(--app-accent)]">
             {pubsText.inPress}
           </span>
         ) : null}
@@ -576,7 +579,7 @@ function PublicationsListSkeleton({
     >
       {[0, 1, 2].map((i) => (
         <div key={i} className={`flex flex-col gap-3 rounded-2xl bg-[var(--app-surface-card)] p-5 ${pulse}`}>
-          <div className="h-3.5 w-24 rounded-full bg-[var(--app-hover)]" />
+          <div className="h-3.5 w-24 rounded-md bg-[var(--app-hover)]" />
           <div className="h-5 w-[78%] rounded-lg bg-[var(--app-hover)]" />
           <div className="h-4 w-[48%] rounded-lg bg-[var(--app-hover)]/70" />
         </div>
@@ -755,7 +758,7 @@ function PublicationsSectionComponent({
                 aria-expanded={showCharts}
                 aria-controls="publications-analytics-deck"
                 onClick={() => setShowCharts((prev) => !prev)}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--app-rule)] bg-[var(--app-surface-card)] px-3.5 py-1 text-xs font-medium text-[var(--app-ink)] transition-colors hover:border-[var(--app-ink)] hover:bg-[var(--app-hover)]"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--app-rule)] bg-[var(--app-surface-card)] px-3.5 py-1 text-xs font-medium text-[var(--app-ink)] transition-colors hover:border-[var(--app-ink)] hover:bg-[var(--app-hover)]"
               >
                 <span>
                   {showCharts
@@ -869,7 +872,7 @@ function PublicationsSectionComponent({
                 type="button"
                 onClick={onCorrespondingToggle}
                 aria-pressed={correspondingOnly}
-                className={`rounded-full border px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+                className={`rounded-lg border px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
                   correspondingOnly
                     ? 'border-[var(--app-accent)] bg-[var(--app-accent)] text-[var(--app-bg)]'
                     : 'border-[var(--app-rule)] bg-[var(--app-bg)] text-[var(--app-muted)] hover:border-[var(--app-ink)] hover:text-[var(--app-ink)]'
@@ -893,14 +896,14 @@ function PublicationsSectionComponent({
                   onChange={(e) => onSearchChange(e.target.value)}
                   placeholder={pubsText.searchPlaceholder}
                   aria-label={pubsText.searchAriaLabel}
-                  className="w-full rounded-full border border-[var(--app-rule)] bg-[var(--app-bg)] py-2 pl-9 pr-9 text-sm text-[var(--app-ink)] placeholder:text-[var(--app-muted)] focus:border-[var(--app-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--app-surface-card)]"
+                  className="w-full rounded-lg border border-[var(--app-rule)] bg-[var(--app-bg)] py-2 pl-9 pr-9 text-sm text-[var(--app-ink)] placeholder:text-[var(--app-muted)] focus:border-[var(--app-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--app-surface-card)]"
                 />
                 {searchQuery ? (
                   <button
                     type="button"
                     onClick={() => onSearchChange('')}
                     aria-label={pubsText.clearSearch}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-[var(--app-muted)] hover:text-[var(--app-ink)]"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-[var(--app-muted)] hover:text-[var(--app-ink)]"
                   >
                     <X className="h-4 w-4" aria-hidden />
                   </button>
@@ -910,13 +913,13 @@ function PublicationsSectionComponent({
               <div
                 role="group"
                 aria-label={isZh ? '檢視模式切換' : 'View mode'}
-                className="inline-flex shrink-0 rounded-full border border-[var(--app-rule)] bg-[var(--app-bg)] p-0.5 text-sm"
+                className="inline-flex shrink-0 rounded-lg border border-[var(--app-rule)] bg-[var(--app-bg)] p-0.5 text-sm"
               >
                 <button
                   type="button"
                   onClick={() => onViewModeChange('card')}
                   aria-pressed={viewMode === 'card'}
-                  className={`rounded-full px-3.5 py-1.5 whitespace-nowrap transition-colors ${
+                  className={`rounded-md px-3.5 py-1.5 whitespace-nowrap transition-colors ${
                     viewMode === 'card'
                       ? 'bg-[var(--app-ink)] font-semibold text-[var(--app-bg)]'
                       : 'text-[var(--app-muted)] hover:text-[var(--app-ink)]'
@@ -928,7 +931,7 @@ function PublicationsSectionComponent({
                   type="button"
                   onClick={() => onViewModeChange('compact')}
                   aria-pressed={viewMode === 'compact'}
-                  className={`rounded-full px-3.5 py-1.5 whitespace-nowrap transition-colors ${
+                  className={`rounded-md px-3.5 py-1.5 whitespace-nowrap transition-colors ${
                     viewMode === 'compact'
                       ? 'bg-[var(--app-ink)] font-semibold text-[var(--app-bg)]'
                       : 'text-[var(--app-muted)] hover:text-[var(--app-ink)]'
@@ -940,7 +943,7 @@ function PublicationsSectionComponent({
 
               {!isLoading ? (
                 <span
-                  className="ml-auto shrink-0 rounded-full bg-[var(--app-hover)] px-3.5 py-1.5 font-mono text-sm text-[var(--app-muted)] [font-variant-numeric:tabular-nums] sm:ml-0"
+                  className="ml-auto shrink-0 font-mono text-sm text-[var(--app-muted)] [font-variant-numeric:tabular-nums] sm:ml-0"
                   aria-live="polite"
                 >
                   {pubsText.resultCount.replace('{count}', String(filteredCount))}
@@ -962,7 +965,7 @@ function PublicationsSectionComponent({
                   <span>
                     {isZh ? '目前篩選' : 'Filtered'}
                   </span>
-                  <span className="rounded-full bg-[var(--app-accent)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--app-bg)] [font-variant-numeric:tabular-nums]">
+                  <span className="rounded-md bg-[var(--app-accent)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--app-bg)] [font-variant-numeric:tabular-nums]">
                     {isZh
                       ? `${filteredCount} 篇`
                       : `${filteredCount} ${filteredCount === 1 ? 'paper' : 'papers'}`}
@@ -970,7 +973,7 @@ function PublicationsSectionComponent({
                 </span>
 
                 {activeDomain ? (
-                  <span className="inline-flex items-center gap-2 rounded-full border border-[var(--app-accent)]/40 bg-[var(--app-surface-card)] px-3.5 py-1 text-[var(--app-ink)] shadow-2xs">
+                  <span className="inline-flex items-center gap-2 rounded-md border border-[var(--app-accent)]/40 bg-[var(--app-surface-card)] px-3 py-1 text-[var(--app-ink)] shadow-2xs">
                     <span
                       className="h-2.5 w-2.5 rounded-full"
                       style={{ backgroundColor: activeDomain.color }}
@@ -983,7 +986,7 @@ function PublicationsSectionComponent({
                       type="button"
                       onClick={onClearDomainFilter}
                       aria-label={isZh ? '清除領域篩選' : 'Clear area filter'}
-                      className="relative -mr-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--app-muted)] after:absolute after:-inset-1.5 hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)] sm:after:hidden"
+                      className="relative -mr-1.5 inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--app-muted)] after:absolute after:-inset-1.5 hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)] sm:after:hidden"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden />
                     </button>
@@ -991,7 +994,7 @@ function PublicationsSectionComponent({
                 ) : null}
 
                 {selectedJournal ? (
-                  <span className="inline-flex items-center gap-2 rounded-full border border-[var(--app-accent)]/40 bg-[var(--app-surface-card)] px-3.5 py-1 text-[var(--app-ink)] shadow-2xs">
+                  <span className="inline-flex items-center gap-2 rounded-md border border-[var(--app-accent)]/40 bg-[var(--app-surface-card)] px-3 py-1 text-[var(--app-ink)] shadow-2xs">
                     <span>
                       {isZh ? '期刊：' : 'Journal: '}
                       <strong className="font-journal-italic">{selectedJournal}</strong>
@@ -1000,7 +1003,7 @@ function PublicationsSectionComponent({
                       type="button"
                       onClick={() => onSelectJournal(null)}
                       aria-label={isZh ? '清除期刊篩選' : 'Clear journal filter'}
-                      className="relative -mr-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--app-muted)] after:absolute after:-inset-1.5 hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)] sm:after:hidden"
+                      className="relative -mr-1.5 inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--app-muted)] after:absolute after:-inset-1.5 hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)] sm:after:hidden"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden />
                     </button>
@@ -1008,7 +1011,7 @@ function PublicationsSectionComponent({
                 ) : null}
 
                 {pubFilter !== 'All' ? (
-                  <span className="inline-flex items-center gap-2 rounded-full border border-[var(--app-accent)]/40 bg-[var(--app-surface-card)] px-3.5 py-1 text-[var(--app-ink)] shadow-2xs">
+                  <span className="inline-flex items-center gap-2 rounded-md border border-[var(--app-accent)]/40 bg-[var(--app-surface-card)] px-3 py-1 text-[var(--app-ink)] shadow-2xs">
                     <span>
                       {pubFilter === 'Selected' ? (
                         <strong>{pubsText.filterSelected}</strong>
@@ -1027,7 +1030,7 @@ function PublicationsSectionComponent({
                       type="button"
                       onClick={() => onFilterChange('All')}
                       aria-label={isZh ? '清除年份篩選' : 'Clear year filter'}
-                      className="relative -mr-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--app-muted)] after:absolute after:-inset-1.5 hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)] sm:after:hidden"
+                      className="relative -mr-1.5 inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--app-muted)] after:absolute after:-inset-1.5 hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)] sm:after:hidden"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden />
                     </button>
@@ -1035,13 +1038,13 @@ function PublicationsSectionComponent({
                 ) : null}
 
                 {correspondingOnly ? (
-                  <span className="inline-flex items-center gap-2 rounded-full border border-[var(--app-accent)]/40 bg-[var(--app-surface-card)] px-3.5 py-1 text-[var(--app-ink)] shadow-2xs">
+                  <span className="inline-flex items-center gap-2 rounded-md border border-[var(--app-accent)]/40 bg-[var(--app-surface-card)] px-3 py-1 text-[var(--app-ink)] shadow-2xs">
                     <strong>★ {pubsText.correspondingOnly}</strong>
                     <button
                       type="button"
                       onClick={onCorrespondingToggle}
                       aria-label={isZh ? '取消僅看通訊作者' : 'Clear corresponding filter'}
-                      className="relative -mr-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--app-muted)] after:absolute after:-inset-1.5 hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)] sm:after:hidden"
+                      className="relative -mr-1.5 inline-flex h-7 w-7 items-center justify-center rounded-md text-[var(--app-muted)] after:absolute after:-inset-1.5 hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)] sm:after:hidden"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden />
                     </button>
@@ -1049,7 +1052,7 @@ function PublicationsSectionComponent({
                 ) : null}
 
                 {trimmedSearch ? (
-                  <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-[var(--app-accent)]/40 bg-[var(--app-surface-card)] px-3.5 py-1 text-[var(--app-ink)] shadow-2xs">
+                  <span className="inline-flex max-w-full items-center gap-2 rounded-md border border-[var(--app-accent)]/40 bg-[var(--app-surface-card)] px-3 py-1 text-[var(--app-ink)] shadow-2xs">
                     <span className="truncate max-w-[260px] sm:max-w-[360px]">
                       {isZh ? '關鍵字：' : 'Query: '}
                       <strong>「{trimmedSearch}」</strong>
@@ -1058,7 +1061,7 @@ function PublicationsSectionComponent({
                       type="button"
                       onClick={() => onSearchChange('')}
                       aria-label={pubsText.clearSearch}
-                      className="relative -mr-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--app-muted)] after:absolute after:-inset-1.5 hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)] sm:after:hidden"
+                      className="relative -mr-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--app-muted)] after:absolute after:-inset-1.5 hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)] sm:after:hidden"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden />
                     </button>
@@ -1070,7 +1073,7 @@ function PublicationsSectionComponent({
                 <button
                   type="button"
                   onClick={onJumpToCharts}
-                  className="inline-flex items-center gap-1 rounded-full border border-[var(--app-rule)] bg-[var(--app-surface-card)] px-3 py-1 text-xs font-medium text-[var(--app-muted)] transition-colors hover:border-[var(--app-ink)] hover:text-[var(--app-ink)]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--app-rule)] bg-[var(--app-surface-card)] px-3 py-1.5 text-xs font-medium text-[var(--app-muted)] transition-colors hover:border-[var(--app-ink)] hover:text-[var(--app-ink)]"
                 >
                   <ArrowUp className="h-3.5 w-3.5" aria-hidden />
                   {isZh ? '回到統計圖表' : 'Back to charts'}
@@ -1078,7 +1081,7 @@ function PublicationsSectionComponent({
                 <button
                   type="button"
                   onClick={onResetAllFilters}
-                  className="inline-flex items-center gap-1 rounded-full bg-[var(--app-ink)] px-3.5 py-1 text-xs font-semibold text-[var(--app-bg)] transition-colors hover:bg-[var(--app-accent)]"
+                  className="inline-flex items-center gap-1 rounded-lg bg-[var(--app-ink)] px-3.5 py-1.5 text-xs font-semibold text-[var(--app-bg)] transition-colors hover:bg-[var(--app-accent)]"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden />
                   {isZh ? '清除全部篩選' : 'Reset all'}
@@ -1104,7 +1107,7 @@ function PublicationsSectionComponent({
                   type="button"
                   disabled={isRetrying}
                   onClick={onRetryPublications}
-                  className="inline-flex min-h-[36px] items-center rounded-full border border-[var(--app-accent)]/40 bg-[var(--app-surface-card)] px-3.5 py-1 text-xs font-semibold text-[var(--app-accent)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-bg)] disabled:opacity-60"
+                  className="inline-flex min-h-[36px] items-center rounded-lg border border-[var(--app-accent)]/40 bg-[var(--app-surface-card)] px-3.5 py-1 text-xs font-semibold text-[var(--app-accent)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-bg)] disabled:opacity-60"
                 >
                   {isRetrying
                     ? isZh
@@ -1133,7 +1136,7 @@ function PublicationsSectionComponent({
               <button
                 type="button"
                 onClick={onResetAllFilters}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--app-ink)] px-5 py-2 text-sm font-semibold text-[var(--app-bg)] transition-colors hover:bg-[var(--app-accent)]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--app-ink)] px-5 py-2 text-sm font-semibold text-[var(--app-bg)] transition-colors hover:bg-[var(--app-accent)]"
               >
                 <X className="h-4 w-4" aria-hidden />
                 {isZh ? '清除全部篩選，顯示完整著作' : 'Reset all filters'}
@@ -1270,7 +1273,7 @@ function PublicationsSectionComponent({
               <button
                 type="button"
                 onClick={onShowAllCompact}
-                className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--app-rule)] bg-[var(--app-bg)] px-6 py-3 text-sm font-medium text-[var(--app-accent)] transition-colors hover:border-[var(--app-accent)] hover:bg-[var(--app-hover)]"
+                className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--app-rule)] bg-[var(--app-bg)] px-6 py-3 text-sm font-medium text-[var(--app-accent)] transition-colors hover:border-[var(--app-accent)] hover:bg-[var(--app-hover)]"
               >
                 {isZh
                   ? `精簡檢視全部 ${filteredCount} 篇`

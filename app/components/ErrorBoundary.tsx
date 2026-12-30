@@ -40,7 +40,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <button
               type="button"
               onClick={() => this.setState({ hasError: false })}
-              className="rounded-full border border-[var(--app-rule)] bg-[var(--app-surface-card)] px-5 py-2 text-sm font-medium text-[var(--app-ink)] transition-colors hover:border-[var(--app-ink)] hover:bg-[var(--app-hover)]"
+              className="rounded-lg border border-[var(--app-rule)] bg-[var(--app-surface-card)] px-5 py-2 text-sm font-medium text-[var(--app-ink)] transition-colors hover:border-[var(--app-ink)] hover:bg-[var(--app-hover)]"
             >
               {isEn ? 'Try again' : '重新載入'}
             </button>

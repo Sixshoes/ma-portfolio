@@ -105,7 +105,7 @@ html[data-theme-transitioning="true"] .atlas-card {
   }
 
   .atlas-card {
-    border-radius: 1.5rem;
+    border-radius: 1rem;
     border: 1px solid color-mix(in srgb, var(--app-rule) 85%, transparent);
     background-color: var(--app-surface-card);
     box-shadow: var(--app-card-shadow);

@@ -67,7 +67,7 @@ function ScholarlyCertificatesPanelComponent({
               <h3 className="font-editorial text-2xl font-semibold tracking-[-0.015em] text-[var(--app-ink)] sm:text-[1.75rem]">
                 {labels.certificatesTitle}
               </h3>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C88A2B]/40 bg-[#D99B32]/15 px-3 py-1 font-mono text-xs font-semibold text-[#7A4B08] dark:border-[#F3DF87]/35 dark:bg-[#F3DF87]/12 dark:text-[#F3DF87]">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-[#C88A2B]/40 bg-[#D99B32]/12 px-2.5 py-1 font-mono text-xs font-semibold text-[#7A4B08] dark:border-[#F3DF87]/35 dark:bg-[#F3DF87]/10 dark:text-[#F3DF87]">
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
                 {labels.certificatesTag}
               </span>
@@ -116,7 +116,7 @@ function ScholarlyCertificatesPanelComponent({
                     <Award className="h-3.5 w-3.5 shrink-0" aria-hidden />
                     {cert.program} · {cert.issuer} 2026
                   </span>
-                  <span className="shrink-0 whitespace-nowrap rounded-full bg-[#1A1205] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#F3DF87]">
+                  <span className="shrink-0 whitespace-nowrap rounded-md bg-[#1A1205] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#F3DF87]">
                     {badge}
                   </span>
                 </div>
@@ -181,7 +181,7 @@ function ScholarlyCertificatesPanelComponent({
                     </div>
 
                     {!imgFailed ? (
-                      <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full border border-[#1A1205]/15 bg-[#152820]/90 px-2.5 py-1 text-[11px] font-medium text-[#F4F1EA] shadow-sm backdrop-blur-sm transition-colors group-hover:bg-[#D99B32] group-hover:text-[#1A1205]">
+                      <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-md border border-[#1A1205]/15 bg-[#152820]/90 px-2.5 py-1 text-[11px] font-medium text-[#F4F1EA] shadow-sm backdrop-blur-sm transition-colors group-hover:bg-[#D99B32] group-hover:text-[#1A1205]">
                         <ZoomIn className="h-3 w-3" aria-hidden />
                         {labels.inspectCert}
                       </span>
@@ -227,7 +227,7 @@ function ScholarlyCertificatesPanelComponent({
                         href={cert.verifyUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[var(--app-ink)] px-4 py-2 text-xs font-medium text-[var(--app-bg)] transition-colors hover:bg-[#D99B32] hover:text-[#1A1205]"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--app-ink)] px-4 py-2 text-xs font-medium text-[var(--app-bg)] transition-colors hover:bg-[#D99B32] hover:text-[#1A1205]"
                       >
                         <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
                         {labels.verifyOnline}

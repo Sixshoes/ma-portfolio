@@ -256,7 +256,7 @@ export function Navbar({ navText, lang, onOpenCommandPalette }: NavbarProps) {
                   : `Open quick search (${isMac ? '⌘K' : 'Ctrl+K'})`
               }
               title={isZh ? '快速檢索論文與指令（⌘K / Ctrl+K）' : 'Quick search (⌘K / Ctrl+K)'}
-              className="inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[var(--app-rule)] bg-[var(--app-surface-card)]/80 px-2.5 py-1.5 text-sm text-[var(--app-muted)] transition-colors hover:border-[var(--app-ink)] hover:bg-[var(--app-hover)] hover:text-[var(--app-ink)] sm:px-3 lg:h-auto lg:min-w-0"
+              className="inline-flex h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[var(--app-rule)] bg-[var(--app-surface-card)]/80 px-2.5 text-sm text-[var(--app-muted)] transition-colors hover:border-[var(--app-ink)] hover:bg-[var(--app-hover)] hover:text-[var(--app-ink)] sm:px-3 lg:h-9 lg:min-w-0"
             >
               <Search className="h-4 w-4" aria-hidden />
               <span className="hidden font-mono text-xs sm:inline [@media(pointer:coarse)]:hidden">
@@ -286,7 +286,7 @@ export function Navbar({ navText, lang, onOpenCommandPalette }: NavbarProps) {
               }
               aria-expanded={isMenuOpen}
               aria-controls="mobile-nav-menu"
-              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full p-1.5 text-[var(--app-ink)] transition-colors hover:bg-[var(--app-hover)] lg:hidden"
+              className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-lg p-1.5 text-[var(--app-ink)] transition-colors hover:bg-[var(--app-hover)] lg:hidden"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
             >
               {isMenuOpen ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}

@@ -166,7 +166,7 @@ function PublicationTimelineChartComponent({
               </p>
             </div>
             {hasInPress ? (
-              <span className="shrink-0 whitespace-nowrap rounded-full border border-[var(--app-accent)]/50 bg-[var(--app-accent)]/10 px-2.5 py-0.5 text-xs font-medium text-[var(--app-accent)]">
+              <span className="shrink-0 whitespace-nowrap rounded-md border border-[var(--app-accent)]/50 bg-[var(--app-accent)]/10 px-2 py-0.5 text-xs font-medium text-[var(--app-accent)]">
                 {isZh ? `含 ${maxYear} 預刊` : `incl. ${maxYear} In Press`}
               </span>
             ) : null}
@@ -177,7 +177,7 @@ function PublicationTimelineChartComponent({
               <button
                 type="button"
                 onClick={() => onSelectYear('All')}
-                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--app-ink)] px-3.5 py-1.5 text-[13.5px] text-[var(--app-bg)] transition-colors hover:bg-[var(--app-accent)]"
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-[var(--app-ink)] px-3 py-1.5 text-[13.5px] text-[var(--app-bg)] transition-colors hover:bg-[var(--app-accent)]"
               >
                 {isZh
                   ? `${activeYearNum} 年${activeYearNum > currentYear ? '（預刊）' : ''}`
@@ -189,7 +189,7 @@ function PublicationTimelineChartComponent({
             <div
               role="group"
               aria-label={isZh ? '圖表指標切換' : 'Timeline metric toggle'}
-              className="inline-flex shrink-0 rounded-full border border-[var(--app-rule)] bg-[var(--app-bg)] p-0.5 text-[13.5px]"
+              className="inline-flex shrink-0 rounded-lg border border-[var(--app-rule)] bg-[var(--app-bg)] p-0.5 text-[13.5px]"
             >
               {(['papers', 'citations'] as const).map((mode) => {
                 const active = metric === mode;
@@ -210,7 +210,7 @@ function PublicationTimelineChartComponent({
                       setMetric(mode);
                     }}
                     aria-pressed={active}
-                    className={`relative shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 transition-colors ${
+                    className={`relative shrink-0 whitespace-nowrap rounded-md px-3.5 py-1.5 transition-colors ${
                       active
                         ? 'font-semibold text-[var(--app-bg)]'
                         : 'text-[var(--app-muted)] hover:text-[var(--app-ink)]'
@@ -220,7 +220,7 @@ function PublicationTimelineChartComponent({
                       <motion.span
                         layoutId={reduceMotion ? undefined : 'timeline-metric-pill'}
                         transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
-                        className="absolute inset-0 rounded-full bg-[var(--app-ink)]"
+                        className="absolute inset-0 rounded-md bg-[var(--app-ink)]"
                       />
                     ) : null}
                     <span className="relative z-10">{label}</span>
@@ -241,7 +241,7 @@ function PublicationTimelineChartComponent({
               <span className="inline-flex items-center gap-1.5 font-mono text-base font-semibold text-[var(--app-ink)]">
                 {inspectedBucket.year}
                 {inspectedBucket.year > currentYear ? (
-                  <span className="rounded-full bg-[var(--app-accent)]/15 px-2 py-0.5 font-sans text-xs font-medium text-[var(--app-accent)]">
+                  <span className="rounded-md bg-[var(--app-accent)]/15 px-2 py-0.5 font-sans text-xs font-medium text-[var(--app-accent)]">
                     {inPressLabel}
                   </span>
                 ) : null}
@@ -340,7 +340,7 @@ function PublicationTimelineChartComponent({
                     }}
                     exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 3 }}
                     transition={{ duration: reduceMotion ? 0 : 0.18, ease: EDITORIAL_EASE }}
-                    className="absolute top-0 whitespace-nowrap rounded-full border border-[var(--app-ink)] bg-[var(--app-surface-card)] px-3 py-0.5 font-mono text-xs text-[var(--app-ink)] shadow-sm [font-variant-numeric:tabular-nums]"
+                    className="absolute top-0 whitespace-nowrap rounded-md border border-[var(--app-ink)] bg-[var(--app-surface-card)] px-2.5 py-0.5 font-mono text-xs text-[var(--app-ink)] shadow-sm [font-variant-numeric:tabular-nums]"
                   >
                     <span className="font-semibold">{hoveredBucket.year}</span>
                     <span className="mx-1.5 text-[var(--app-muted)]">·</span>

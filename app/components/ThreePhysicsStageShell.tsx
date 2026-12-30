@@ -165,7 +165,7 @@ function ThreePhysicsStageShellComponent({
     domainStats.reduce((sum, s) => sum + s.count, 0) + (otherDomainStat?.count ?? 0);
 
   return (
-    <div className="overflow-hidden rounded-[26px] border border-[#34594A] bg-[#13261F] shadow-[0_22px_54px_-26px_rgba(0,0,0,0.6)]">
+    <div className="overflow-hidden rounded-2xl border border-[#34594A] bg-[#13261F] shadow-[0_22px_54px_-26px_rgba(0,0,0,0.6)]">
       {/* 頂部五大研究領域銘牌切換列（平板採 6 欄跨格排列 3+2 滿版無空缺，支援方向鍵與 roving tabIndex） */}
       <div
         role="tablist"
@@ -198,7 +198,7 @@ function ThreePhysicsStageShellComponent({
               tabIndex={isSelectedTab ? 0 : -1}
               onClick={() => onSelectIdx(idx)}
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
-              className={`group flex min-h-[44px] min-w-0 items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F3DF87] ${spanClass} ${
+              className={`group flex min-h-[44px] min-w-0 items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F3DF87] ${spanClass} ${
                 isSelectedTab
                   ? 'border-[#F3DF87] bg-[#1D392E] text-[#F3DF87] shadow-[0_8px_20px_-12px_rgba(243,223,135,0.45)]'
                   : 'border-[#2B4B3E] bg-[#152820] text-[#D7E6DF] hover:border-[#F3DF87]/55 hover:bg-[#193228]'
@@ -300,14 +300,14 @@ function ThreePhysicsStageShellComponent({
 
           {/* 左上角標本編號籤（移除 WebGL 引擎術語標籤） */}
           <div className="pointer-events-none absolute left-4 top-4 flex items-center gap-2">
-            <span className="rounded-full border border-[#F3DF87]/35 bg-[#152820]/85 px-3 py-1 font-mono text-xs font-medium tracking-wider text-[#F3DF87] backdrop-blur-sm">
+            <span className="rounded-md border border-[#F3DF87]/35 bg-[#152820]/85 px-2.5 py-1 font-mono text-xs font-medium tracking-wider text-[#F3DF87] backdrop-blur-sm">
               3D SPECIMEN · {plateCode}
             </span>
           </div>
 
           {/* 左下角拖曳操作提示 */}
           {!webglFailed && shouldMount3D ? (
-            <div className="pointer-events-none absolute bottom-4 left-4 max-w-[65%] rounded-full border border-[#34594A] bg-[#152820]/80 px-3 py-1 font-mono text-[11px] text-[#BFD3C8] backdrop-blur-sm">
+            <div className="pointer-events-none absolute bottom-4 left-4 max-w-[65%] rounded-md border border-[#34594A] bg-[#152820]/80 px-2.5 py-1 font-mono text-[11px] text-[#BFD3C8] backdrop-blur-sm">
               {isZh ? '拖曳或方向鍵旋轉 · 雙擊重設' : 'Drag or arrow keys · Double-click reset'}
             </div>
           ) : null}
@@ -328,7 +328,7 @@ function ThreePhysicsStageShellComponent({
                       : 'Play 3D simulation'
                 }
                 aria-pressed={isPlaying}
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-[#3B6251] bg-[#152820]/90 text-[#F4F1EA] backdrop-blur-sm transition-colors hover:border-[#F3DF87] hover:text-[#F3DF87] sm:h-9 sm:w-9"
+                className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#3B6251] bg-[#152820]/90 text-[#F4F1EA] backdrop-blur-sm transition-colors hover:border-[#F3DF87] hover:text-[#F3DF87] sm:h-9 sm:w-9"
               >
                 {isPlaying ? (
                   <Pause className="h-4 w-4" aria-hidden />
@@ -341,7 +341,7 @@ function ThreePhysicsStageShellComponent({
                 onClick={() => setResetSignal((prev) => prev + 1)}
                 aria-label={isZh ? '重設 3D 視角' : 'Reset 3D camera'}
                 title={isZh ? '重設視角' : 'Reset view'}
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-[#3B6251] bg-[#152820]/90 text-[#F4F1EA] backdrop-blur-sm transition-colors hover:border-[#F3DF87] hover:text-[#F3DF87] sm:h-9 sm:w-9"
+                className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#3B6251] bg-[#152820]/90 text-[#F4F1EA] backdrop-blur-sm transition-colors hover:border-[#F3DF87] hover:text-[#F3DF87] sm:h-9 sm:w-9"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden />
               </button>
@@ -381,7 +381,7 @@ function ThreePhysicsStageShellComponent({
                     role="switch"
                     aria-checked={showLatticeWireframe}
                     onClick={() => setShowLatticeWireframe((prev) => !prev)}
-                    className={`rounded-full px-4 py-1.5 font-mono text-xs font-semibold transition-colors ${
+                    className={`rounded-md px-3.5 py-1.5 font-mono text-xs font-semibold transition-colors ${
                       showLatticeWireframe
                         ? 'bg-[#F3DF87] text-[#152820]'
                         : 'border border-[#3B6251] bg-[#1B3329] text-[#BFD3C8]'
@@ -408,7 +408,7 @@ function ThreePhysicsStageShellComponent({
                       type="button"
                       onClick={() => setFerroOrdered(true)}
                       aria-pressed={ferroOrdered}
-                      className={`rounded-full px-3 py-1.5 font-mono text-xs font-semibold transition-colors ${
+                      className={`rounded-md px-3 py-1.5 font-mono text-xs font-semibold transition-colors ${
                         ferroOrdered
                           ? 'bg-[#F3DF87] text-[#152820]'
                           : 'border border-[#3B6251] bg-[#1B3329] text-[#BFD3C8] hover:border-[#F3DF87]/60'
@@ -420,7 +420,7 @@ function ThreePhysicsStageShellComponent({
                       type="button"
                       onClick={() => setFerroOrdered(false)}
                       aria-pressed={!ferroOrdered}
-                      className={`rounded-full px-3 py-1.5 font-mono text-xs font-semibold transition-colors ${
+                      className={`rounded-md px-3 py-1.5 font-mono text-xs font-semibold transition-colors ${
                         !ferroOrdered
                           ? 'bg-[#E88D84] text-[#1A1205]'
                           : 'border border-[#3B6251] bg-[#1B3329] text-[#BFD3C8] hover:border-[#E88D84]/60'
@@ -468,7 +468,7 @@ function ThreePhysicsStageShellComponent({
                       type="button"
                       onClick={() => setSupercapCharging(true)}
                       aria-pressed={supercapCharging}
-                      className={`rounded-full px-3 py-1.5 font-mono text-xs font-semibold transition-colors ${
+                      className={`rounded-md px-3 py-1.5 font-mono text-xs font-semibold transition-colors ${
                         supercapCharging
                           ? 'bg-[#F3DF87] text-[#152820]'
                           : 'border border-[#3B6251] bg-[#1B3329] text-[#BFD3C8] hover:border-[#F3DF87]/60'
@@ -480,7 +480,7 @@ function ThreePhysicsStageShellComponent({
                       type="button"
                       onClick={() => setSupercapCharging(false)}
                       aria-pressed={!supercapCharging}
-                      className={`rounded-full px-3 py-1.5 font-mono text-xs font-semibold transition-colors ${
+                      className={`rounded-md px-3 py-1.5 font-mono text-xs font-semibold transition-colors ${
                         !supercapCharging
                           ? 'bg-[#8ED1C6] text-[#122620]'
                           : 'border border-[#3B6251] bg-[#1B3329] text-[#BFD3C8] hover:border-[#8ED1C6]/60'
@@ -521,7 +521,7 @@ function ThreePhysicsStageShellComponent({
                         key={preset.label}
                         type="button"
                         onClick={() => setBlochThetaDeg(preset.deg)}
-                        className={`rounded-full px-3 py-1 font-mono text-xs font-semibold transition-colors ${
+                        className={`rounded-md px-3 py-1 font-mono text-xs font-semibold transition-colors ${
                           blochThetaDeg === preset.deg
                             ? 'bg-[#F3DF87] text-[#152820]'
                             : 'border border-[#3B6251] bg-[#1B3329] text-[#D7E6DF] hover:border-[#F3DF87]'
@@ -550,7 +550,7 @@ function ThreePhysicsStageShellComponent({
                     key={kw.label}
                     type="button"
                     onClick={() => onFilterByKeyword(kw.query)}
-                    className="rounded-full border border-[#34594A] bg-[#1B3329] px-3 py-1 font-mono text-xs text-[#D7E6DF] transition-colors hover:border-[#F3DF87] hover:text-[#F3DF87]"
+                    className="rounded-md border border-[#34594A] bg-[#1B3329] px-2.5 py-1 font-mono text-xs text-[#D7E6DF] transition-colors hover:border-[#F3DF87] hover:text-[#F3DF87]"
                   >
                     {kw.label}
                   </button>
@@ -561,14 +561,14 @@ function ThreePhysicsStageShellComponent({
 
           {/* 底部領域論文統計與篩選按鈕 */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#28473A] pt-4">
-            <span className="rounded-full bg-[#1B3329] px-3 py-1 font-mono text-xs text-[#BFD3C8] [font-variant-numeric:tabular-nums]">
+            <span className="font-mono text-xs text-[#BFD3C8] [font-variant-numeric:tabular-nums]">
               {count} {isZh ? '篇著作' : 'pubs'} · {citations.toLocaleString('en-US')}{' '}
               {isZh ? '次引用' : 'citations'}
             </span>
             <button
               type="button"
               onClick={() => onFilterByDomain(domain.id)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#F3DF87] px-4 py-2 text-xs font-semibold text-[#152820] transition-colors hover:bg-[#F7E9A6]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#F3DF87] px-4 py-2 text-xs font-semibold text-[#152820] transition-colors hover:bg-[#F7E9A6]"
             >
               {isZh ? '篩選本領域論文' : 'Filter domain papers'}
               <ArrowDown className="h-3.5 w-3.5" aria-hidden />
@@ -588,7 +588,7 @@ function ThreePhysicsStageShellComponent({
           <button
             type="button"
             onClick={() => onFilterByDomain(otherDomainStat.domain.id)}
-            className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-[#3B6251] bg-[#152820] px-3.5 py-1.5 font-medium text-[#E6ECE8] transition-colors hover:border-[#F3DF87] hover:text-[#F3DF87]"
+            className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#3B6251] bg-[#152820] px-3.5 py-1.5 font-medium text-[#E6ECE8] transition-colors hover:border-[#F3DF87] hover:text-[#F3DF87]"
           >
             {isZh ? '查看此類論文 ↓' : 'Filter ↓'}
           </button>

@@ -176,7 +176,7 @@ function DomainDonutChartComponent({
               onFocus={() => setHoveredId(seg.domain.id)}
               onBlur={() => setHoveredId(null)}
               onClick={() => onSelectDomain(seg.domain.id)}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs transition-all duration-200 ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs transition-all duration-200 ${
                 isFocused
                   ? 'border-[var(--app-ink)] bg-[var(--app-hover)] font-semibold text-[var(--app-ink)]'
                   : 'border-[var(--app-rule)] bg-[var(--app-bg)]/60 text-[var(--app-body)] hover:border-[var(--app-ink)]'

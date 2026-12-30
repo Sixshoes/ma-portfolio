@@ -152,7 +152,7 @@ function BottomSectionsComponent({
                   ? `${t.impact.title} ${t.impact.subtitle}`
                   : `${t.impact.title}${t.impact.subtitle}`}
               </h2>
-              <p className="rounded-full bg-[var(--app-hover)] px-3.5 py-1 text-sm text-[var(--app-muted)]">
+              <p className="font-mono text-xs text-[var(--app-muted)]">
                 {t.impact.source}
               </p>
             </div>
@@ -188,7 +188,7 @@ function BottomSectionsComponent({
                   delay: reduceMotion ? 0 : idx * 0.04,
                   ease: EDITORIAL_EASE,
                 }}
-                className="overflow-hidden rounded-[26px] border border-[#2C473C] bg-[#16231E] p-6 text-[#F4F1EA] shadow-[0_20px_48px_-24px_rgba(16,28,23,0.55)] sm:p-7"
+                className="overflow-hidden rounded-2xl border border-[#2C473C] bg-[#16231E] p-6 text-[#F4F1EA] shadow-[0_20px_48px_-24px_rgba(16,28,23,0.55)] sm:p-7"
               >
                 <div className="mb-6 flex flex-col items-start gap-2.5 border-b border-[#2B4339] pb-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                   <div>
@@ -200,7 +200,7 @@ function BottomSectionsComponent({
                     </h3>
                   </div>
                   <span
-                    className="shrink-0 rounded-full border px-3.5 py-1 font-mono text-sm font-semibold"
+                    className="shrink-0 rounded-md border px-3 py-1 font-mono text-sm font-semibold"
                     style={{
                       borderColor: `${inst.gaugeColor}55`,
                       color: inst.gaugeColor,
@@ -248,7 +248,7 @@ function BottomSectionsComponent({
                           </strong>
                         </span>
                       </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-[#2B4339]">
+                      <div className="h-2 w-full overflow-hidden rounded-sm bg-[#2B4339]">
                         <motion.div
                           initial={reduceMotion ? { scaleX: 1 } : { scaleX: 0 }}
                           animate={{ scaleX: isImpactInView || reduceMotion ? 1 : 0 }}
@@ -262,7 +262,7 @@ function BottomSectionsComponent({
                             width: `${inst.ratioPct}%`,
                             backgroundColor: inst.gaugeColor,
                           }}
-                          className="h-full rounded-full will-change-transform"
+                          className="h-full rounded-sm will-change-transform"
                         />
                       </div>
                     </div>
@@ -313,14 +313,14 @@ function BottomSectionsComponent({
             {/* 卡片 1：電子郵件 */}
             <div className="atlas-card flex flex-col justify-between p-6">
               <div className="mb-4 flex items-center justify-between gap-2">
-                <span className="rounded-full bg-[var(--app-hover)] px-3 py-0.5 text-sm font-medium text-[var(--app-muted)]">
+                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--app-muted)]">
                   {t.contact.labelEmail}
                 </span>
                 <button
                   type="button"
                   onClick={() => handleCopy('email', t.contact.email)}
                   aria-label={`${t.contact.copyAction} ${t.contact.labelEmail}`}
-                  className="inline-flex min-h-[40px] items-center gap-1 rounded-full px-3 py-1 text-sm text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-ink)] sm:min-h-[32px]"
+                  className="inline-flex min-h-[40px] items-center gap-1 rounded-md px-3 py-1 text-sm text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-ink)] sm:min-h-[32px]"
                 >
                   {copiedField === 'email' ? (
                     <>
@@ -353,14 +353,14 @@ function BottomSectionsComponent({
             {/* 卡片 2：電話與傳真整合 */}
             <div className="atlas-card flex flex-col justify-between p-6">
               <div className="mb-4 flex items-center justify-between gap-2">
-                <span className="rounded-full bg-[var(--app-hover)] px-3 py-0.5 text-sm font-medium text-[var(--app-muted)]">
+                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--app-muted)]">
                   {isZh ? '電話與傳真' : 'Phone & Fax'}
                 </span>
                 <button
                   type="button"
                   onClick={() => handleCopy('phone', t.contact.phone)}
                   aria-label={`${t.contact.copyAction} ${t.contact.labelPhone}`}
-                  className="inline-flex min-h-[40px] items-center gap-1 rounded-full px-3 py-1 text-sm text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-ink)] sm:min-h-[32px]"
+                  className="inline-flex min-h-[40px] items-center gap-1 rounded-md px-3 py-1 text-sm text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-ink)] sm:min-h-[32px]"
                 >
                   {copiedField === 'phone' ? (
                     <>
@@ -396,7 +396,7 @@ function BottomSectionsComponent({
             {/* 卡片 3：國際學術檔案與所屬機構 */}
             <div className="atlas-card flex flex-col justify-between p-6">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="rounded-full bg-[var(--app-hover)] px-3 py-0.5 text-sm font-medium text-[var(--app-muted)]">
+                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--app-muted)]">
                   {isZh ? '學術檔案與所屬機構' : 'Academic Profiles & Offices'}
                 </span>
               </div>
@@ -407,7 +407,7 @@ function BottomSectionsComponent({
                     href={profile.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--app-rule)] bg-[var(--app-bg)] px-3.5 py-1.5 text-sm font-medium text-[var(--app-ink)] transition-colors hover:border-[var(--app-ink)] hover:text-[var(--app-accent)]"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--app-rule)] bg-[var(--app-bg)] px-3.5 py-1.5 text-sm font-medium text-[var(--app-ink)] transition-colors hover:border-[var(--app-ink)] hover:text-[var(--app-accent)]"
                   >
                     <span>{profile.label}</span>
                     <ExternalLink className="h-3.5 w-3.5 text-[var(--app-muted)]" aria-hidden />
@@ -460,7 +460,7 @@ function BottomSectionsComponent({
                         ? `複製陳奕廷信箱 ${DEVELOPER_EMAIL}`
                         : `Copy Yiting Chen's email ${DEVELOPER_EMAIL}`
                     }
-                    className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-full p-1 text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-ink)]"
+                    className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-md p-1 text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-ink)]"
                   >
                     {isDevEmailCopied ? (
                       <>
@@ -486,7 +486,7 @@ function BottomSectionsComponent({
                 <a
                   href="#top"
                   onClick={handleBackToTop}
-                  className="inline-flex min-h-[40px] items-center rounded-full px-3 py-1 text-[var(--app-ink)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-accent)]"
+                  className="inline-flex min-h-[40px] items-center rounded-md px-3 py-1 text-[var(--app-ink)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-accent)]"
                 >
                   {isZh ? '回到頂部 ↑' : 'Back to top ↑'}
                 </a>

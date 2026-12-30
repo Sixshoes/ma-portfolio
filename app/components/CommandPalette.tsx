@@ -369,7 +369,7 @@ export function CommandPalette({
             transition={{ duration: reduceMotion ? 0 : 0.22, ease: EDITORIAL_EASE }}
             onClick={(e) => e.stopPropagation()}
             onKeyDown={handleKeyDown}
-            className="flex max-h-[72vh] w-full max-w-2xl flex-col overflow-hidden rounded-[24px] border border-[var(--app-rule)] bg-[var(--app-surface-card)] shadow-[0_24px_64px_-24px_rgba(0,0,0,0.45)]"
+            className="flex max-h-[72vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--app-rule)] bg-[var(--app-surface-card)] shadow-[0_24px_64px_-24px_rgba(0,0,0,0.45)]"
           >
             {/* 頂部檢索列 */}
             <div className="flex items-center gap-3 border-b border-[var(--app-rule)] px-5 py-4 focus-within:ring-2 focus-within:ring-inset focus-within:ring-[var(--app-accent)]">
@@ -398,7 +398,7 @@ export function CommandPalette({
                   type="button"
                   onClick={() => setQuery('')}
                   aria-label={isZh ? '清除關鍵字' : 'Clear query'}
-                  className="rounded-full p-1 text-[var(--app-muted)] transition-colors hover:text-[var(--app-ink)]"
+                  className="rounded-md p-1 text-[var(--app-muted)] transition-colors hover:text-[var(--app-ink)]"
                 >
                   <X className="h-4 w-4" aria-hidden />
                 </button>
@@ -406,7 +406,7 @@ export function CommandPalette({
               <button
                 type="button"
                 onClick={onClose}
-                className="shrink-0 rounded-full border border-[var(--app-rule)] px-3 py-1 font-mono text-xs text-[var(--app-muted)] transition-colors hover:border-[var(--app-ink)] hover:text-[var(--app-ink)]"
+                className="shrink-0 rounded-md border border-[var(--app-rule)] px-3 py-1 font-mono text-xs text-[var(--app-muted)] transition-colors hover:border-[var(--app-ink)] hover:text-[var(--app-ink)]"
               >
                 ESC
               </button>
@@ -507,7 +507,7 @@ export function CommandPalette({
                               }}
                               aria-label={isZh ? '複製 BibTeX' : 'Copy BibTeX'}
                               title={isZh ? '複製 BibTeX 引用' : 'Copy BibTeX citation'}
-                              className={`inline-flex min-h-[34px] items-center gap-1 rounded-full border px-2.5 font-mono text-xs transition-colors ${
+                              className={`inline-flex min-h-[34px] items-center gap-1 rounded-md border px-2.5 font-mono text-xs transition-colors ${
                                 copiedBibId === item.id
                                   ? 'border-[var(--app-accent)] bg-[var(--app-accent)]/10 text-[var(--app-accent)]'
                                   : copyErrId === item.id
@@ -537,7 +537,7 @@ export function CommandPalette({
                                 onClick={(e) => e.stopPropagation()}
                                 aria-label={isZh ? '開啟原文 DOI' : 'Open DOI'}
                                 title={isZh ? '直接開啟原文 DOI' : 'Open paper DOI'}
-                                className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-full border border-[var(--app-rule)] bg-[var(--app-surface-card)] px-2 text-[var(--app-muted)] transition-colors hover:border-[var(--app-ink)] hover:text-[var(--app-accent)]"
+                                className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-md border border-[var(--app-rule)] bg-[var(--app-surface-card)] px-2 text-[var(--app-muted)] transition-colors hover:border-[var(--app-ink)] hover:text-[var(--app-accent)]"
                               >
                                 <ExternalLink className="h-3.5 w-3.5" aria-hidden />
                               </a>
