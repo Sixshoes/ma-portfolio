@@ -15,10 +15,15 @@ import {
   X,
   ZoomIn,
 } from 'lucide-react';
-import { Publication, extractDoiIdentifier, getPublicationKey } from '@/lib/publications';
+import { Publication, getPublicationKey } from '@/lib/publications';
 import type { PublicationsText } from '@/lib/i18n';
 import type { PubSort, PubViewMode } from '@/hooks/usePublications';
-import { parseTakeawayLines, splitAuthorsHighlighted } from '@/lib/publicationDisplay';
+import {
+  formatBibTeXString,
+  formatCitationString,
+  parseTakeawayLines,
+  splitAuthorsHighlighted,
+} from '@/lib/publicationDisplay';
 import { getResearchDomainById } from '@/lib/researchDomains';
 import { copyTextToClipboard } from '@/lib/clientUtils';
 import { EDITORIAL_EASE, InkRule } from '@/app/components/EditorialMotion';
@@ -51,6 +56,7 @@ type PublicationsSectionProps = {
   searchQuery: string;
   uniqueYears: string[];
   isLoading: boolean;
+  isRetrying?: boolean;
   isUsingFallback: boolean;
   featuredPublications: Publication[];
   visiblePublications: Publication[];
@@ -72,56 +78,8 @@ type PublicationsSectionProps = {
   onViewModeChange: (mode: PubViewMode) => void;
   onSearchChange: (value: string) => void;
   onLoadMore: () => void;
+  onRetryPublications?: () => void;
 };
-
-function formatCitationString(pub: Publication): string {
-  const parts: string[] = [];
-  if (pub.authors?.trim()) parts.push(`${pub.authors.trim()}.`);
-  if (pub.year > 0) parts.push(`(${pub.year}).`);
-  parts.push(`${pub.title}.`);
-  if (pub.journal && pub.journal !== 'Unknown') parts.push(`${pub.journal}.`);
-  if (pub.doi) parts.push(pub.doi);
-  return parts.join(' ');
-}
-
-function formatBibTeXString(pub: Publication): string {
-  const bareDoi = extractDoiIdentifier(pub.doi);
-  const firstWord =
-    pub.title
-      .toLowerCase()
-      .replace(/[^a-z0-9\s]/g, ' ')
-      .split(/\s+/)
-      .find((w) => w.length >= 3 && !['the', 'and', 'for', 'with', 'from', 'into'].includes(w)) ??
-    'paper';
-  const citeKey = `ma${pub.year > 0 ? pub.year : 'nd'}${firstWord}`;
-  const authorsBib = pub.authors?.trim()
-    ? pub.authors
-        .split(/,\s*/)
-        .map((a) => a.trim())
-        .filter(Boolean)
-        .join(' and ')
-    : 'Ma, Yuan-Ron';
-  const escapeBraces = (s: string) => s.replace(/[{}]/g, '');
-
-  const lines = [
-    `@article{${citeKey},`,
-    `  author  = {${escapeBraces(authorsBib)}},`,
-    `  title   = {${escapeBraces(pub.title)}},`,
-  ];
-  if (pub.journal && pub.journal !== 'Unknown') {
-    lines.push(`  journal = {${escapeBraces(pub.journal)}},`);
-  }
-  if (pub.year > 0) {
-    lines.push(`  year    = {${pub.year}},`);
-  }
-  if (bareDoi) {
-    lines.push(`  doi     = {${bareDoi}},`);
-  } else if (pub.doi) {
-    lines.push(`  url     = {${pub.doi}},`);
-  }
-  lines.push('}');
-  return lines.join('\n');
-}
 
 function getLinkDisplay(url: string, pubsText: PublicationsText): string {
   if (!url) return '';
@@ -229,7 +187,7 @@ const PublicationJournalRow = memo(function PublicationJournalRow({
 
   return (
     <article
-      className="group relative rounded-2xl border-b border-[var(--app-rule)]/70 px-3 py-6 transition-[opacity,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[var(--app-surface-card)] md:px-5 md:group-hover/list:opacity-65 md:hover:!opacity-100"
+      className="group relative rounded-2xl border-b border-[var(--app-rule)]/70 px-3 py-6 transition-[background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[var(--app-surface-card)] md:px-5"
     >
       {/* 當前閱讀行左側柔圓書籤線 */}
       <span
@@ -278,7 +236,7 @@ const PublicationJournalRow = memo(function PublicationJournalRow({
           ) : null}
 
           {takeawayLines.length > 0 ? (
-            <ul className="mb-3 space-y-1.5 rounded-xl border-l-2 border-[var(--app-accent)] bg-[var(--app-bg)]/60 py-2.5 pl-4 pr-3.5 text-base leading-relaxed text-[var(--app-body)]">
+            <ul className="mb-3 space-y-1.5 rounded-xl border border-[var(--app-rule)] bg-[var(--app-bg)]/70 px-4 py-2.5 text-base leading-relaxed text-[var(--app-body)]">
               {takeawayLines.map((line, li) => (
                 <li key={li}>{line}</li>
               ))}
@@ -305,11 +263,11 @@ const PublicationJournalRow = memo(function PublicationJournalRow({
             ) : null}
           </div>
 
-          <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[var(--app-muted)]">
+          <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--app-muted)]">
             <button
               type="button"
               onClick={() => onCopyCitation(pubKey, pub, 'apa')}
-              className="inline-flex h-6 items-center overflow-hidden transition-colors hover:text-[var(--app-ink)]"
+              className="inline-flex min-h-[40px] items-center overflow-hidden py-1.5 transition-colors hover:text-[var(--app-ink)] sm:min-h-[32px]"
             >
               <AnimatePresence mode="wait" initial={false}>
                 {isApaCopied ? (
@@ -343,7 +301,7 @@ const PublicationJournalRow = memo(function PublicationJournalRow({
             <button
               type="button"
               onClick={() => onCopyCitation(pubKey, pub, 'bibtex')}
-              className="inline-flex h-6 items-center overflow-hidden font-mono transition-colors hover:text-[var(--app-ink)]"
+              className="inline-flex min-h-[40px] items-center overflow-hidden py-1.5 font-mono transition-colors hover:text-[var(--app-ink)] sm:min-h-[32px]"
             >
               <AnimatePresence mode="wait" initial={false}>
                 {isBibCopied ? (
@@ -379,7 +337,7 @@ const PublicationJournalRow = memo(function PublicationJournalRow({
                 href={altmetricHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 transition-colors hover:text-[var(--app-accent)] hover:underline"
+                className="inline-flex min-h-[40px] items-center gap-1 py-1.5 transition-colors hover:text-[var(--app-accent)] hover:underline sm:min-h-[32px]"
               >
                 Altmetric
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden />
@@ -391,7 +349,7 @@ const PublicationJournalRow = memo(function PublicationJournalRow({
                 type="button"
                 onClick={() => onToggleAbstract(pubKey)}
                 aria-expanded={expanded}
-                className="inline-flex items-center gap-1 font-medium text-[var(--app-ink)] transition-colors hover:text-[var(--app-accent)]"
+                className="inline-flex min-h-[40px] items-center gap-1 py-1.5 font-medium text-[var(--app-ink)] transition-colors hover:text-[var(--app-accent)] sm:min-h-[32px]"
               >
                 {expanded ? pubsText.collapseAbstract : pubsText.readAbstract}
                 {expanded ? (
@@ -522,7 +480,7 @@ const PublicationCompactRow = memo(function PublicationCompactRow({
   const isInPress = pub.year > currentYear;
 
   return (
-    <article className="group relative flex flex-col gap-2 rounded-xl border-b border-[var(--app-rule)]/70 px-3 py-4 transition-[opacity,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[var(--app-surface-card)] md:flex-row md:items-baseline md:gap-6 md:px-4 md:group-hover/list:opacity-65 md:hover:!opacity-100">
+    <article className="group relative flex flex-col gap-2 rounded-xl border-b border-[var(--app-rule)]/70 px-3 py-4 transition-[background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[var(--app-surface-card)] md:flex-row md:items-baseline md:gap-6 md:px-4">
       <span
         aria-hidden="true"
         className="pointer-events-none absolute bottom-3 left-0 top-3 hidden w-[3px] origin-top scale-y-0 rounded-full bg-[var(--app-accent)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-y-100 motion-reduce:transition-none md:block"
@@ -560,11 +518,11 @@ const PublicationCompactRow = memo(function PublicationCompactRow({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-3.5 text-sm">
+      <div className="flex shrink-0 items-center gap-3 text-sm">
         <button
           type="button"
           onClick={() => onCopyCitation(pubKey, pub, 'apa')}
-          className={`transition-colors ${
+          className={`inline-flex min-h-[40px] items-center py-1.5 transition-colors sm:min-h-[32px] ${
             isApaCopied
               ? 'font-medium text-[var(--app-accent)]'
               : 'text-[var(--app-muted)] hover:text-[var(--app-ink)]'
@@ -575,7 +533,7 @@ const PublicationCompactRow = memo(function PublicationCompactRow({
         <button
           type="button"
           onClick={() => onCopyCitation(pubKey, pub, 'bibtex')}
-          className={`font-mono transition-colors ${
+          className={`inline-flex min-h-[40px] items-center py-1.5 font-mono transition-colors sm:min-h-[32px] ${
             isBibCopied
               ? 'font-medium text-[var(--app-accent)]'
               : 'text-[var(--app-muted)] hover:text-[var(--app-ink)]'
@@ -588,7 +546,7 @@ const PublicationCompactRow = memo(function PublicationCompactRow({
             href={pub.doi}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-medium text-[var(--app-ink)] underline decoration-[var(--app-rule)] underline-offset-4 transition-colors hover:text-[var(--app-accent)] hover:decoration-[var(--app-accent)]"
+            className="inline-flex min-h-[40px] items-center gap-1 py-1.5 font-medium text-[var(--app-ink)] underline decoration-[var(--app-rule)] underline-offset-4 transition-colors hover:text-[var(--app-accent)] hover:decoration-[var(--app-accent)] sm:min-h-[32px]"
           >
             DOI
             <ExternalLink className="h-3 w-3" aria-hidden />
@@ -640,6 +598,7 @@ function PublicationsSectionComponent({
   searchQuery,
   uniqueYears,
   isLoading,
+  isRetrying = false,
   isUsingFallback,
   featuredPublications,
   visiblePublications,
@@ -661,11 +620,13 @@ function PublicationsSectionComponent({
   onViewModeChange,
   onSearchChange,
   onLoadMore,
+  onRetryPublications,
 }: PublicationsSectionProps) {
   useRenderProfiler('PublicationsSection');
   const litePub = Boolean(prefersReducedMotion) || isMobile;
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [copiedState, setCopiedState] = useState<CopiedState>(null);
+  const [copyErrorMsg, setCopyErrorMsg] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<LightboxState>(null);
   const [isJumpHighlighted, setIsJumpHighlighted] = useState(false);
   const locale = lang === 'zh' ? 'zh-TW' : 'en-US';
@@ -718,11 +679,26 @@ function PublicationsSectionComponent({
     (key: string, pub: Publication, format: CitationFormat) => {
       const citation = format === 'bibtex' ? formatBibTeXString(pub) : formatCitationString(pub);
       void copyTextToClipboard(citation).then((ok) => {
-        if (ok) setCopiedState({ key, format });
+        if (ok) {
+          setCopyErrorMsg(null);
+          setCopiedState({ key, format });
+        } else {
+          setCopyErrorMsg(
+            isZh
+              ? '無法自動複製，請手動選取文字或確認瀏覽器剪貼簿權限。'
+              : 'Copy failed. Please copy manually or check clipboard permissions.',
+          );
+        }
       });
     },
-    [],
+    [isZh],
   );
+
+  useEffect(() => {
+    if (!copyErrorMsg) return;
+    const timer = window.setTimeout(() => setCopyErrorMsg(null), 2600);
+    return () => window.clearTimeout(timer);
+  }, [copyErrorMsg]);
 
   useEffect(() => {
     if (!copiedState) return;
@@ -870,7 +846,7 @@ function PublicationsSectionComponent({
                   onChange={(e) => onSearchChange(e.target.value)}
                   placeholder={pubsText.searchPlaceholder}
                   aria-label={pubsText.searchAriaLabel}
-                  className="w-full rounded-full border border-[var(--app-rule)] bg-[var(--app-bg)] py-2 pl-9 pr-8 text-sm text-[var(--app-ink)] placeholder:text-[var(--app-muted)] focus:border-[var(--app-accent)] focus:outline-none"
+                  className="w-full rounded-full border border-[var(--app-rule)] bg-[var(--app-bg)] py-2 pl-9 pr-9 text-sm text-[var(--app-ink)] placeholder:text-[var(--app-muted)] focus:border-[var(--app-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--app-surface-card)]"
                 />
                 {searchQuery ? (
                   <button
@@ -960,7 +936,7 @@ function PublicationsSectionComponent({
                       type="button"
                       onClick={onClearDomainFilter}
                       aria-label={isZh ? '清除領域篩選' : 'Clear area filter'}
-                      className="rounded-full p-0.5 text-[var(--app-muted)] hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)]"
+                      className="relative -mr-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--app-muted)] after:absolute after:-inset-1.5 hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)] sm:after:hidden"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden />
                     </button>
@@ -977,7 +953,7 @@ function PublicationsSectionComponent({
                       type="button"
                       onClick={() => onSelectJournal(null)}
                       aria-label={isZh ? '清除期刊篩選' : 'Clear journal filter'}
-                      className="rounded-full p-0.5 text-[var(--app-muted)] hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)]"
+                      className="relative -mr-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--app-muted)] after:absolute after:-inset-1.5 hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)] sm:after:hidden"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden />
                     </button>
@@ -1004,7 +980,7 @@ function PublicationsSectionComponent({
                       type="button"
                       onClick={() => onFilterChange('All')}
                       aria-label={isZh ? '清除年份篩選' : 'Clear year filter'}
-                      className="rounded-full p-0.5 text-[var(--app-muted)] hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)]"
+                      className="relative -mr-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--app-muted)] after:absolute after:-inset-1.5 hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)] sm:after:hidden"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden />
                     </button>
@@ -1018,7 +994,7 @@ function PublicationsSectionComponent({
                       type="button"
                       onClick={onCorrespondingToggle}
                       aria-label={isZh ? '取消僅看通訊作者' : 'Clear corresponding filter'}
-                      className="rounded-full p-0.5 text-[var(--app-muted)] hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)]"
+                      className="relative -mr-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--app-muted)] after:absolute after:-inset-1.5 hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)] sm:after:hidden"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden />
                     </button>
@@ -1035,7 +1011,7 @@ function PublicationsSectionComponent({
                       type="button"
                       onClick={() => onSearchChange('')}
                       aria-label={pubsText.clearSearch}
-                      className="shrink-0 rounded-full p-0.5 text-[var(--app-muted)] hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)]"
+                      className="relative -mr-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--app-muted)] after:absolute after:-inset-1.5 hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)] sm:after:hidden"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden />
                     </button>
@@ -1064,10 +1040,35 @@ function PublicationsSectionComponent({
             </div>
           ) : null}
 
-          {isUsingFallback ? (
-            <p className="mt-3 rounded-xl border-l-2 border-[var(--app-accent)] bg-[var(--app-bg)] px-3.5 py-2 text-sm text-[var(--app-accent)]">
-              {pubsText.offlineFallbackNote}
+          {copyErrorMsg ? (
+            <p
+              role="alert"
+              className="mt-3 rounded-xl border border-[#9E3B33]/35 bg-[#9E3B33]/[0.06] px-4 py-2 text-sm text-[#9E3B33]"
+            >
+              {copyErrorMsg}
             </p>
+          ) : null}
+
+          {isUsingFallback ? (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--app-accent)]/35 bg-[var(--app-bg)] px-4 py-2.5 text-sm text-[var(--app-accent)]">
+              <span>{pubsText.offlineFallbackNote}</span>
+              {onRetryPublications ? (
+                <button
+                  type="button"
+                  disabled={isRetrying}
+                  onClick={onRetryPublications}
+                  className="inline-flex min-h-[36px] items-center rounded-full border border-[var(--app-accent)]/40 bg-[var(--app-surface-card)] px-3.5 py-1 text-xs font-semibold text-[var(--app-accent)] transition-colors hover:bg-[var(--app-accent)] hover:text-[var(--app-bg)] disabled:opacity-60"
+                >
+                  {isRetrying
+                    ? isZh
+                      ? '同步中…'
+                      : 'Syncing…'
+                    : isZh
+                      ? '重新同步'
+                      : 'Retry'}
+                </button>
+              ) : null}
+            </div>
           ) : null}
         </div>
 
@@ -1095,8 +1096,14 @@ function PublicationsSectionComponent({
         ) : (
           <LayoutGroup id="publications-figures">
             <div className="group/list space-y-1">
-              {showFeaturedStrip
-                ? featuredPublications.map((pub, fi) => {
+              {showFeaturedStrip ? (
+                <>
+                  <div className="border-b border-[var(--app-rule)]/70 px-3 pb-2 pt-1 text-xs font-semibold tracking-wide text-[#8A560B] dark:text-[#F3DF87] md:px-5">
+                    {isZh
+                      ? '代表著作精選 · Representative Highlights'
+                      : 'Representative Highlights'}
+                  </div>
+                  {featuredPublications.map((pub, fi) => {
                     const key = getPublicationKey(pub, fi);
                     return (
                       <PublicationJournalRow
@@ -1118,8 +1125,16 @@ function PublicationsSectionComponent({
                         onOpenLightbox={onOpenLightbox}
                       />
                     );
-                  })
-                : null}
+                  })}
+                  {visiblePublications.length > 0 ? (
+                    <div className="border-b border-[var(--app-rule)]/70 px-3 pb-2 pt-7 text-xs font-semibold tracking-wide text-[var(--app-muted)] md:px-5">
+                      {isZh
+                        ? '完整編年目錄 · Complete Chronological List'
+                        : 'Complete Chronological List'}
+                    </div>
+                  ) : null}
+                </>
+              ) : null}
 
               {listAllInFeatured ? (
                 <p className="py-6 text-center text-base text-[var(--app-muted)]">
@@ -1183,9 +1198,11 @@ function PublicationsSectionComponent({
             <button
               type="button"
               onClick={onLoadMore}
-              className={`${uiTokens.buttonOutline} inline-flex items-center gap-2 px-8 py-3 text-base`}
+              className={`${uiTokens.buttonOutline} inline-flex min-h-[44px] items-center gap-2 px-8 py-3 text-base`}
             >
-              {pubsText.loadMore}
+              {isZh
+                ? `${pubsText.loadMore}（已顯示 ${featuredPublications.length + visiblePublications.length} / ${filteredCount} 篇）`
+                : `${pubsText.loadMore} (${featuredPublications.length + visiblePublications.length} of ${filteredCount} shown)`}
               <ChevronDown className="h-4 w-4" aria-hidden />
             </button>
           </div>

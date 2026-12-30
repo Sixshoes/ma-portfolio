@@ -68,12 +68,12 @@ const personJsonLd = {
   ],
 };
 
-/** 首次繪製前同步套用記憶之晝／夜主題（預設晝讀白版），徹底杜絕 SSR 閃爍 */
-const themeInitScript = `(function(){try{var t=localStorage.getItem('ma-theme');document.documentElement.dataset.theme=t==='dark'?'dark':'light';}catch(e){document.documentElement.dataset.theme='light';}})();`;
+/** 首次繪製前同步套用記憶之晝／夜主題與語系（預設晝讀白版與繁體中文），徹底杜絕 SSR 閃爍 */
+const themeInitScript = `(function(){try{var t=localStorage.getItem('ma-theme');document.documentElement.dataset.theme=t==='dark'?'dark':'light';}catch(e){document.documentElement.dataset.theme='light';}try{var l=localStorage.getItem('preferred_lang');if(l==='en'||l==='zh'){document.documentElement.lang=l==='en'?'en':'zh-Hant-TW';}else{var n=(navigator.languages&&navigator.languages[0])||navigator.language||'';document.documentElement.lang=n.toLowerCase().indexOf('zh')===0?'zh-Hant-TW':'en';}}catch(e){document.documentElement.lang='zh-Hant-TW';}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning>
+    <html lang="zh-Hant-TW" data-theme="light" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         {/* 統一以 Google Fonts CSS 串流載入中英權威字體全字重，杜絕新細明體退化與 Next 15 next/font 偶發建置失敗 */}

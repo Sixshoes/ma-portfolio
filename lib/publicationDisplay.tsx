@@ -1,5 +1,54 @@
 import type { ReactNode } from 'react';
-import type { Publication } from '@/lib/publications';
+import { extractDoiIdentifier, type Publication } from '@/lib/publications';
+
+export function formatCitationString(pub: Publication): string {
+  const parts: string[] = [];
+  if (pub.authors?.trim()) parts.push(`${pub.authors.trim()}.`);
+  if (pub.year > 0) parts.push(`(${pub.year}).`);
+  parts.push(`${pub.title}.`);
+  if (pub.journal && pub.journal !== 'Unknown') parts.push(`${pub.journal}.`);
+  if (pub.doi) parts.push(pub.doi);
+  return parts.join(' ');
+}
+
+export function formatBibTeXString(pub: Publication): string {
+  const bareDoi = extractDoiIdentifier(pub.doi);
+  const firstWord =
+    pub.title
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .find((w) => w.length >= 3 && !['the', 'and', 'for', 'with', 'from', 'into'].includes(w)) ??
+    'paper';
+  const citeKey = `ma${pub.year > 0 ? pub.year : 'nd'}${firstWord}`;
+  const authorsBib = pub.authors?.trim()
+    ? pub.authors
+        .split(/,\s*/)
+        .map((a) => a.trim())
+        .filter(Boolean)
+        .join(' and ')
+    : 'Ma, Yuan-Ron';
+  const escapeBraces = (s: string) => s.replace(/[{}]/g, '');
+
+  const lines = [
+    `@article{${citeKey},`,
+    `  author  = {${escapeBraces(authorsBib)}},`,
+    `  title   = {${escapeBraces(pub.title)}},`,
+  ];
+  if (pub.journal && pub.journal !== 'Unknown') {
+    lines.push(`  journal = {${escapeBraces(pub.journal)}},`);
+  }
+  if (pub.year > 0) {
+    lines.push(`  year    = {${pub.year}},`);
+  }
+  if (bareDoi) {
+    lines.push(`  doi     = {${bareDoi}},`);
+  } else if (pub.doi) {
+    lines.push(`  url     = {${pub.doi}},`);
+  }
+  lines.push('}');
+  return lines.join('\n');
+}
 
 /** 通訊／第一作者優先，再以引用排序，取前 N 篇作為置頂代表作 */
 export function computeFeaturedPublications(list: Publication[], n = 3): Publication[] {

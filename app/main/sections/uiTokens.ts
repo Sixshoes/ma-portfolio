@@ -9,5 +9,5 @@ export const uiTokens = {
   buttonOutline:
     'rounded-full border border-[var(--app-rule)] bg-[var(--app-surface-card)] text-[var(--app-ink)] font-medium transition-all duration-200 hover:border-[var(--app-ink)] hover:bg-[var(--app-hover)]',
   fieldSelect:
-    'custom-select appearance-none rounded-xl border border-[var(--app-rule)] bg-[var(--app-surface-card)] py-2 pl-3.5 pr-9 text-sm text-[var(--app-ink)] transition-colors focus:border-[var(--app-accent)] focus:outline-none cursor-pointer [&_option]:bg-[var(--app-bg)] [&_option]:text-[var(--app-ink)] [&_optgroup]:bg-[var(--app-bg)] [&_optgroup]:text-[var(--app-muted)]',
+    'custom-select appearance-none rounded-xl border border-[var(--app-rule)] bg-[var(--app-surface-card)] py-2 pl-3.5 pr-9 text-sm text-[var(--app-ink)] transition-colors focus:border-[var(--app-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--app-surface-card)] cursor-pointer [&_option]:bg-[var(--app-bg)] [&_option]:text-[var(--app-ink)] [&_optgroup]:bg-[var(--app-bg)] [&_optgroup]:text-[var(--app-muted)]',
 } as const;

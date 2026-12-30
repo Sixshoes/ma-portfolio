@@ -35,9 +35,15 @@ const SECTION_NUMBERS: Record<SectionId, string> = {
 export function Navbar({ navText, lang, onOpenCommandPalette }: NavbarProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<SectionId | null>(null);
+  const [isMac, setIsMac] = useState(false);
   const navRef = useRef<HTMLElement>(null);
   const { theme, toggleTheme } = useTheme();
   const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    const plat = `${navigator.platform || ''} ${navigator.userAgent || ''}`;
+    setIsMac(/mac|iphone|ipad|ipod/i.test(plat));
+  }, []);
 
   useEffect(() => {
     if (!isMenuOpen) return;
@@ -74,11 +80,20 @@ export function Navbar({ navText, lang, onOpenCommandPalette }: NavbarProps) {
       let current: SectionId | null = null;
 
       for (const id of SECTION_ORDER) {
-        const el = document.getElementById(id);
+        const el =
+          document.getElementById(id) ??
+          (id === 'research' ? document.getElementById('chalkboards') : null);
         if (!el) continue;
         const rect = el.getBoundingClientRect();
         if (rect.top <= anchorY) {
           current = id;
+        }
+      }
+      // 若頁面同時存在 #chalkboards（位於 #research 上方），滑入藝廊時也高亮研究領域 § 01
+      if (current === null) {
+        const chalkEl = document.getElementById('chalkboards');
+        if (chalkEl && chalkEl.getBoundingClientRect().top <= anchorY) {
+          current = 'research';
         }
       }
 
@@ -157,14 +172,21 @@ export function Navbar({ navText, lang, onOpenCommandPalette }: NavbarProps) {
       aria-label={isZh ? '主導覽列' : 'Primary navigation'}
       className="fixed left-0 top-0 z-50 w-full border-b border-[var(--app-rule)] bg-[color-mix(in_srgb,var(--app-bg)_92%,transparent)] backdrop-blur-sm"
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
         <div className="flex min-w-0 items-baseline gap-2.5">
           <a
             href="#top"
             onClick={handleScrollTop}
-            className="font-editorial shrink-0 text-xl font-semibold tracking-tight text-[var(--app-ink)] transition-colors hover:text-[var(--app-accent)] md:text-2xl"
+            className="font-editorial shrink-0 whitespace-nowrap text-lg font-semibold tracking-tight text-[var(--app-ink)] transition-colors hover:text-[var(--app-accent)] sm:text-xl md:text-2xl"
           >
-            {brandName}
+            {isZh ? (
+              brandName
+            ) : (
+              <>
+                <span className="sm:hidden">Prof. Ma</span>
+                <span className="hidden sm:inline">{brandName}</span>
+              </>
+            )}
           </a>
 
           {/* 捲過首屏後動態淡入之期刊章節小頁眉（例：· § 02 發表著作） */}
@@ -223,17 +245,23 @@ export function Navbar({ navText, lang, onOpenCommandPalette }: NavbarProps) {
             })}
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* ⌘K 快速檢索觸發鈕（柔和膠囊） */}
+          <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+            {/* 快速檢索觸發鈕（依作業系統顯示 Ctrl K 或 ⌘K，觸控裝置隱藏鍵帽） */}
             <button
               type="button"
               onClick={onOpenCommandPalette}
-              aria-label={isZh ? '開啟快速檢索（⌘K）' : 'Open quick search (⌘K)'}
+              aria-label={
+                isZh
+                  ? `開啟快速檢索（${isMac ? '⌘K' : 'Ctrl+K'}）`
+                  : `Open quick search (${isMac ? '⌘K' : 'Ctrl+K'})`
+              }
               title={isZh ? '快速檢索論文與指令（⌘K / Ctrl+K）' : 'Quick search (⌘K / Ctrl+K)'}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--app-rule)] bg-[var(--app-surface-card)]/80 px-3 py-1.5 text-sm text-[var(--app-muted)] transition-colors hover:border-[var(--app-ink)] hover:bg-[var(--app-hover)] hover:text-[var(--app-ink)]"
+              className="inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[var(--app-rule)] bg-[var(--app-surface-card)]/80 px-2.5 py-1.5 text-sm text-[var(--app-muted)] transition-colors hover:border-[var(--app-ink)] hover:bg-[var(--app-hover)] hover:text-[var(--app-ink)] sm:px-3 lg:h-auto lg:min-w-0"
             >
               <Search className="h-4 w-4" aria-hidden />
-              <span className="hidden font-mono text-xs sm:inline">⌘K</span>
+              <span className="hidden font-mono text-xs sm:inline [@media(pointer:coarse)]:hidden">
+                {isMac ? '⌘K' : 'Ctrl K'}
+              </span>
             </button>
 
             {/* 電致變色光學透鏡晝／夜切換開關 */}
@@ -258,7 +286,7 @@ export function Navbar({ navText, lang, onOpenCommandPalette }: NavbarProps) {
               }
               aria-expanded={isMenuOpen}
               aria-controls="mobile-nav-menu"
-              className="rounded-full p-1.5 text-[var(--app-ink)] transition-colors hover:bg-[var(--app-hover)] lg:hidden"
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full p-1.5 text-[var(--app-ink)] transition-colors hover:bg-[var(--app-hover)] lg:hidden"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
             >
               {isMenuOpen ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}

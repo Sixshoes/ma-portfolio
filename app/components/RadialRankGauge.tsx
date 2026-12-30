@@ -6,79 +6,76 @@ import { EDITORIAL_EASE } from './EditorialMotion';
 
 type RadialRankGaugeProps = {
   universityRank: string;
-  ratio: number;
+  /** 保留既有屬性介面相容性；近五年 H-Index 佔比由右側橫向進度條獨立呈現，避免圓環弧長被誤讀為排名百分比 */
+  ratio?: number;
   accentColor?: string;
   label: string;
 };
 
-/** 270 度純 SVG 動態圓弧全校排名儀表環（由外層容器觸發進視窗平滑推進，相容 Safari/WebKit） */
+/** 機構全校排名圓形徽章（完整對稱外環＋權威襯線名次，不以部分圓弧混淆排名語意） */
 function RadialRankGaugeComponent({
   universityRank,
-  ratio,
   accentColor = '#F3DF87',
   label,
 }: RadialRankGaugeProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(containerRef, { once: true, amount: 0.05 });
   const reduceMotion = useReducedMotion();
-  const safeRatio = Number.isFinite(ratio) ? ratio : 0.08;
-  const clamped = Math.min(1, Math.max(0.08, safeRatio));
-  const r = 56;
-  const C = 2 * Math.PI * r;
-  const arcMax = C * 0.75;
-  const targetDash = `${arcMax * clamped} ${C}`;
 
   return (
     <div ref={containerRef} className="relative flex shrink-0 items-center justify-center">
       <svg
-        viewBox="0 0 150 142"
+        viewBox="0 0 150 150"
         className="h-36 w-36 overflow-visible sm:h-40 sm:w-40"
         role="img"
         aria-label={`${label} #${universityRank}`}
       >
-        {/* 270° 軌道底環 */}
+        {/* 外圈細虛線紀念環 */}
         <circle
           cx="75"
           cy="75"
-          r={r}
+          r="66"
           fill="none"
-          stroke="#283B33"
-          strokeWidth="10"
-          strokeLinecap="round"
-          strokeDasharray={`${arcMax} ${C}`}
-          transform="rotate(135 75 75)"
+          stroke={accentColor}
+          strokeOpacity="0.28"
+          strokeWidth="1.25"
+          strokeDasharray="3 4"
         />
-        {/* 動態進度圓弧 */}
+        {/* 完整實線內環 */}
         <motion.circle
           cx="75"
           cy="75"
-          r={r}
-          fill="none"
+          r="56"
+          fill="#1B2D26"
           stroke={accentColor}
-          strokeWidth="10"
-          strokeLinecap="round"
-          initial={
-            reduceMotion
-              ? { strokeDasharray: targetDash }
-              : { strokeDasharray: `0 ${C}` }
-          }
-          animate={{ strokeDasharray: isInView || reduceMotion ? targetDash : `0 ${C}` }}
-          transition={{ duration: reduceMotion ? 0 : 0.85, ease: EDITORIAL_EASE }}
-          transform="rotate(135 75 75)"
+          strokeWidth="3.5"
+          initial={reduceMotion ? { opacity: 1 } : { opacity: 0.35, scale: 0.94 }}
+          animate={{ opacity: isInView || reduceMotion ? 1 : 0.35, scale: 1 }}
+          transition={{ duration: reduceMotion ? 0 : 0.48, ease: EDITORIAL_EASE }}
+          style={{ transformOrigin: '75px 75px' }}
         />
         <text
           x="75"
-          y="74"
+          y="49"
           textAnchor="middle"
-          className="font-editorial fill-[#F4F1EA] text-[34px] font-bold"
+          className="fill-[#A7C4B8] font-mono text-[8.5px] uppercase tracking-[0.14em]"
+        >
+          AD SCIENTIFIC
+        </text>
+        <text
+          x="75"
+          y="86"
+          textAnchor="middle"
+          className="font-editorial fill-[#F4F1EA] text-[38px] font-bold"
         >
           #{universityRank}
         </text>
         <text
           x="75"
-          y="98"
+          y="108"
           textAnchor="middle"
-          className="fill-[#A7C4B8] font-mono text-[11.5px] uppercase tracking-[0.1em]"
+          className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em]"
+          fill={accentColor}
         >
           {label}
         </text>

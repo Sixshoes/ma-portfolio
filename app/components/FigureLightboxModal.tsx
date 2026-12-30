@@ -29,6 +29,7 @@ export function FigureLightboxModal({
 }: FigureLightboxModalProps) {
   const reduce = useReducedMotion();
   const isOpen = Boolean(lightbox);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -42,6 +43,33 @@ export function FigureLightboxModal({
         e.preventDefault();
         e.stopPropagation();
         onCloseRef.current();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const root = dialogRef.current;
+        if (!root) return;
+        const focusables = Array.from(
+          root.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        );
+        if (focusables.length === 0) {
+          e.preventDefault();
+          closeBtnRef.current?.focus();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        if (e.shiftKey) {
+          if (!active || active === first || !root.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (!active || active === last || !root.contains(active)) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     lockBodyScroll();
@@ -73,6 +101,7 @@ export function FigureLightboxModal({
           className="fixed inset-0 z-[100000] flex items-center justify-center bg-[color-mix(in_srgb,var(--app-bg)_92%,transparent)] p-4 backdrop-blur-md md:p-8"
         >
           <motion.div
+            ref={dialogRef}
             initial={reduce ? { opacity: 1 } : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
@@ -99,7 +128,7 @@ export function FigureLightboxModal({
                 type="button"
                 onClick={onClose}
                 aria-label={closeLabel}
-                className="shrink-0 rounded-full border border-[var(--app-rule)] p-2 text-[var(--app-muted)] transition-colors hover:border-[var(--app-ink)] hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)]"
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-[var(--app-rule)] p-2 text-[var(--app-muted)] transition-colors hover:border-[var(--app-ink)] hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)]"
               >
                 <X className="h-4 w-4" aria-hidden />
               </button>

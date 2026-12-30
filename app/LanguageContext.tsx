@@ -20,7 +20,7 @@ const LANG_CHANGE_EVENT = 'preferred-lang-change';
 let memoryLang: Lang | null = null;
 
 function detectDefaultLang(): Lang {
-  if (typeof navigator === 'undefined') return 'en';
+  if (typeof navigator === 'undefined') return 'zh';
   const candidates =
     Array.isArray(navigator.languages) && navigator.languages.length > 0
       ? navigator.languages
@@ -30,7 +30,7 @@ function detectDefaultLang(): Lang {
 }
 
 function readStoredLang(): Lang {
-  if (typeof window === 'undefined') return 'en';
+  if (typeof window === 'undefined') return 'zh';
   try {
     const saved = localStorage.getItem(LANG_STORAGE_KEY) as Lang | null;
     if (saved === 'en' || saved === 'zh') {
@@ -83,7 +83,7 @@ const SWAP_MS = 75;
 const CLEAR_MS = 180;
 
 export const LanguageProvider = ({ children }: { children: React.ReactNode }) => {
-  const lang = useSyncExternalStore(subscribeLang, readStoredLang, (): Lang => 'en');
+  const lang = useSyncExternalStore(subscribeLang, readStoredLang, (): Lang => 'zh');
   const [isTransitioning, setIsTransitioning] = useState(false);
   const swapTimerRef = useRef<number | null>(null);
   const clearTimerRef = useRef<number | null>(null);

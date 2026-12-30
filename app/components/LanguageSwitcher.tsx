@@ -21,7 +21,7 @@ export function LanguageSwitcher({ className = '' }: LanguageSwitcherProps) {
         type="button"
         onClick={() => setLang(code)}
         aria-pressed={active}
-        className={`px-1.5 py-1 text-[15px] transition-colors duration-150 ${
+        className={`shrink-0 whitespace-nowrap px-1 py-1 text-sm transition-colors duration-150 sm:px-1.5 sm:text-[15px] ${
           active
             ? 'border-b-2 border-[var(--app-ink)] font-semibold text-[var(--app-ink)]'
             : 'border-b-2 border-transparent text-[var(--app-muted)] hover:text-[var(--app-ink)]'
@@ -34,7 +34,7 @@ export function LanguageSwitcher({ className = '' }: LanguageSwitcherProps) {
 
   return (
     <div
-      className={`inline-flex items-center gap-2 ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap sm:gap-2 ${className}`}
       role="group"
       aria-label="Language"
     >

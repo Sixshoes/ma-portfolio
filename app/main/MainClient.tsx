@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { useLanguage } from '../LanguageContext';
 import { dict } from '@/lib/i18n';
 import { vcardData } from '@/lib/impactData';
-import type { Publication } from '@/lib/publications';
+import { extractDoiIdentifier, type Publication } from '@/lib/publications';
 import { DEFAULT_CHALKBOARDS, type ChalkboardItem } from '@/lib/chalkboards';
 import { Navbar } from '@/app/components/Navbar';
 import { CommandPalette } from '@/app/components/CommandPalette';
@@ -70,6 +70,7 @@ export function MainClient({
     searchQuery,
     uniqueYears,
     isLoading,
+    isRetrying,
     isUsingFallback,
     featuredPublications,
     visiblePublications,
@@ -89,6 +90,7 @@ export function MainClient({
     handleViewModeChange,
     handleSearchChange,
     handleLoadMore,
+    retryFetchPublications,
   } = usePublications(isMobile, initialPublications);
 
   // 全域監聽 ⌘K / Ctrl+K 快捷喚出學術檢索窗（若已有其他燈箱開啟則不重複疊加）
@@ -161,7 +163,17 @@ export function MainClient({
 
   const handlePaletteSelectPublication = useCallback(
     (pub: Publication) => {
-      handleKeywordQuickFilter(pub.title.slice(0, 60));
+      const bareDoi = extractDoiIdentifier(pub.doi);
+      if (bareDoi) {
+        handleKeywordQuickFilter(bareDoi);
+      } else {
+        const trimmed = pub.title.trim();
+        const query =
+          trimmed.length <= 64
+            ? trimmed
+            : trimmed.slice(0, trimmed.lastIndexOf(' ', 64) > 24 ? trimmed.lastIndexOf(' ', 64) : 64);
+        handleKeywordQuickFilter(query);
+      }
       scrollToPublicationsList();
     },
     [handleKeywordQuickFilter, scrollToPublicationsList],
@@ -189,6 +201,13 @@ export function MainClient({
 
   return (
     <div className="relative min-h-screen overflow-x-clip bg-[var(--app-bg)] font-sans text-[var(--app-body)]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100005] focus:rounded-full focus:bg-[var(--app-ink)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--app-bg)] focus:shadow-lg"
+      >
+        {lang === 'zh' ? '跳至主要內容' : 'Skip to main content'}
+      </a>
+
       <Navbar
         navText={t.nav}
         lang={lang}
@@ -205,7 +224,7 @@ export function MainClient({
         onDownloadVCard={handleDownloadVCard}
       />
 
-      <main>
+      <main id="main-content" tabIndex={-1} className="outline-none">
         <HeroStatsResearchSection
           heroText={t.hero}
           statsText={t.stats}
@@ -237,7 +256,9 @@ export function MainClient({
             searchQuery={searchQuery}
             uniqueYears={uniqueYears}
             isLoading={isLoading}
+            isRetrying={isRetrying}
             isUsingFallback={isUsingFallback}
+            onRetryPublications={retryFetchPublications}
             featuredPublications={featuredPublications}
             visiblePublications={visiblePublications}
             filteredCount={filteredPublications.length}

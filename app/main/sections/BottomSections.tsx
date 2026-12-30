@@ -2,15 +2,34 @@
 
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useInView, useReducedMotion } from 'motion/react';
-import { Check, Copy, Download, Mail } from 'lucide-react';
+import { Check, Copy, Download, ExternalLink, Mail } from 'lucide-react';
 import { EDITORIAL_EASE, InkRule } from '@/app/components/EditorialMotion';
 import { RadialRankGauge } from '@/app/components/RadialRankGauge';
 import { ScholarlyCertificatesPanel } from '@/app/components/ScholarlyCertificatesPanel';
-import { copyTextToClipboard } from '@/lib/clientUtils';
+import { copyTextToClipboard, getPreferredScrollBehavior } from '@/lib/clientUtils';
 import { useRenderProfiler } from './useRenderProfiler';
 import { uiTokens } from './uiTokens';
-import { impactData } from '@/lib/impactData';
+import { impactData, scholarlyIndexCertificates } from '@/lib/impactData';
 import type { ContactText, ImpactText } from '@/lib/i18n';
+
+const ACADEMIC_PROFILES = [
+  {
+    label: 'ORCID',
+    href: 'https://orcid.org/0000-0002-7048-953X',
+  },
+  {
+    label: 'Scopus',
+    href: 'https://www.scopus.com/authid/detail.uri?authorId=48261225900',
+  },
+  {
+    label: 'OpenAlex',
+    href: 'https://openalex.org/authors/A5080105261',
+  },
+  {
+    label: 'Scholarly Index',
+    href: 'https://scholarlyindex.com/verify/SI2026-R-88E525B5-52968B5B',
+  },
+] as const;
 
 const DEVELOPER_EMAIL = 'wl03112816@gmail.com';
 const DEVELOPER_MAILTO =
@@ -37,6 +56,8 @@ function BottomSectionsComponent({
   useRenderProfiler('BottomSections');
   const reduceMotion = useReducedMotion();
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [copyErrorField, setCopyErrorField] = useState<string | null>(null);
+  const [vcardSaved, setVcardSaved] = useState(false);
   const impactGridRef = useRef<HTMLDivElement>(null);
   // 監測外層卡片網格而非 scaleX(0) 進度條，徹底杜絕東華 #1 黃條停留於 0% 空白
   const isImpactInView = useInView(impactGridRef, { once: true, amount: 0.05 });
@@ -44,15 +65,49 @@ function BottomSectionsComponent({
 
   const handleCopy = useCallback((key: string, text: string) => {
     void copyTextToClipboard(text).then((ok) => {
-      if (ok) setCopiedField(key);
+      if (ok) {
+        setCopyErrorField(null);
+        setCopiedField(key);
+      } else {
+        setCopiedField(null);
+        setCopyErrorField(key);
+      }
     });
   }, []);
 
+  const handleVCardClick = useCallback(() => {
+    onDownloadVCard();
+    setVcardSaved(true);
+  }, [onDownloadVCard]);
+
+  const handleBackToTop = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: getPreferredScrollBehavior() });
+    if (window.location.hash) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  }, []);
+
   useEffect(() => {
-    if (!copiedField) return;
-    const timer = window.setTimeout(() => setCopiedField(null), 1800);
+    if (!copiedField && !copyErrorField) return;
+    const timer = window.setTimeout(() => {
+      setCopiedField(null);
+      setCopyErrorField(null);
+    }, 2200);
     return () => window.clearTimeout(timer);
-  }, [copiedField]);
+  }, [copiedField, copyErrorField]);
+
+  useEffect(() => {
+    if (!vcardSaved) return;
+    const timer = window.setTimeout(() => setVcardSaved(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [vcardSaved]);
+
+  const primaryCert = scholarlyIndexCertificates[0];
+  const certWorks =
+    primaryCert?.metrics.find((m) => m.labelEn === 'Lifetime Works')?.value ?? '220';
+  const certHIndex =
+    primaryCert?.metrics.find((m) => m.labelEn === 'Global H-Index')?.value ?? '49';
 
   const institutions = [
     {
@@ -77,31 +132,10 @@ function BottomSectionsComponent({
     },
   ];
 
-  const contactItems = [
-    {
-      key: 'email',
-      label: t.contact.labelEmail,
-      values: [t.contact.email, ...(t.contact.emailAdditional ?? [])],
-      hrefs: [t.contact.email, ...(t.contact.emailAdditional ?? [])].map((e) => `mailto:${e}`),
-      copyValue: t.contact.email,
-    },
-    {
-      key: 'phone',
-      label: t.contact.labelPhone,
-      values: [t.contact.phone],
-      hrefs: [t.contact.phoneHref ?? 'tel:+886-3-9871000,11010'],
-      copyValue: t.contact.phone,
-    },
-    {
-      key: 'fax',
-      label: t.contact.labelFax,
-      values: [t.contact.fax],
-      hrefs: [null],
-      copyValue: t.contact.fax,
-    },
-  ] as const;
-
   const isDevEmailCopied = copiedField === 'developer-email';
+  const isDevEmailErr = copyErrorField === 'developer-email';
+  const emailList = [t.contact.email, ...(t.contact.emailAdditional ?? [])];
+  const phoneHref = t.contact.phoneHref ?? 'tel:+886-3-9871000,11010';
 
   return (
     <>
@@ -124,8 +158,8 @@ function BottomSectionsComponent({
             </div>
             <p className="mt-2.5 text-sm leading-relaxed text-[var(--app-muted)]">
               {isZh
-                ? `口徑說明：首頁總覽採 Scopus 資料庫 H-Index ${hIndexValue}；官方證書區採 Scholarly Index 2026 版本 H-Index 49；下方機構排名儀表採 AD Scientific Index Google Scholar 基準，東華 62、佛大 52。`
-                : `Database methodology: overview metrics use Scopus H-Index ${hIndexValue}, verified certificates follow Scholarly Index 2026 H-Index 49, and institutional gauges below use AD Scientific Index Google Scholar baselines with NDHU 62 and FGU 52.`}
+                ? `口徑說明：首頁總覽採 Scopus 即時清單，H-Index ${hIndexValue}；官方證書區採 Scholarly Index 2026 版本 OpenAlex 資料庫統計至 2025/12/31，生涯著作 ${certWorks} 篇、H-Index ${certHIndex}；下方雙校排名採 AD Scientific Index Google Scholar 基準，東華 ${impactData.ndhu.hIndex.total}、佛大 ${impactData.fgu.hIndex.total}。`
+                : `Database methodology: overview metrics use live Scopus records (H-Index ${hIndexValue}); verified certificates follow Scholarly Index 2026 OpenAlex data through Dec 31, 2025 (${certWorks} works, H-Index ${certHIndex}); institutional emblems below use AD Scientific Index Google Scholar baselines (NDHU ${impactData.ndhu.hIndex.total}, FGU ${impactData.fgu.hIndex.total}).`}
             </p>
           </div>
           <InkRule thick className="mb-10" />
@@ -255,68 +289,137 @@ function BottomSectionsComponent({
 
             <button
               type="button"
-              onClick={onDownloadVCard}
+              onClick={handleVCardClick}
               title={t.contact.vcardModal.downloadTooltip}
-              className={`${uiTokens.buttonOutline} inline-flex items-center gap-2 px-5 py-2.5 text-base`}
+              className={`${uiTokens.buttonOutline} inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 text-base`}
             >
-              <Download className="h-4 w-4" aria-hidden />
-              {t.contact.vcard}
+              {vcardSaved ? (
+                <>
+                  <Check className="h-4 w-4 text-[var(--app-accent)]" aria-hidden />
+                  <span className="text-[var(--app-accent)]">
+                    {isZh ? '已下載電子名片' : 'vCard downloaded'}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Download className="h-4 w-4" aria-hidden />
+                  {t.contact.vcard}
+                </>
+              )}
             </button>
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {contactItems.map(({ key, label, values, hrefs, copyValue }) => {
-              const isCopied = copiedField === key;
-              return (
-                <div
-                  key={key}
-                  className="atlas-card flex flex-col justify-between p-6"
+            {/* 卡片 1：電子郵件 */}
+            <div className="atlas-card flex flex-col justify-between p-6">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <span className="rounded-full bg-[var(--app-hover)] px-3 py-0.5 text-sm font-medium text-[var(--app-muted)]">
+                  {t.contact.labelEmail}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleCopy('email', t.contact.email)}
+                  aria-label={`${t.contact.copyAction} ${t.contact.labelEmail}`}
+                  className="inline-flex min-h-[40px] items-center gap-1 rounded-full px-3 py-1 text-sm text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-ink)] sm:min-h-[32px]"
                 >
-                  <div className="mb-4 flex items-center justify-between gap-2">
-                    <span className="rounded-full bg-[var(--app-hover)] px-3 py-0.5 text-sm font-medium text-[var(--app-muted)]">
-                      {label}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(key, copyValue)}
-                      aria-label={`${t.contact.copyAction} ${label}`}
-                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-ink)]"
-                    >
-                      {isCopied ? (
-                        <>
-                          <Check className="h-3.5 w-3.5 text-[var(--app-accent)]" aria-hidden />
-                          <span className="text-[var(--app-accent)]">{t.contact.copiedAction}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" aria-hidden />
-                          {t.contact.copyAction}
-                        </>
-                      )}
-                    </button>
-                  </div>
+                  {copiedField === 'email' ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-[var(--app-accent)]" aria-hidden />
+                      <span className="text-[var(--app-accent)]">{t.contact.copiedAction}</span>
+                    </>
+                  ) : copyErrorField === 'email' ? (
+                    <span className="text-[#9E3B33]">{isZh ? '複製失敗' : 'Copy failed'}</span>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" aria-hidden />
+                      {t.contact.copyAction}
+                    </>
+                  )}
+                </button>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                {emailList.map((val) => (
+                  <a
+                    key={val}
+                    href={`mailto:${val}`}
+                    className="font-editorial break-words text-xl font-medium text-[var(--app-ink)] transition-colors hover:text-[var(--app-accent)] hover:underline"
+                  >
+                    {val}
+                  </a>
+                ))}
+              </div>
+            </div>
 
-                  <div className="flex flex-col gap-1.5">
-                    {values.map((val, i) => {
-                      const href = hrefs[i];
-                      return href ? (
-                        <a
-                          key={val}
-                          href={href}
-                          className="font-editorial break-words text-xl font-medium text-[var(--app-ink)] transition-colors hover:text-[var(--app-accent)] hover:underline"
-                        >
-                          {val}
-                        </a>
-                      ) : (
-                        <p key={val} className="font-editorial text-xl font-medium text-[var(--app-ink)]">
-                          {val}
-                        </p>
-                      );
-                    })}
-                  </div>
+            {/* 卡片 2：電話與傳真整合 */}
+            <div className="atlas-card flex flex-col justify-between p-6">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <span className="rounded-full bg-[var(--app-hover)] px-3 py-0.5 text-sm font-medium text-[var(--app-muted)]">
+                  {isZh ? '電話與傳真' : 'Phone & Fax'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleCopy('phone', t.contact.phone)}
+                  aria-label={`${t.contact.copyAction} ${t.contact.labelPhone}`}
+                  className="inline-flex min-h-[40px] items-center gap-1 rounded-full px-3 py-1 text-sm text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-ink)] sm:min-h-[32px]"
+                >
+                  {copiedField === 'phone' ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-[var(--app-accent)]" aria-hidden />
+                      <span className="text-[var(--app-accent)]">{t.contact.copiedAction}</span>
+                    </>
+                  ) : copyErrorField === 'phone' ? (
+                    <span className="text-[#9E3B33]">{isZh ? '複製失敗' : 'Copy failed'}</span>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" aria-hidden />
+                      {t.contact.copyAction}
+                    </>
+                  )}
+                </button>
+              </div>
+              <div className="space-y-3">
+                <a
+                  href={phoneHref}
+                  className="font-editorial block text-xl font-medium text-[var(--app-ink)] transition-colors hover:text-[var(--app-accent)] hover:underline"
+                >
+                  {t.contact.phone}
+                </a>
+                <div className="border-t border-[var(--app-rule)]/80 pt-2.5 text-sm text-[var(--app-muted)]">
+                  <span className="font-medium">{t.contact.labelFax}：</span>
+                  <span className="font-mono [font-variant-numeric:tabular-nums]">
+                    {t.contact.fax}
+                  </span>
                 </div>
-              );
-            })}
+              </div>
+            </div>
+
+            {/* 卡片 3：國際學術檔案與所屬機構 */}
+            <div className="atlas-card flex flex-col justify-between p-6">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <span className="rounded-full bg-[var(--app-hover)] px-3 py-0.5 text-sm font-medium text-[var(--app-muted)]">
+                  {isZh ? '學術檔案與所屬機構' : 'Academic Profiles & Offices'}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {ACADEMIC_PROFILES.map((profile) => (
+                  <a
+                    key={profile.label}
+                    href={profile.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--app-rule)] bg-[var(--app-bg)] px-3.5 py-1.5 text-sm font-medium text-[var(--app-ink)] transition-colors hover:border-[var(--app-ink)] hover:text-[var(--app-accent)]"
+                  >
+                    <span>{profile.label}</span>
+                    <ExternalLink className="h-3.5 w-3.5 text-[var(--app-muted)]" aria-hidden />
+                  </a>
+                ))}
+              </div>
+              <p className="mt-3.5 border-t border-[var(--app-rule)]/80 pt-2.5 text-xs leading-relaxed text-[var(--app-muted)] sm:text-sm">
+                {isZh
+                  ? '佛光大學（宜蘭礁溪）· 國立東華大學物理學系（花蓮壽豐）'
+                  : 'Fo Guang University (Yilan) · Dept. of Physics, NDHU (Hualien)'}
+              </p>
+            </div>
           </div>
 
           <footer className="mt-16 border-t border-[var(--app-rule)] pb-12 pt-6 text-base text-[var(--app-muted)]">
@@ -357,7 +460,7 @@ function BottomSectionsComponent({
                         ? `複製陳奕廷信箱 ${DEVELOPER_EMAIL}`
                         : `Copy Yiting Chen's email ${DEVELOPER_EMAIL}`
                     }
-                    className="inline-flex items-center gap-1 rounded-full p-1 text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-ink)]"
+                    className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-full p-1 text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-ink)]"
                   >
                     {isDevEmailCopied ? (
                       <>
@@ -366,6 +469,10 @@ function BottomSectionsComponent({
                           {isZh ? '已複製' : 'Copied'}
                         </span>
                       </>
+                    ) : isDevEmailErr ? (
+                      <span className="text-xs text-[#9E3B33]">
+                        {isZh ? '失敗' : 'Err'}
+                      </span>
                     ) : (
                       <Mail className="h-4 w-4" aria-hidden />
                     )}
@@ -378,7 +485,8 @@ function BottomSectionsComponent({
 
                 <a
                   href="#top"
-                  className="rounded-full px-2.5 py-1 text-[var(--app-ink)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-accent)]"
+                  onClick={handleBackToTop}
+                  className="inline-flex min-h-[40px] items-center rounded-full px-3 py-1 text-[var(--app-ink)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-accent)]"
                 >
                   {isZh ? '回到頂部 ↑' : 'Back to top ↑'}
                 </a>

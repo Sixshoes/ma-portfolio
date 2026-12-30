@@ -162,11 +162,11 @@ function triggerIonBurst(originX: number, originY: number, toDark: boolean) {
 }
 
 const CHAMBER_IONS = [
-  { left: '16%', top: '26%', size: '3px', delay: '0ms' },
-  { left: '29%', top: '66%', size: '2.5px', delay: '60ms' },
-  { left: '42%', top: '34%', size: '2px', delay: '120ms' },
-  { left: '54%', top: '70%', size: '2.5px', delay: '40ms' },
-  { left: '24%', top: '50%', size: '2px', delay: '90ms' },
+  { left: '36%', top: '26%', size: '3px', delay: '0ms' },
+  { left: '43%', top: '68%', size: '2.5px', delay: '60ms' },
+  { left: '49%', top: '32%', size: '2px', delay: '120ms' },
+  { left: '55%', top: '66%', size: '2.5px', delay: '40ms' },
+  { left: '41%', top: '48%', size: '2px', delay: '90ms' },
 ];
 
 /**
@@ -233,48 +233,54 @@ export function ElectrochromicToggle({
       aria-label={label}
       title={label}
       onClick={handleClick}
-      className={`group relative inline-flex h-[32px] w-[72px] shrink-0 cursor-pointer items-center overflow-hidden rounded-full border p-[3px] transition-[background-color,border-color,box-shadow] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] sm:h-[34px] sm:w-[82px] ${
+      className={`group relative inline-flex h-[34px] w-[78px] shrink-0 cursor-pointer items-center rounded-full border p-[3px] transition-[background-color,border-color,box-shadow] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] after:absolute after:-inset-x-0.5 after:-inset-y-1.5 sm:h-[36px] sm:w-[86px] sm:after:hidden ${
         isDark
           ? 'border-[#3B6A94]/80 bg-gradient-to-br from-[#0A192B] via-[#133252] to-[#1D5182] shadow-[inset_0_2px_6px_rgba(0,0,0,0.68),inset_0_-1px_1px_rgba(127,179,213,0.32),0_1px_2px_rgba(0,0,0,0.45)] hover:border-[#F3DF87]/75'
           : 'border-[#C9C3B4] bg-gradient-to-br from-[#E2DDD0] via-[#EFECE4] to-[#FBF9F4] shadow-[inset_0_2px_5px_rgba(20,23,26,0.14),inset_0_-1px_1px_rgba(255,255,255,0.9),0_1px_2px_rgba(20,23,26,0.06)] hover:border-[#1B4965]/55'
       }`}
     >
-      {/* 腔體內部微光柵刻線 */}
+      {/* 腔體裁切層（讓外層 button 可透過 after 偽元素擴充行動端 44px 觸控熱區而不裁斷） */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 transition-opacity duration-[360ms]"
-        style={{
-          backgroundImage: isDark
-            ? 'repeating-linear-gradient(90deg, rgba(127,179,213,0.09) 0px, rgba(127,179,213,0.09) 1px, transparent 1px, transparent 9px)'
-            : 'repeating-linear-gradient(90deg, rgba(27,73,101,0.06) 0px, rgba(27,73,101,0.06) 1px, transparent 1px, transparent 9px)',
-        }}
-      />
-
-      {/* 鈷藍著色態下浮現之微金 Li⁺ 離子光點 */}
-      {CHAMBER_IONS.map((ion, idx) => (
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"
+      >
+        {/* 腔體內部微光柵刻線 */}
         <span
-          key={idx}
-          aria-hidden="true"
-          className={`pointer-events-none absolute rounded-full bg-[#F3DF87] shadow-[0_0_5px_rgba(243,223,135,0.85)] transition-[transform,opacity] duration-[360ms] ${
-            isDark ? 'scale-100 opacity-85' : 'scale-50 opacity-0'
-          }`}
+          className="absolute inset-0 transition-opacity duration-[360ms]"
           style={{
-            left: ion.left,
-            top: ion.top,
-            width: ion.size,
-            height: ion.size,
-            transitionDelay: ion.delay,
+            backgroundImage: isDark
+              ? 'repeating-linear-gradient(90deg, rgba(127,179,213,0.09) 0px, rgba(127,179,213,0.09) 1px, transparent 1px, transparent 9px)'
+              : 'repeating-linear-gradient(90deg, rgba(27,73,101,0.06) 0px, rgba(27,73,101,0.06) 1px, transparent 1px, transparent 9px)',
           }}
         />
-      ))}
+
+        {/* 鈷藍著色態下浮現之微金 Li⁺ 離子光點（英文模式改聚於右側空腔避免壓字） */}
+        {CHAMBER_IONS.map((ion, idx) => (
+          <span
+            key={idx}
+            className={`absolute rounded-full bg-[#F3DF87] shadow-[0_0_5px_rgba(243,223,135,0.85)] transition-[transform,opacity] duration-[360ms] ${
+              isDark ? 'scale-100 opacity-85' : 'scale-50 opacity-0'
+            }`}
+            style={{
+              left: isZh ? ion.left : `${50 + (idx % 3) * 3.5}%`,
+              top: ion.top,
+              width: ion.size,
+              height: ion.size,
+              transitionDelay: ion.delay,
+            }}
+          />
+        ))}
+      </span>
 
       {/* 蝕刻狀態字樣 */}
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute top-1/2 -translate-y-1/2 font-mono text-[9.5px] font-bold tracking-wider transition-colors duration-[280ms] sm:text-[10px] ${
+        className={`pointer-events-none absolute top-1/2 -translate-y-1/2 font-mono font-bold tracking-wider transition-colors duration-[280ms] ${
+          isZh ? 'text-[11px]' : 'text-[9.5px] sm:text-[10px]'
+        } ${
           isDark
-            ? 'left-[10px] text-[#E6F1FA]/95'
-            : 'right-[10px] text-[#1E2A33]/90'
+            ? 'left-[8px] text-[#E6F1FA]/95 sm:left-[9px]'
+            : 'right-[8px] text-[#1E2A33]/90 sm:right-[9px]'
         }`}
       >
         {readoutText}
@@ -283,13 +289,13 @@ export function ElectrochromicToggle({
       {/* 純 GPU transform 滑動折射玻璃六角晶格透鏡旋鈕 */}
       <span
         aria-hidden="true"
-        className={`absolute left-[3px] top-1/2 z-10 flex h-[24px] w-[24px] -translate-y-1/2 items-center justify-center overflow-hidden rounded-full border will-change-transform sm:h-[26px] sm:w-[26px] ${
+        className={`absolute left-[3px] top-1/2 z-10 flex h-[26px] w-[26px] -translate-y-1/2 items-center justify-center overflow-hidden rounded-full border will-change-transform sm:h-[28px] sm:w-[28px] ${
           reduceMotion
             ? ''
             : 'transition-[transform,background-color,border-color] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
         } ${
           isDark
-            ? 'translate-x-[40px] border-[#86C3EB]/70 bg-gradient-to-br from-[#2B6BA1] via-[#173E63] to-[#0E243B] shadow-[0_2px_7px_rgba(0,0,0,0.6),inset_0_1px_1.5px_rgba(243,223,135,0.55)] sm:translate-x-[48px]'
+            ? 'translate-x-[44px] border-[#86C3EB]/70 bg-gradient-to-br from-[#2B6BA1] via-[#173E63] to-[#0E243B] shadow-[0_2px_7px_rgba(0,0,0,0.6),inset_0_1px_1.5px_rgba(243,223,135,0.55)] sm:translate-x-[50px]'
             : 'translate-x-0 border-white/95 bg-gradient-to-br from-white via-[#F5F2EA] to-[#DDD7C8] shadow-[0_2px_6px_rgba(20,23,26,0.2),inset_0_1px_2px_rgba(255,255,255,0.95)]'
         }`}
       >

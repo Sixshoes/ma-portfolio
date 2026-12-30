@@ -5,8 +5,11 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowDownRight,
   BookOpen,
+  Check,
+  Code2,
   CornerDownLeft,
   Download,
+  ExternalLink,
   Languages,
   Moon,
   Search,
@@ -15,10 +18,11 @@ import {
 } from 'lucide-react';
 import type { Publication } from '@/lib/publications';
 import { getPublicationKey } from '@/lib/publications';
+import { formatBibTeXString } from '@/lib/publicationDisplay';
 import type { NavText } from '@/lib/i18n';
 import { useLanguage } from '@/app/LanguageContext';
 import { useTheme } from '@/app/ThemeContext';
-import { lockBodyScroll, unlockBodyScroll } from '@/lib/clientUtils';
+import { copyTextToClipboard, lockBodyScroll, unlockBodyScroll } from '@/lib/clientUtils';
 import { EDITORIAL_EASE } from './EditorialMotion';
 
 type CommandPaletteProps = {
@@ -37,6 +41,7 @@ type PaletteItem = {
   title: string;
   subtitle?: string;
   meta?: string;
+  publication?: Publication;
   onSelect: (e?: React.MouseEvent<HTMLElement>) => void;
 };
 
@@ -65,10 +70,28 @@ export function CommandPalette({
 
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
+  const [copiedBibId, setCopiedBibId] = useState<string | null>(null);
+  const [copyErrId, setCopyErrId] = useState<string | null>(null);
+  const [isMac, setIsMac] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const themeTimerRef = useRef<number | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const plat = `${navigator.platform || ''} ${navigator.userAgent || ''}`;
+    setIsMac(/mac|iphone|ipad|ipod/i.test(plat));
+  }, []);
+
+  useEffect(() => {
+    if (!copiedBibId && !copyErrId) return;
+    const timer = window.setTimeout(() => {
+      setCopiedBibId(null);
+      setCopyErrId(null);
+    }, 1800);
+    return () => window.clearTimeout(timer);
+  }, [copiedBibId, copyErrId]);
 
   useEffect(() => {
     return () => {
@@ -96,12 +119,13 @@ export function CommandPalette({
     const q = query.trim().toLowerCase();
     const list: PaletteItem[] = [];
 
-    // 1. 論文即時檢索結果
+    // 1. 論文即時檢索結果（支援多詞空白分詞全命中）
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
     const matchedPubs = q
       ? publications
           .filter((p) => {
             const hay = `${p.title} ${p.journal} ${p.year} ${p.authors ?? ''} ${p.doi}`.toLowerCase();
-            return hay.includes(q);
+            return tokens.every((tok) => hay.includes(tok));
           })
           .slice(0, 8)
       : [...publications]
@@ -115,6 +139,7 @@ export function CommandPalette({
         title: pub.title,
         subtitle: pub.journal,
         meta: `${pub.year > 0 ? pub.year : '—'} · ${pub.citations.toLocaleString('en-US')} ${isZh ? '引' : 'cit.'}`,
+        publication: pub,
         onSelect: () => {
           onClose();
           onSelectPublication(pub);
@@ -194,7 +219,6 @@ export function CommandPalette({
       'act-vcard': ['vcard', 'vcf', 'contact', '名片', '聯絡'],
     };
 
-    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
     const filteredActions = q
       ? actionItems.filter((a) => {
           const kws = actionKeywords[a.id] ?? [];
@@ -225,7 +249,7 @@ export function CommandPalette({
 
   const safeActiveIndex = items.length > 0 ? Math.min(activeIndex, items.length - 1) : 0;
 
-  // 全域監聽 Escape 關閉，確保點擊非聚焦區域後按 ESC 依然生效
+  // 全域監聽 Escape 與焦點鎖定（Focus Trap），確保開啟時 Tab 不會逸出至背景頁面
   useEffect(() => {
     if (!open) return;
     const onGlobalKey = (e: KeyboardEvent) => {
@@ -233,11 +257,50 @@ export function CommandPalette({
         e.preventDefault();
         e.stopPropagation();
         onClose();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const root = panelRef.current;
+        if (!root) return;
+        const focusables = Array.from(
+          root.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        );
+        if (focusables.length === 0) {
+          e.preventDefault();
+          inputRef.current?.focus();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        if (e.shiftKey) {
+          if (!active || active === first || !root.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (!active || active === last || !root.contains(active)) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', onGlobalKey);
     return () => window.removeEventListener('keydown', onGlobalKey);
   }, [open, onClose]);
+
+  const handleCopyBibTeX = useCallback((id: string, pub: Publication) => {
+    void copyTextToClipboard(formatBibTeXString(pub)).then((ok) => {
+      if (ok) {
+        setCopyErrId(null);
+        setCopiedBibId(id);
+      } else {
+        setCopiedBibId(null);
+        setCopyErrId(id);
+      }
+    });
+  }, []);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -299,6 +362,7 @@ export function CommandPalette({
           className="fixed inset-0 z-[100001] flex items-start justify-center bg-[color-mix(in_srgb,var(--app-bg)_82%,transparent)] px-4 pt-[12vh] backdrop-blur-sm"
         >
           <motion.div
+            ref={panelRef}
             initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
@@ -308,7 +372,7 @@ export function CommandPalette({
             className="flex max-h-[72vh] w-full max-w-2xl flex-col overflow-hidden rounded-[24px] border border-[var(--app-rule)] bg-[var(--app-surface-card)] shadow-[0_24px_64px_-24px_rgba(0,0,0,0.45)]"
           >
             {/* 頂部檢索列 */}
-            <div className="flex items-center gap-3 border-b border-[var(--app-rule)] px-5 py-4">
+            <div className="flex items-center gap-3 border-b border-[var(--app-rule)] px-5 py-4 focus-within:ring-2 focus-within:ring-inset focus-within:ring-[var(--app-accent)]">
               <Search className="h-4 w-4 shrink-0 text-[var(--app-muted)]" aria-hidden />
               <input
                 ref={inputRef}
@@ -388,60 +452,144 @@ export function CommandPalette({
                           {groupLabels[item.group]}
                         </div>
                       ) : null}
-                      <button
-                        id={`cmdk-opt-${item.id}`}
-                        type="button"
-                        role="option"
-                        aria-selected={isActive}
-                        data-active={isActive ? 'true' : undefined}
-                        onMouseEnter={() => setActiveIndex(idx)}
-                        onClick={(e) => item.onSelect(e)}
-                        className={`relative flex w-full items-start justify-between gap-4 px-5 py-3 text-left transition-colors ${
-                          isActive
-                            ? 'bg-[var(--app-hover)] text-[var(--app-ink)]'
-                            : 'text-[var(--app-body)] hover:bg-[var(--app-hover)]'
-                        }`}
-                      >
-                        {isActive ? (
-                          <span
-                            aria-hidden="true"
-                            className="absolute bottom-0 left-0 top-0 w-[2.5px] bg-[var(--app-accent)]"
-                          />
-                        ) : null}
-                        <div className="flex min-w-0 flex-1 items-start gap-3">
-                          <Icon
-                            className={`mt-1 h-4 w-4 shrink-0 ${
-                              isActive ? 'text-[var(--app-accent)]' : 'text-[var(--app-muted)]'
-                            }`}
-                            aria-hidden
-                          />
-                          <div className="min-w-0 flex-1">
-                            <div
-                              className={`truncate text-base ${
-                                item.group === 'publications'
-                                  ? 'font-sans font-semibold text-[var(--app-ink)]'
-                                  : 'font-medium text-[var(--app-ink)]'
+                      {item.publication ? (
+                        <div
+                          id={`cmdk-opt-${item.id}`}
+                          role="option"
+                          aria-selected={isActive}
+                          data-active={isActive ? 'true' : undefined}
+                          onMouseEnter={() => setActiveIndex(idx)}
+                          className={`relative flex w-full items-start justify-between gap-3 px-5 py-3 transition-colors ${
+                            isActive
+                              ? 'bg-[var(--app-hover)] text-[var(--app-ink)]'
+                              : 'text-[var(--app-body)] hover:bg-[var(--app-hover)]'
+                          }`}
+                        >
+                          {isActive ? (
+                            <span
+                              aria-hidden="true"
+                              className="absolute bottom-0 left-0 top-0 w-[2.5px] bg-[var(--app-accent)]"
+                            />
+                          ) : null}
+                          <button
+                            type="button"
+                            onClick={(e) => item.onSelect(e)}
+                            className="flex min-w-0 flex-1 items-start gap-3 text-left"
+                          >
+                            <Icon
+                              className={`mt-1 h-4 w-4 shrink-0 ${
+                                isActive ? 'text-[var(--app-accent)]' : 'text-[var(--app-muted)]'
+                              }`}
+                              aria-hidden
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="line-clamp-2 font-sans text-sm font-semibold leading-snug text-[var(--app-ink)] sm:text-[15px]">
+                                {item.title}
+                              </div>
+                              <div className="mt-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs text-[var(--app-muted)]">
+                                {item.subtitle ? (
+                                  <span className="font-journal-italic truncate">{item.subtitle}</span>
+                                ) : null}
+                                {item.meta ? (
+                                  <span className="shrink-0 font-mono [font-variant-numeric:tabular-nums]">
+                                    {item.meta}
+                                  </span>
+                                ) : null}
+                              </div>
+                            </div>
+                          </button>
+                          <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCopyBibTeX(item.id, item.publication!);
+                              }}
+                              aria-label={isZh ? '複製 BibTeX' : 'Copy BibTeX'}
+                              title={isZh ? '複製 BibTeX 引用' : 'Copy BibTeX citation'}
+                              className={`inline-flex min-h-[34px] items-center gap-1 rounded-full border px-2.5 font-mono text-xs transition-colors ${
+                                copiedBibId === item.id
+                                  ? 'border-[var(--app-accent)] bg-[var(--app-accent)]/10 text-[var(--app-accent)]'
+                                  : copyErrId === item.id
+                                    ? 'border-[#9E3B33]/60 text-[#9E3B33]'
+                                    : 'border-[var(--app-rule)] bg-[var(--app-surface-card)] text-[var(--app-muted)] hover:border-[var(--app-ink)] hover:text-[var(--app-ink)]'
                               }`}
                             >
-                              {item.title}
-                            </div>
-                            {item.subtitle ? (
-                              <div
-                                className={`mt-0.5 truncate text-sm text-[var(--app-muted)] ${
-                                  item.group === 'publications' ? 'font-journal-italic' : ''
-                                }`}
+                              {copiedBibId === item.id ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5" aria-hidden />
+                                  <span>{isZh ? '已複製' : 'Copied'}</span>
+                                </>
+                              ) : copyErrId === item.id ? (
+                                <span>{isZh ? '失敗' : 'Err'}</span>
+                              ) : (
+                                <>
+                                  <Code2 className="h-3.5 w-3.5" aria-hidden />
+                                  <span className="hidden sm:inline">BibTeX</span>
+                                </>
+                              )}
+                            </button>
+                            {item.publication.doi ? (
+                              <a
+                                href={item.publication.doi}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                aria-label={isZh ? '開啟原文 DOI' : 'Open DOI'}
+                                title={isZh ? '直接開啟原文 DOI' : 'Open paper DOI'}
+                                className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-full border border-[var(--app-rule)] bg-[var(--app-surface-card)] px-2 text-[var(--app-muted)] transition-colors hover:border-[var(--app-ink)] hover:text-[var(--app-accent)]"
                               >
-                                {item.subtitle}
-                              </div>
+                                <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                              </a>
                             ) : null}
                           </div>
                         </div>
-                        {item.meta ? (
-                          <span className="shrink-0 font-mono text-xs text-[var(--app-muted)] [font-variant-numeric:tabular-nums]">
-                            {item.meta}
-                          </span>
-                        ) : null}
-                      </button>
+                      ) : (
+                        <button
+                          id={`cmdk-opt-${item.id}`}
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          data-active={isActive ? 'true' : undefined}
+                          onMouseEnter={() => setActiveIndex(idx)}
+                          onClick={(e) => item.onSelect(e)}
+                          className={`relative flex w-full items-start justify-between gap-4 px-5 py-3 text-left transition-colors ${
+                            isActive
+                              ? 'bg-[var(--app-hover)] text-[var(--app-ink)]'
+                              : 'text-[var(--app-body)] hover:bg-[var(--app-hover)]'
+                          }`}
+                        >
+                          {isActive ? (
+                            <span
+                              aria-hidden="true"
+                              className="absolute bottom-0 left-0 top-0 w-[2.5px] bg-[var(--app-accent)]"
+                            />
+                          ) : null}
+                          <div className="flex min-w-0 flex-1 items-start gap-3">
+                            <Icon
+                              className={`mt-1 h-4 w-4 shrink-0 ${
+                                isActive ? 'text-[var(--app-accent)]' : 'text-[var(--app-muted)]'
+                              }`}
+                              aria-hidden
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate text-base font-medium text-[var(--app-ink)]">
+                                {item.title}
+                              </div>
+                              {item.subtitle ? (
+                                <div className="mt-0.5 truncate text-sm text-[var(--app-muted)]">
+                                  {item.subtitle}
+                                </div>
+                              ) : null}
+                            </div>
+                          </div>
+                          {item.meta ? (
+                            <span className="shrink-0 font-mono text-xs text-[var(--app-muted)] [font-variant-numeric:tabular-nums]">
+                              {item.meta}
+                            </span>
+                          ) : null}
+                        </button>
+                      )}
                     </React.Fragment>
                   );
                 })
@@ -457,7 +605,7 @@ export function CommandPalette({
                   {isZh ? '開啟' : 'Select'}
                 </span>
               </div>
-              <span>⌘K / Ctrl+K</span>
+              <span>{isMac ? '⌘K' : 'Ctrl+K'}</span>
             </div>
           </motion.div>
         </motion.div>

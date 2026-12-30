@@ -220,8 +220,8 @@ export const dict: Record<Lang, I18nDict> = {
       ]
     },
     pubs: {
-      title: 'Selected',
-      subtitle: 'Works',
+      title: 'Complete',
+      subtitle: 'Publications',
       desc: 'A curated list of recent high-impact research',
       filterBy: 'Filter by',
       filterAll: 'All publications',
@@ -432,7 +432,7 @@ export const dict: Record<Lang, I18nDict> = {
       ]
     },
     pubs: {
-      title: '精選',
+      title: '發表',
       subtitle: '著作',
       desc: '近期高影響力之學術研究發表',
       filterBy: '篩選',

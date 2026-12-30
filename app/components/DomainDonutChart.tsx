@@ -78,7 +78,7 @@ function DomainDonutChartComponent({
             strokeWidth="16"
           />
 
-          <g transform="rotate(-90 90 90)">
+          <g transform="rotate(-90 90 90)" aria-hidden="true">
             {segments.map((seg, idx) => {
               const isFocused = focusedId === seg.domain.id;
               const isDimmed = Boolean(focusedId && !isFocused);
@@ -197,6 +197,12 @@ function DomainDonutChartComponent({
           );
         })}
       </div>
+
+      <p className="mt-2.5 text-center text-xs text-[var(--app-muted)]">
+        {isZh
+          ? '點擊領域可篩選下方著作 · 依首要應用互斥歸類'
+          : 'Click any domain to filter below · Mutually exclusive primary classification'}
+      </p>
     </div>
   );
 }

@@ -54,6 +54,7 @@ export function usePublications(
     () => (hasInitial ? initialPublications : []),
   );
   const [isLoading, setIsLoading] = useState(!hasInitial);
+  const [isRetrying, setIsRetrying] = useState(false);
   const [isUsingFallback, setIsUsingFallback] = useState(false);
 
   const pageSize =
@@ -145,6 +146,35 @@ export function usePublications(
     };
   }, [hasInitial]);
 
+  const retryFetchPublications = useCallback(async () => {
+    setIsRetrying(true);
+    try {
+      const fresh = await fetchPapersFromRemote();
+      if (fresh.length > 0) {
+        writeCachedPapers(fresh);
+        startTransition(() => {
+          setPublications(fresh);
+          setIsUsingFallback(false);
+          setIsLoading(false);
+        });
+      }
+    } catch (err) {
+      console.warn('Retry fetch publications failed:', err);
+    } finally {
+      setIsRetrying(false);
+    }
+  }, []);
+
+  // 離線退回備援清單時，監聽網路恢復事件以實踐自動重試同步
+  useEffect(() => {
+    if (!isUsingFallback) return;
+    const onOnline = () => {
+      void retryFetchPublications();
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [isUsingFallback, retryFetchPublications]);
+
   // Derived data — filter out invalid/0 years
   const uniqueYears = useMemo(
     () =>
@@ -206,25 +236,27 @@ export function usePublications(
     }
 
     if (normalizedQuery) {
+      const queryTokens = normalizedQuery.split(/\s+/).filter(Boolean);
       list = list.filter((p) => {
         const haystack = `${p.title} ${p.journal} ${p.year} ${p.authors ?? ''} ${p.doi}`.toLowerCase();
-        return haystack.includes(normalizedQuery);
+        return queryTokens.every((tok) => haystack.includes(tok));
       });
     }
     return list;
   }, [pubFilter, correspondingOnly, activeDomain, selectedJournal, normalizedQuery, sortedPublications]);
 
-  // 僅在未套用年份／高引用／領域／期刊／搜尋／僅通訊作者篩選時顯示置頂精選區
+  // 僅在未套用篩選、最新排序且圖卡模式下顯示置頂代表作，確保依引用排序與精簡條列全數統一
   const isDefaultAllView =
     pubFilter === 'All' &&
     normalizedQuery === '' &&
     !correspondingOnly &&
     activeDomainId === null &&
     selectedJournal === null;
+  const showFeaturedSpotlight = isDefaultAllView && pubSort === 'newest' && viewMode === 'card';
 
   const featuredPublications = useMemo(
-    () => (isDefaultAllView ? computeFeaturedPublications(publications, 3) : []),
-    [isDefaultAllView, publications],
+    () => (showFeaturedSpotlight ? computeFeaturedPublications(publications, 3) : []),
+    [showFeaturedSpotlight, publications],
   );
 
   const featuredKeys = useMemo(
@@ -234,10 +266,10 @@ export function usePublications(
 
   const publicationsRows = useMemo(
     () =>
-      isDefaultAllView
+      showFeaturedSpotlight
         ? filteredPublications.filter((p) => !featuredKeys.has(getPublicationKey(p)))
         : filteredPublications,
-    [isDefaultAllView, filteredPublications, featuredKeys],
+    [showFeaturedSpotlight, filteredPublications, featuredKeys],
   );
 
   const visiblePublications = useMemo(
@@ -318,27 +350,15 @@ export function usePublications(
   const handleJournalFilterChange = useCallback(
     (journal: string | null) => {
       setSelectedJournal(journal);
-      if (journal !== null) {
-        setActiveDomainId(null);
-        setPubFilter('All');
-        setCorrespondingOnly(false);
-        setSearchQuery('');
-      }
       setVisibleCount(pageSize);
     },
     [pageSize],
   );
 
-  /** 由歷年長條圖點擊指定年份時，清除其他殘留篩選，確保跳轉後的篇數與長條圖顯示數字完全一致 */
+  /** 由歷年長條圖點擊指定年份時保留既有條件疊加，僅重設全部按鈕清空 */
   const handleTimelineYearSelect = useCallback(
     (yearOrAll: string) => {
       setPubFilter(yearOrAll as PubFilter);
-      if (yearOrAll !== 'All') {
-        setActiveDomainId(null);
-        setSelectedJournal(null);
-        setCorrespondingOnly(false);
-        setSearchQuery('');
-      }
       setVisibleCount(pageSize);
     },
     [pageSize],
@@ -380,6 +400,7 @@ export function usePublications(
     searchQuery,
     uniqueYears,
     isLoading,
+    isRetrying,
     isUsingFallback,
     featuredPublications,
     visiblePublications,
@@ -399,5 +420,6 @@ export function usePublications(
     handleViewModeChange,
     handleSearchChange,
     handleLoadMore,
+    retryFetchPublications,
   };
 }

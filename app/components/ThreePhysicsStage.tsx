@@ -1696,19 +1696,70 @@ export function ThreePhysicsStage({
     };
     canvas.addEventListener('webglcontextlost', onContextLost, false);
 
-    const onPointerDown = (e: PointerEvent) => {
-      isDragging = true;
-      lastPointerX = e.clientX;
-      lastPointerY = e.clientY;
-      try {
-        canvas.setPointerCapture(e.pointerId);
-      } catch {
-        /* ignore synthetic pointer events */
-      }
+    let activePointerId: number | null = null;
+    let activePointerType = '';
+    let startPointerX = 0;
+    let startPointerY = 0;
+    let dragCommitted = false;
+
+    const resetOrbitView = () => {
+      const sp = activeSpecimenRef.current;
+      if (!sp) return;
+      orbitTargetRef.current = {
+        theta: sp.defaultTheta,
+        phi: sp.defaultPhi,
+        radius: sp.defaultRadius,
+      };
       triggerRender();
     };
 
+    const onPointerDown = (e: PointerEvent) => {
+      activePointerId = e.pointerId;
+      activePointerType = e.pointerType;
+      startPointerX = e.clientX;
+      startPointerY = e.clientY;
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+      if (e.pointerType !== 'touch') {
+        isDragging = true;
+        dragCommitted = true;
+        try {
+          canvas.setPointerCapture(e.pointerId);
+        } catch {
+          /* ignore synthetic pointer events */
+        }
+        triggerRender();
+      } else {
+        // 觸控先不鎖定指標，待水平滑動明顯大於垂直才接管 3D 旋轉，避免搶走頁面捲動
+        isDragging = false;
+        dragCommitted = false;
+      }
+    };
+
     const onPointerMove = (e: PointerEvent) => {
+      if (activePointerId !== e.pointerId) return;
+      if (!dragCommitted) {
+        if (activePointerType !== 'touch') return;
+        const totalDx = e.clientX - startPointerX;
+        const totalDy = e.clientY - startPointerY;
+        if (Math.hypot(totalDx, totalDy) < 8) return;
+        if (Math.abs(totalDx) > Math.abs(totalDy) * 1.2) {
+          dragCommitted = true;
+          isDragging = true;
+          lastPointerX = e.clientX;
+          lastPointerY = e.clientY;
+          try {
+            canvas.setPointerCapture(e.pointerId);
+          } catch {
+            /* ignore */
+          }
+        } else {
+          activePointerId = null;
+          isDragging = false;
+          dragCommitted = false;
+          return;
+        }
+      }
       if (!isDragging) return;
       const dx = e.clientX - lastPointerX;
       const dy = e.clientY - lastPointerY;
@@ -1724,25 +1775,54 @@ export function ThreePhysicsStage({
     };
 
     const onPointerUp = (e: PointerEvent) => {
-      if (!isDragging) return;
+      if (activePointerId !== null && e.pointerId !== activePointerId) return;
+      const wasCommitted = dragCommitted;
+      activePointerId = null;
+      dragCommitted = false;
       isDragging = false;
-      try {
-        canvas.releasePointerCapture(e.pointerId);
-      } catch {
-        /* ignore */
+      if (wasCommitted) {
+        try {
+          canvas.releasePointerCapture(e.pointerId);
+        } catch {
+          /* ignore */
+        }
+        triggerRender();
       }
-      triggerRender();
     };
 
     const onDoubleClick = () => {
-      const sp = activeSpecimenRef.current;
-      if (!sp) return;
-      orbitTargetRef.current = {
-        theta: sp.defaultTheta,
-        phi: sp.defaultPhi,
-        radius: sp.defaultRadius,
-      };
-      triggerRender();
+      resetOrbitView();
+    };
+
+    const onCanvasKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        orbitTargetRef.current.theta += 0.22;
+        triggerRender();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        orbitTargetRef.current.theta -= 0.22;
+        triggerRender();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        orbitTargetRef.current.phi = THREE.MathUtils.clamp(
+          orbitTargetRef.current.phi - 0.16,
+          0.28,
+          Math.PI - 0.28,
+        );
+        triggerRender();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        orbitTargetRef.current.phi = THREE.MathUtils.clamp(
+          orbitTargetRef.current.phi + 0.16,
+          0.28,
+          Math.PI - 0.28,
+        );
+        triggerRender();
+      } else if (e.key === 'r' || e.key === 'R' || e.key === '0') {
+        e.preventDefault();
+        resetOrbitView();
+      }
     };
 
     canvas.addEventListener('pointerdown', onPointerDown);
@@ -1750,6 +1830,7 @@ export function ThreePhysicsStage({
     canvas.addEventListener('pointerup', onPointerUp);
     canvas.addEventListener('pointercancel', onPointerUp);
     canvas.addEventListener('dblclick', onDoubleClick);
+    canvas.addEventListener('keydown', onCanvasKeyDown);
 
     return () => {
       triggerRenderRef.current = () => {};
@@ -1763,6 +1844,7 @@ export function ThreePhysicsStage({
       canvas.removeEventListener('pointerup', onPointerUp);
       canvas.removeEventListener('pointercancel', onPointerUp);
       canvas.removeEventListener('dblclick', onDoubleClick);
+      canvas.removeEventListener('keydown', onCanvasKeyDown);
 
       if (activeSpecimenRef.current) {
         scene.remove(activeSpecimenRef.current.group);
@@ -1836,7 +1918,10 @@ export function ThreePhysicsStage({
     <div ref={containerRef} className="relative h-full w-full bg-[#102019]">
       <canvas
         ref={canvasRef}
-        className="block h-full w-full cursor-grab touch-pan-y select-none active:cursor-grabbing"
+        tabIndex={0}
+        role="application"
+        aria-label="3D 物理標本畫布，可使用方向鍵旋轉，按 R 鍵重設視角 / Interactive 3D specimen canvas. Use arrow keys to rotate, press R to reset view."
+        className="block h-full w-full cursor-grab touch-pan-y select-none active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F3DF87]"
       />
     </div>
   );
