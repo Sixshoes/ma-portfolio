@@ -110,8 +110,8 @@ function ScholarlyCertificatesPanelComponent({
                 }}
                 className="atlas-card flex flex-col overflow-hidden"
               >
-                {/* 琥珀金榮譽標誌帶，深墨文字確保 AAA 對比度 */}
-                <div className="flex min-h-[46px] flex-wrap items-center justify-between gap-2 bg-[#D99B32] px-4 py-2.5 text-[#1A1205] sm:flex-nowrap">
+                {/* 琥珀金榮譽標誌帶，深墨文字確保 AAA 對比度，窄卡片自動柔和換行 */}
+                <div className="flex min-h-[46px] flex-wrap items-center justify-between gap-2 bg-[#D99B32] px-4 py-2.5 text-[#1A1205]">
                   <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-mono text-[11px] font-bold tracking-tight">
                     <Award className="h-3.5 w-3.5 shrink-0" aria-hidden />
                     {cert.program} · {cert.issuer} 2026

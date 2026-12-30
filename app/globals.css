@@ -3,28 +3,9 @@
 
 @theme inline {
   /* 直接寫明真實字體家族名稱，徹底封殺空變數與新細明體 PMingLiU */
-  --font-sans: "Plus Jakarta Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
   --font-serif: "Source Serif 4", "Noto Serif TC", "PingFang TC", Georgia, serif;
   --font-mono: "JetBrains Mono", "Noto Sans TC", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-}
-
-/* 關閉 View Transitions 預設交叉淡化並鎖定圖層順序，消除切換夜間時左下角白色三角殘影 */
-::view-transition {
-  background-color: var(--app-bg);
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
-::view-transition-old(root) {
-  z-index: 1;
-}
-
-::view-transition-new(root) {
-  z-index: 9999;
 }
 
 /* 僅於主題切換瞬間啟用輕量背景與邊框柔順過渡，避免影響平時互動與捲動效能 */
@@ -42,7 +23,7 @@ html[data-theme-transitioning="true"] .atlas-card {
 [data-theme="light"] {
   color-scheme: light;
   --font-source-serif: "Source Serif 4";
-  --font-jakarta: "Plus Jakarta Sans";
+  --font-plex-sans: "IBM Plex Sans";
   --font-jetbrains-mono: "JetBrains Mono";
   --app-bg: #F2EFE7;
   --app-bg-alt: #F8F7F3;
@@ -75,8 +56,8 @@ html[data-theme-transitioning="true"] .atlas-card {
   --app-muted: #8E939B;
   --app-rule: #2A2F36;
   --app-accent: #7FA2C7;
-  --portrait-mat: #DDD9CE;
-  /* 保護 #about 的 mix-blend-multiply 肖像在夜間模式依然清晰立體 */
+  --portrait-mat: #CFCAC0;
+  /* 柔和礦石相紙底襯搭配 mix-blend-multiply，消除夜間模式白底肖像刺眼感 */
   --app-surface-card: #1A1E23;
   --app-figure-mat: #E6E2D8;
   /* 柔和相紙底襯，消除白底論文摘要圖刺眼感 */

@@ -137,6 +137,8 @@ export const vcardData = [
   'TEL;TYPE=WORK,VOICE:+886-3-9871000,11010',
   'TEL;TYPE=WORK,FAX:+886-3-9874815',
   'EMAIL;TYPE=PREF,INTERNET:yrma@gm.fgu.edu.tw',
+  'URL:https://ma-portfolio-alpha.vercel.app',
+  'NOTE:Distinguished Professor\\, Dept. of Physics\\, National Dong Hwa University | ORCID: 0000-0002-7048-953X',
   'END:VCARD',
   '',
 ].join('\r\n');

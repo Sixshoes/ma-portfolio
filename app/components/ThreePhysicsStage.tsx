@@ -488,9 +488,9 @@ function buildNanorodsSpecimen(assets: SharedAssets, useShadows: boolean): Speci
     const capMat = new THREE.MeshStandardMaterial({
       color: isGoldCap ? 0xe8c766 : 0x62b0a4,
       emissive: isGoldCap ? 0xc88f28 : 0x216e66,
-      emissiveIntensity: isGoldCap ? 0.88 : 0.3,
-      metalness: 0.58,
-      roughness: 0.28,
+      emissiveIntensity: isGoldCap ? 0.58 : 0.14,
+      metalness: 0.48,
+      roughness: 0.42,
     });
     const cap = new THREE.Mesh(capGeo, capMat);
     cap.position.y = height + 0.024;
@@ -1561,7 +1561,7 @@ export function ThreePhysicsStage({
         new THREE.Vector2(initW, initH),
         0.24,
         0.42,
-        1.18,
+        1.26,
       );
       composer.addPass(bloomPass);
       outputPass = new OutputPass();

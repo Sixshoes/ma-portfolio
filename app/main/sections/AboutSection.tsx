@@ -71,6 +71,7 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
   useRenderProfiler('AboutSection');
   const reduceMotion = useReducedMotion();
   const [tab, setTab] = useState<AboutTab>('roles');
+  const [aboutUrlHydrated, setAboutUrlHydrated] = useState(false);
   const [isExpandedAdmin, setIsExpandedAdmin] = useState(false);
   const [isExpandedService, setIsExpandedService] = useState(false);
   const [portraitError, setPortraitError] = useState(false);
@@ -82,6 +83,28 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
     service: null,
     awards: null,
   });
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const aboutParam = params.get('about');
+    if (aboutParam && (TAB_IDS as readonly string[]).includes(aboutParam)) {
+      setTab(aboutParam as AboutTab);
+    }
+    setAboutUrlHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!aboutUrlHydrated) return;
+    const params = new URLSearchParams(window.location.search);
+    if (tab !== 'roles') params.set('about', tab);
+    else params.delete('about');
+    const nextQs = params.toString();
+    const curQs = window.location.search.replace(/^\?/, '');
+    if (nextQs !== curQs) {
+      const nextUrl = `${window.location.pathname}${nextQs ? `?${nextQs}` : ''}${window.location.hash}`;
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }, [aboutUrlHydrated, tab]);
 
   useEffect(() => {
     const img = portraitImgRef.current;
@@ -219,13 +242,13 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                       height={80}
                       loading="lazy"
                       onError={() => setPortraitError(true)}
-                      className="h-full w-full scale-110 object-cover object-[50%_18%] mix-blend-multiply contrast-[1.04]"
+                      className="h-full w-full scale-110 object-cover object-[50%_18%] mix-blend-multiply contrast-[1.04] dark:brightness-[0.95]"
                     />
                   )}
                 </div>
                 <div className="min-w-0">
                   <h3 className="font-editorial text-xl font-semibold text-[var(--app-ink)]">
-                    {isZh ? '馬遠榮 副校長' : 'Prof. Yuan-Ron Ma'}
+                    {isZh ? '馬遠榮 副校長' : 'Prof. Yuan-Ron Ma · Vice President'}
                   </h3>
                   <p className="mt-0.5 text-sm text-[var(--app-muted)]">
                     {isZh ? '佛光大學 · 國立東華大學' : 'Fo Guang University · NDHU'}
@@ -414,7 +437,37 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                   <h4 className="font-editorial mb-3 text-lg font-semibold text-[var(--app-ink)]">
                     {aboutText.awardsLabel}
                   </h4>
-                  <div>{aboutText.awards.map((item, idx) => renderChronoRow(item, idx))}</div>
+                  <div>
+                    {aboutText.awards.slice(0, 6).map((item, idx) => {
+                      const { main, period } = splitTitleAndDate(item);
+                      return (
+                        <div
+                          key={`feat-${idx}`}
+                          className="flex flex-col gap-1 border-b border-[var(--app-rule)]/70 px-3 py-4 transition-colors duration-150 last:border-b-0 hover:bg-[var(--app-hover)]/60 sm:flex-row sm:items-baseline sm:gap-5"
+                        >
+                          <span className="font-mono text-sm leading-snug text-[var(--app-muted)] [font-variant-numeric:tabular-nums] sm:w-48 sm:shrink-0">
+                            {period ?? '—'}
+                          </span>
+                          <span className="flex flex-1 flex-wrap items-baseline gap-2 text-base leading-relaxed text-[var(--app-ink)]">
+                            <span>{main}</span>
+                            <span className="rounded-full bg-[#C88A2B]/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#8A560B] dark:text-[#F3DF87]">
+                              {isZh ? '精選' : 'Featured'}
+                            </span>
+                          </span>
+                        </div>
+                      );
+                    })}
+                    {aboutText.awards.length > 6 ? (
+                      <>
+                        <div className="border-b border-[var(--app-rule)]/70 px-3 pb-2 pt-6 text-xs font-semibold tracking-wide text-[var(--app-muted)]">
+                          {isZh
+                            ? `其他歷年榮譽（${aboutText.awards.length - 6} 項）`
+                            : `Additional Honors (${aboutText.awards.length - 6})`}
+                        </div>
+                        {aboutText.awards.slice(6).map((item, idx) => renderChronoRow(item, idx + 6))}
+                      </>
+                    ) : null}
+                  </div>
                 </motion.div>
               ) : null}
             </AnimatePresence>

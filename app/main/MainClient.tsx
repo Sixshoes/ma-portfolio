@@ -21,17 +21,32 @@ const PublicationsSection = dynamic(
   () => import('./sections/PublicationsSection').then((mod) => mod.PublicationsSection),
   {
     loading: () => (
-      <section className="mx-auto max-w-6xl px-6 py-16 text-sm text-[var(--app-muted)]">
-        載入著作目錄中… / Loading publications…
-      </section>
+      <section
+        id="publications"
+        className="mx-auto min-h-[280px] max-w-6xl scroll-mt-16 px-6 py-16"
+        aria-busy="true"
+      />
     ),
   },
 );
 const AboutSection = dynamic(
   () => import('./sections/AboutSection').then((mod) => mod.AboutSection),
+  {
+    loading: () => (
+      <section id="about" className="min-h-[320px] scroll-mt-16 bg-[var(--app-bg-warm)]" />
+    ),
+  },
 );
 const BottomSections = dynamic(
   () => import('./sections/BottomSections').then((mod) => mod.BottomSections),
+  {
+    loading: () => (
+      <>
+        <section id="impact" className="min-h-[320px] scroll-mt-16 bg-[var(--app-bg)]" />
+        <section id="contact" className="min-h-[240px] scroll-mt-16 bg-[var(--app-bg-alt)]" />
+      </>
+    ),
+  },
 );
 
 type MainClientProps = {
@@ -90,6 +105,7 @@ export function MainClient({
     handleViewModeChange,
     handleSearchChange,
     handleLoadMore,
+    handleShowAllCompact,
     retryFetchPublications,
   } = usePublications(isMobile, initialPublications);
 
@@ -241,7 +257,7 @@ export function MainClient({
           onFilterByKeyword={handleResearchKeywordSelect}
         />
 
-        <ErrorBoundary>
+        <ErrorBoundary lang={lang}>
           <PublicationsSection
             pubsText={t.pubs}
             lang={lang}
@@ -283,6 +299,7 @@ export function MainClient({
             onViewModeChange={handleViewModeChange}
             onSearchChange={handleSearchChange}
             onLoadMore={handleLoadMore}
+            onShowAllCompact={handleShowAllCompact}
           />
         </ErrorBoundary>
 

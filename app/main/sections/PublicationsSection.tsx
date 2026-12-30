@@ -78,6 +78,7 @@ type PublicationsSectionProps = {
   onViewModeChange: (mode: PubViewMode) => void;
   onSearchChange: (value: string) => void;
   onLoadMore: () => void;
+  onShowAllCompact?: () => void;
   onRetryPublications?: () => void;
 };
 
@@ -412,7 +413,7 @@ const PublicationJournalRow = memo(function PublicationJournalRow({
                   }}
                   aria-label={pubsText.zoomFigure}
                   title={pubsText.zoomFigure}
-                  className="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-[var(--app-rule)] bg-[var(--app-bg)]/95 text-[var(--app-ink)] opacity-85 transition-colors hover:border-[var(--app-ink)] hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)] focus-visible:opacity-100 group-hover/img:opacity-100 md:opacity-0"
+                  className="absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--app-rule)] bg-[var(--app-bg)]/95 text-[var(--app-ink)] opacity-85 transition-colors hover:border-[var(--app-ink)] hover:bg-[var(--app-ink)] hover:text-[var(--app-bg)] focus-visible:opacity-100 group-hover/img:opacity-100 md:h-7 md:w-7 md:opacity-70"
                 >
                   <ZoomIn className="h-3.5 w-3.5" aria-hidden />
                 </button>
@@ -620,6 +621,7 @@ function PublicationsSectionComponent({
   onViewModeChange,
   onSearchChange,
   onLoadMore,
+  onShowAllCompact,
   onRetryPublications,
 }: PublicationsSectionProps) {
   useRenderProfiler('PublicationsSection');
@@ -629,6 +631,14 @@ function PublicationsSectionComponent({
   const [copyErrorMsg, setCopyErrorMsg] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<LightboxState>(null);
   const [isJumpHighlighted, setIsJumpHighlighted] = useState(false);
+  const [showCharts, setShowCharts] = useState(true);
+
+  // 手機／平板端預設收合雙分析圖表，讓訪客一滑到著作區就直接看到搜尋與論文列表
+  useEffect(() => {
+    if (window.innerWidth < 1024) {
+      setShowCharts(false);
+    }
+  }, []);
   const locale = lang === 'zh' ? 'zh-TW' : 'en-US';
   const currentYear = serverYear;
   const activeDomain = getResearchDomainById(activeDomainId);
@@ -731,26 +741,63 @@ function PublicationsSectionComponent({
         </div>
         <InkRule thick />
 
-        {/* BAND 03 上層：雙互動產出圖表分析室（左 7 欄歷年軌跡 ＋ 右 5 欄 Top 10 核心期刊） */}
+        {/* BAND 03 上層：可收合雙互動產出圖表分析室（左 7 欄歷年軌跡 ＋ 右 5 欄 Top 10 核心期刊） */}
         {!isLoading && allPublications.length > 0 ? (
-          <div className="my-8 grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <PublicationTimelineChart
-                publications={allPublications}
-                selectedFilter={pubFilter}
-                lang={lang}
-                serverYear={currentYear}
-                onSelectYear={handleChartYearSelect}
-              />
+          <div className="my-6">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-medium text-[var(--app-muted)]">
+                {isZh
+                  ? '發表趨勢與期刊分析 · 歷年軌跡與 Top 10 期刊'
+                  : 'Output & Journal Analytics · Trajectory & Top 10 Journals'}
+              </span>
+              <button
+                type="button"
+                aria-expanded={showCharts}
+                aria-controls="publications-analytics-deck"
+                onClick={() => setShowCharts((prev) => !prev)}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--app-rule)] bg-[var(--app-surface-card)] px-3.5 py-1 text-xs font-medium text-[var(--app-ink)] transition-colors hover:border-[var(--app-ink)] hover:bg-[var(--app-hover)]"
+              >
+                <span>
+                  {showCharts
+                    ? isZh
+                      ? '收合圖表'
+                      : 'Hide charts'
+                    : isZh
+                      ? '展開圖表'
+                      : 'Show charts'}
+                </span>
+                {showCharts ? (
+                  <ChevronUp className="h-3.5 w-3.5" aria-hidden />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+                )}
+              </button>
             </div>
-            <div className="lg:col-span-5">
-              <TopJournalsChart
-                publications={allPublications}
-                selectedJournal={selectedJournal}
-                lang={lang}
-                onSelectJournal={handleChartJournalSelect}
-              />
-            </div>
+
+            {showCharts ? (
+              <div
+                id="publications-analytics-deck"
+                className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12"
+              >
+                <div className="lg:col-span-7">
+                  <PublicationTimelineChart
+                    publications={allPublications}
+                    selectedFilter={pubFilter}
+                    lang={lang}
+                    serverYear={currentYear}
+                    onSelectYear={handleChartYearSelect}
+                  />
+                </div>
+                <div className="lg:col-span-5">
+                  <TopJournalsChart
+                    publications={allPublications}
+                    selectedJournal={selectedJournal}
+                    lang={lang}
+                    onSelectJournal={handleChartJournalSelect}
+                  />
+                </div>
+              </div>
+            ) : null}
           </div>
         ) : null}
 
@@ -1144,22 +1191,36 @@ function PublicationsSectionComponent({
 
               {visiblePublications.length > 0
                 ? viewMode === 'compact'
-                  ? visiblePublications.map((pub, i) => {
-                      const key = getPublicationKey(pub, i);
-                      return (
-                        <PublicationCompactRow
-                          key={key}
-                          pubKey={key}
-                          pub={pub}
-                          pubsText={pubsText}
-                          lang={lang}
-                          locale={locale}
-                          currentYear={currentYear}
-                          copiedState={copiedState}
-                          onCopyCitation={onCopyCitation}
-                        />
-                      );
-                    })
+                  ? (
+                      <>
+                        <div className="flex items-center gap-2 border-b border-[var(--app-rule)]/70 px-3 pb-2 pt-1 text-xs text-[var(--app-muted)] md:px-4">
+                          <span className="font-medium text-[var(--app-accent)]" aria-hidden="true">
+                            ★
+                          </span>
+                          <span>
+                            {isZh
+                              ? '代表通訊作者'
+                              : 'Indicates Corresponding Author'}
+                          </span>
+                        </div>
+                        {visiblePublications.map((pub, i) => {
+                          const key = getPublicationKey(pub, i);
+                          return (
+                            <PublicationCompactRow
+                              key={key}
+                              pubKey={key}
+                              pub={pub}
+                              pubsText={pubsText}
+                              lang={lang}
+                              locale={locale}
+                              currentYear={currentYear}
+                              copiedState={copiedState}
+                              onCopyCitation={onCopyCitation}
+                            />
+                          );
+                        })}
+                      </>
+                    )
                   : visiblePublications.map((pub, i) => {
                       const key = getPublicationKey(pub, i);
                       return (
@@ -1194,7 +1255,7 @@ function PublicationsSectionComponent({
         />
 
         {!isLoading && filteredCount > 0 && visiblePublications.length < listRowCount && (
-          <div className="mt-10 flex justify-center">
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
               onClick={onLoadMore}
@@ -1205,6 +1266,17 @@ function PublicationsSectionComponent({
                 : `${pubsText.loadMore} (${featuredPublications.length + visiblePublications.length} of ${filteredCount} shown)`}
               <ChevronDown className="h-4 w-4" aria-hidden />
             </button>
+            {onShowAllCompact ? (
+              <button
+                type="button"
+                onClick={onShowAllCompact}
+                className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--app-rule)] bg-[var(--app-bg)] px-6 py-3 text-sm font-medium text-[var(--app-accent)] transition-colors hover:border-[var(--app-accent)] hover:bg-[var(--app-hover)]"
+              >
+                {isZh
+                  ? `精簡檢視全部 ${filteredCount} 篇`
+                  : `View all ${filteredCount} compact`}
+              </button>
+            ) : null}
           </div>
         )}
       </div>

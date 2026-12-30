@@ -50,12 +50,94 @@ export function usePublications(
   const [viewMode, setViewMode] = useState<PubViewMode>('card');
   const [searchQuery, setSearchQuery] = useState('');
   const [visibleCount, setVisibleCount] = useState(PUB_PAGE_DESKTOP);
+  const [urlHydrated, setUrlHydrated] = useState(false);
   const [publications, setPublications] = useState<Publication[]>(
     () => (hasInitial ? initialPublications : []),
   );
   const [isLoading, setIsLoading] = useState(!hasInitial);
   const [isRetrying, setIsRetrying] = useState(false);
   const [isUsingFallback, setIsUsingFallback] = useState(false);
+
+  // 初次掛載從網址列查詢參數還原篩選、搜尋、排序與檢視模式，支援重整與連結分享
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const yearParam = params.get('year');
+    if (yearParam === 'Selected' || (yearParam && /^\d{4}$/.test(yearParam))) {
+      setPubFilter(yearParam);
+    }
+    const domainParam = params.get('domain');
+    if (domainParam && getResearchDomainById(domainParam)) {
+      setActiveDomainId(domainParam);
+    }
+    const journalParam = params.get('journal');
+    if (journalParam && journalParam.trim()) {
+      setSelectedJournal(journalParam.trim());
+    }
+    const qParam = params.get('q');
+    if (qParam && qParam.trim()) {
+      setSearchQuery(qParam);
+    }
+    const sortParam = params.get('sort');
+    if (sortParam === 'citations' || sortParam === 'starred' || sortParam === 'newest') {
+      setPubSort(sortParam);
+    }
+    const corrParam = params.get('corr');
+    if (corrParam === '1' || corrParam === 'true') {
+      setCorrespondingOnly(true);
+    }
+    const viewParam = params.get('view');
+    if (viewParam === 'compact') {
+      setViewMode('compact');
+      setVisibleCount((prev) => Math.max(prev, PUB_PAGE_COMPACT));
+    } else if (viewParam === 'card') {
+      setViewMode('card');
+    }
+    setUrlHydrated(true);
+  }, []);
+
+  // 將非預設篩選條件同步回網址列查詢參數（保留其他參數如 about 與 hash）
+  useEffect(() => {
+    if (!urlHydrated) return;
+    const params = new URLSearchParams(window.location.search);
+
+    if (pubFilter !== 'All') params.set('year', pubFilter);
+    else params.delete('year');
+
+    if (activeDomainId) params.set('domain', activeDomainId);
+    else params.delete('domain');
+
+    if (selectedJournal) params.set('journal', selectedJournal);
+    else params.delete('journal');
+
+    const trimmedQ = searchQuery.trim();
+    if (trimmedQ) params.set('q', trimmedQ);
+    else params.delete('q');
+
+    if (pubSort !== 'newest') params.set('sort', pubSort);
+    else params.delete('sort');
+
+    if (correspondingOnly) params.set('corr', '1');
+    else params.delete('corr');
+
+    if (viewMode !== 'card') params.set('view', viewMode);
+    else params.delete('view');
+
+    const nextQs = params.toString();
+    const curQs = window.location.search.replace(/^\?/, '');
+    if (nextQs !== curQs) {
+      const nextUrl = `${window.location.pathname}${nextQs ? `?${nextQs}` : ''}${window.location.hash}`;
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }, [
+    urlHydrated,
+    pubFilter,
+    activeDomainId,
+    selectedJournal,
+    searchQuery,
+    pubSort,
+    correspondingOnly,
+    viewMode,
+  ]);
 
   const pageSize =
     viewMode === 'compact'
@@ -389,6 +471,11 @@ export function usePublications(
     setVisibleCount((prev) => prev + pageSize);
   }, [pageSize]);
 
+  const handleShowAllCompact = useCallback(() => {
+    setViewMode('compact');
+    setVisibleCount((prev) => Math.max(prev, publications.length, PUB_PAGE_COMPACT));
+  }, [publications.length]);
+
   return {
     allPublications: publications,
     pubFilter,
@@ -420,6 +507,7 @@ export function usePublications(
     handleViewModeChange,
     handleSearchChange,
     handleLoadMore,
+    handleShowAllCompact,
     retryFetchPublications,
   };
 }

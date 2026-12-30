@@ -155,11 +155,16 @@ function PublicationTimelineChartComponent({
         {/* 頂部標題與單行圓角膠囊切換（鎖定按鈕不換行，寬度不足時整組自然折行） */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-editorial text-xl font-semibold text-[var(--app-ink)]">
-              {isZh
-                ? `歷年發表與引用軌跡（${minYear}–${maxYear}）`
-                : `Publication & Citation Trajectory (${minYear}–${maxYear})`}
-            </h3>
+            <div>
+              <h3 className="font-editorial text-xl font-semibold text-[var(--app-ink)]">
+                {isZh
+                  ? `歷年發表與引用軌跡（${minYear}–${maxYear}）`
+                  : `Publication & Citation Trajectory (${minYear}–${maxYear})`}
+              </h3>
+              <p className="mt-1 text-xs text-[var(--app-muted)]">
+                {isZh ? '點擊年份長條即可篩選下方著作' : 'Click any year bar to filter below'}
+              </p>
+            </div>
             {hasInPress ? (
               <span className="shrink-0 whitespace-nowrap rounded-full border border-[var(--app-accent)]/50 bg-[var(--app-accent)]/10 px-2.5 py-0.5 text-xs font-medium text-[var(--app-accent)]">
                 {isZh ? `含 ${maxYear} 預刊` : `incl. ${maxYear} In Press`}
@@ -226,9 +231,9 @@ function PublicationTimelineChartComponent({
           </div>
         </div>
 
-        {/* 柔和數據讀數條 */}
+        {/* 柔和數據讀數條（鎖定最小高度，懸停切換年份不造成畫面跳動） */}
         <div
-          className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[var(--app-bg)]/70 px-4 py-3 text-sm"
+          className="mb-4 flex min-h-[52px] flex-wrap items-center justify-between gap-2 rounded-2xl bg-[var(--app-bg)]/70 px-4 py-3 text-sm"
           aria-live="polite"
         >
           {inspectedBucket ? (
@@ -313,9 +318,14 @@ function PublicationTimelineChartComponent({
           </div>
         </div>
 
-        {/* 右側柱狀繪圖區（桌機滿寬零水平捲軸；手機窄螢幕保留平滑橫向滑動） */}
-        <div ref={scrollContainerRef} className="min-w-0 flex-1 overflow-x-auto pb-1 lg:overflow-x-visible">
-          <div className="relative min-w-[500px] pt-8 lg:min-w-0">
+        {/* 右側柱狀繪圖區（桌機滿寬零水平捲軸；手機窄螢幕放寬至 700px 提升點擊準度並加左緣漸層提示） */}
+        <div className="relative min-w-0 flex-1">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 z-20 w-5 bg-gradient-to-r from-[var(--app-surface-card)] to-transparent lg:hidden"
+          />
+          <div ref={scrollContainerRef} className="overflow-x-auto pb-1 lg:overflow-x-visible">
+            <div className="relative min-w-[700px] pt-8 lg:min-w-0">
             <div className="pointer-events-none absolute inset-x-0 top-0 h-7">
               <AnimatePresence>
                 {hoveredBucket && hoveredBucket.count > 0 ? (
@@ -501,7 +511,13 @@ function PublicationTimelineChartComponent({
             </div>
           </div>
         </div>
+        </div>
       </div>
+      <p className="mt-2 text-right font-mono text-[11px] text-[var(--app-muted)] lg:hidden">
+        {isZh
+          ? `← 左右滑動檢視 ${minYear}–${maxYear} 完整年份`
+          : `← Swipe horizontally for ${minYear}–${maxYear}`}
+      </p>
     </div>
   );
 }
