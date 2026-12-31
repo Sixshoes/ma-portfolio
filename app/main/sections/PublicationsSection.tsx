@@ -1,7 +1,7 @@
 'use client';
 
 import React, { memo, useCallback, useEffect, useState } from 'react';
-import { motion, AnimatePresence, LayoutGroup } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowUp,
   Check,
@@ -175,22 +175,19 @@ const PublicationJournalRow = memo(function PublicationJournalRow({
     setFailedUrl(figureUrl);
   }, [figureUrl]);
 
-  const figLayoutId = `pub-fig-${featuredRank !== undefined ? `feat-${featuredRank}-` : ''}${pubKey}`;
-
   const openFigure = useCallback(() => {
     onOpenLightbox({
-      layoutId: figLayoutId,
       src: figureUrl,
       alt: pub.title,
       title: pub.title,
       journal: pub.journal,
       year: pub.year,
     });
-  }, [onOpenLightbox, figLayoutId, figureUrl, pub.title, pub.journal, pub.year]);
+  }, [onOpenLightbox, figureUrl, pub.title, pub.journal, pub.year]);
 
   return (
     <article
-      className="group relative border-b border-[var(--app-rule)]/75 px-3 py-6 transition-colors duration-200 hover:bg-[var(--app-surface-card)]/80 md:px-5"
+      className="pub-row-card group relative border-b border-[var(--app-rule)]/75 px-3 py-6 transition-colors duration-200 hover:bg-[var(--app-surface-card)]/80 md:px-5"
     >
       <div className="flex flex-col gap-5 md:flex-row md:items-start md:gap-7">
         {/* 左欄：年份膠囊、預刊與通訊星號 */}
@@ -383,9 +380,7 @@ const PublicationJournalRow = memo(function PublicationJournalRow({
         {/* 右欄：柔和圓角圖版式單篇摘要圖縮圖（載入完成確認有效寬高後才顯現相紙外框，失敗立即收合零空白方框） */}
         {showFigure ? (
           <div className="w-full shrink-0 md:w-[230px] lg:w-[252px]">
-            <motion.div
-              layoutId={litePub ? undefined : figLayoutId}
-              transition={{ duration: 0.36, ease: EDITORIAL_EASE }}
+            <div
               onClick={isFigureLoaded ? openFigure : undefined}
               className={`group/img relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-xl p-2.5 transition-colors duration-200 ${
                 isFigureLoaded
@@ -418,7 +413,7 @@ const PublicationJournalRow = memo(function PublicationJournalRow({
                   <ZoomIn className="h-3.5 w-3.5" aria-hidden />
                 </button>
               ) : null}
-            </motion.div>
+            </div>
           </div>
         ) : null}
       </div>
@@ -481,7 +476,7 @@ const PublicationCompactRow = memo(function PublicationCompactRow({
   const isInPress = pub.year > currentYear;
 
   return (
-    <article className="group relative flex flex-col gap-2 border-b border-[var(--app-rule)]/75 px-3 py-4 transition-colors duration-200 hover:bg-[var(--app-surface-card)]/80 md:flex-row md:items-baseline md:gap-6 md:px-4">
+    <article className="pub-row-compact group relative flex flex-col gap-2 border-b border-[var(--app-rule)]/75 px-3 py-4 transition-colors duration-200 hover:bg-[var(--app-surface-card)]/80 md:flex-row md:items-baseline md:gap-6 md:px-4">
       <div className="flex items-center gap-2 md:w-32 md:shrink-0">
         <span className="rounded-md bg-[var(--app-hover)] px-2 py-0.5 font-mono text-sm font-medium text-[var(--app-ink)] [font-variant-numeric:tabular-nums]">
           {pub.year > 0 ? pub.year : '—'}
@@ -1138,8 +1133,7 @@ function PublicationsSectionComponent({
             ) : null}
           </div>
         ) : (
-          <LayoutGroup id="publications-figures">
-            <div className="group/list space-y-1">
+          <div className="group/list space-y-1">
               {showFeaturedStrip ? (
                 <>
                   <div className="border-b border-[var(--app-rule)]/70 px-3 pb-2 pt-1 text-xs font-semibold tracking-wide text-[#8A560B] dark:text-[#F3DF87] md:px-5">
@@ -1241,8 +1235,7 @@ function PublicationsSectionComponent({
                       );
                     })
                 : null}
-            </div>
-          </LayoutGroup>
+          </div>
         )}
 
         <FigureLightboxModal

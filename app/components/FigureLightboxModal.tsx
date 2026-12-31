@@ -7,7 +7,7 @@ import { lockBodyScroll, unlockBodyScroll } from '@/lib/clientUtils';
 import { EDITORIAL_EASE } from './EditorialMotion';
 
 export type FigureLightboxPayload = {
-  layoutId: string;
+  layoutId?: string;
   src: string;
   alt: string;
   title: string;
@@ -136,7 +136,7 @@ export function FigureLightboxModal({
 
             <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-[var(--app-hover)] p-5 md:p-8">
               <motion.div
-                layoutId={reduce ? undefined : lightbox.layoutId}
+                layoutId={reduce || !lightbox.layoutId ? undefined : lightbox.layoutId}
                 transition={{ duration: 0.38, ease: EDITORIAL_EASE }}
                 className="overflow-hidden rounded-2xl border border-[var(--app-rule)] bg-[var(--app-figure-mat)] p-3"
               >

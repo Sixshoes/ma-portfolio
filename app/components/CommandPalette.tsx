@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowDownRight,
@@ -115,22 +115,37 @@ export function CommandPalette({
     };
   }, [open]);
 
+  const indexedPublications = useMemo(
+    () =>
+      publications.map((pub) => ({
+        pub,
+        hay: `${pub.title} ${pub.journal} ${pub.year} ${pub.authors ?? ''} ${pub.doi}`.toLowerCase(),
+      })),
+    [publications],
+  );
+
+  const defaultTopPublications = useMemo(
+    () =>
+      [...publications]
+        .sort((a, b) => b.year - a.year || b.citations - a.citations)
+        .slice(0, 4),
+    [publications],
+  );
+
+  const deferredQuery = useDeferredValue(query);
+
   const items = useMemo<PaletteItem[]>(() => {
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     const list: PaletteItem[] = [];
 
-    // 1. 論文即時檢索結果（支援多詞空白分詞全命中）
+    // 1. 論文即時檢索結果（支援多詞空白分詞全命中，使用預建索引避免每次鍵入重新組合字串）
     const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
     const matchedPubs = q
-      ? publications
-          .filter((p) => {
-            const hay = `${p.title} ${p.journal} ${p.year} ${p.authors ?? ''} ${p.doi}`.toLowerCase();
-            return tokens.every((tok) => hay.includes(tok));
-          })
+      ? indexedPublications
+          .filter(({ hay }) => tokens.every((tok) => hay.includes(tok)))
           .slice(0, 8)
-      : [...publications]
-          .sort((a, b) => b.year - a.year || b.citations - a.citations)
-          .slice(0, 4);
+          .map(({ pub }) => pub)
+      : defaultTopPublications;
 
     matchedPubs.forEach((pub, i) => {
       list.push({
@@ -230,8 +245,9 @@ export function CommandPalette({
 
     return list;
   }, [
-    query,
-    publications,
+    deferredQuery,
+    indexedPublications,
+    defaultTopPublications,
     isZh,
     navText,
     theme,

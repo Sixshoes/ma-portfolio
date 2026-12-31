@@ -2,7 +2,12 @@
 
 import React, { memo, useEffect, useRef } from 'react';
 import { useReducedMotion } from 'motion/react';
-import { THEME_WAVE_EVENT, type ThemeWaveDetail, useTheme } from '@/app/ThemeContext';
+import {
+  THEME_VT_STATE_EVENT,
+  THEME_WAVE_EVENT,
+  type ThemeWaveDetail,
+  useTheme,
+} from '@/app/ThemeContext';
 
 type OpticalLatticeBackgroundProps = {
   isMobile?: boolean;
@@ -53,13 +58,13 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
   const { theme } = useTheme();
   const reduceMotion = useReducedMotion() === true;
   const themeRef = useRef(theme);
+  const snapThemeRef = useRef(false);
   const redrawStaticRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     themeRef.current = theme;
-    if (isMobile || reduceMotion) {
-      redrawStaticRef.current?.();
-    }
+    snapThemeRef.current = true;
+    redrawStaticRef.current?.();
   }, [theme, isMobile, reduceMotion]);
 
   useEffect(() => {
@@ -85,6 +90,7 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
     let lastFrameTime = performance.now();
     let isVisible = true;
     let isPageVisible = document.visibilityState === 'visible';
+    let isVtPaused = false;
     let rafId = 0;
     const startTime = performance.now();
 
@@ -169,8 +175,9 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
       lastFrameTime = now;
 
       const targetMix = themeRef.current === 'dark' ? 1 : 0;
-      if (staticOnly) {
+      if (staticOnly || snapThemeRef.current) {
         darkMix = targetMix;
+        snapThemeRef.current = false;
       } else {
         darkMix += (targetMix - darkMix) * Math.min(1, dt * 7.5);
         if (Math.abs(targetMix - darkMix) < 0.002) darkMix = targetMix;
@@ -217,7 +224,7 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
           activeWave = null;
         } else {
           const p = Math.max(0, rawP);
-          waveR = activeWave.maxRadius * (1 - Math.pow(1 - p, 3));
+          waveR = 14 + activeWave.maxRadius * (1 - Math.pow(1 - p, 1.7));
           waveFade = Math.sin(p * Math.PI);
           waveOriginX = activeWave.x;
           waveOriginY = activeWave.y;
@@ -413,7 +420,7 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
     let lastDrawTime = 0;
 
     const tick = (now: number) => {
-      if (!isVisible || !isPageVisible || staticOnly) {
+      if (!isVisible || !isPageVisible || isVtPaused || staticOnly) {
         rafId = 0;
         return;
       }
@@ -435,7 +442,7 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
         drawFrame(performance.now());
         return;
       }
-      if (!rafId && isVisible && isPageVisible) {
+      if (!rafId && isVisible && isPageVisible && !isVtPaused) {
         lastFrameTime = performance.now();
         lastDrawTime = 0;
         rafId = window.requestAnimationFrame(tick);
@@ -499,6 +506,13 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
       }
     };
 
+    const onVtState = (e: Event) => {
+      const active = Boolean((e as CustomEvent<{ active?: boolean }>).detail?.active);
+      isVtPaused = active;
+      if (active) stopLoop();
+      else startLoop();
+    };
+
     const onVisibilityChange = () => {
       isPageVisible = document.visibilityState === 'visible';
       if (isPageVisible) startLoop();
@@ -524,6 +538,7 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
     window.addEventListener('resize', onResize, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener(THEME_WAVE_EVENT, onThemeWave);
+    window.addEventListener(THEME_VT_STATE_EVENT, onVtState);
     document.addEventListener('pointerleave', onPointerLeave, { passive: true });
     document.addEventListener('visibilitychange', onVisibilityChange);
 
@@ -534,6 +549,7 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
       window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener(THEME_WAVE_EVENT, onThemeWave);
+      window.removeEventListener(THEME_VT_STATE_EVENT, onVtState);
       document.removeEventListener('pointerleave', onPointerLeave);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };

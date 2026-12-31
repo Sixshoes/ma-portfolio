@@ -1,7 +1,7 @@
 'use client';
 
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
+import { motion, useInView, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
 import { useTheme } from '@/app/ThemeContext';
 
 type MagneticWrapperProps = {
@@ -145,11 +145,14 @@ type ColophonSealProps = {
   tone?: 'auto' | 'light';
 };
 
-/** 頁尾聯絡區極簡圓形學術印記章（緩慢自轉，懸停暫停，尊重減少動態偏好） */
+/** 頁尾聯絡區極簡圓形學術印記章（緩慢自轉，懸停與離開視口皆自動暫停，尊重減少動態偏好） */
 function ColophonSealComponent({ className = '', tone = 'auto' }: ColophonSealProps) {
   const isLight = tone === 'light';
+  const sealRef = useRef<HTMLDivElement>(null);
+  const isSealInView = useInView(sealRef, { amount: 0 });
   return (
     <div
+      ref={sealRef}
       aria-hidden="true"
       className={`inline-flex h-[108px] w-[108px] shrink-0 select-none items-center justify-center ${className}`.trim()}
     >
@@ -164,7 +167,10 @@ function ColophonSealComponent({ className = '', tone = 'auto' }: ColophonSealPr
           />
         </defs>
 
-        <g className="animate-slow-orbit origin-[60px_60px] hover:[animation-play-state:paused]">
+        <g
+          className="animate-slow-orbit origin-[60px_60px] hover:[animation-play-state:paused]"
+          style={isSealInView ? undefined : { animationPlayState: 'paused' }}
+        >
           <circle
             cx="60"
             cy="60"

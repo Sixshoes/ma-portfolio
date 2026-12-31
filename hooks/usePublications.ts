@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback, startTransition } from 'react';
+import { useState, useEffect, useMemo, useCallback, useDeferredValue, startTransition } from 'react';
 import {
   Publication,
   computeHIndex,
@@ -124,10 +124,13 @@ export function usePublications(
 
     const nextQs = params.toString();
     const curQs = window.location.search.replace(/^\?/, '');
-    if (nextQs !== curQs) {
+    if (nextQs === curQs) return undefined;
+
+    const timerId = window.setTimeout(() => {
       const nextUrl = `${window.location.pathname}${nextQs ? `?${nextQs}` : ''}${window.location.hash}`;
       window.history.replaceState(null, '', nextUrl);
-    }
+    }, 280);
+    return () => window.clearTimeout(timerId);
   }, [
     urlHydrated,
     pubFilter,
@@ -301,7 +304,16 @@ export function usePublications(
     return result;
   }, [publications, pubSort]);
 
-  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const searchIndexMap = useMemo(() => {
+    const map = new Map<Publication, string>();
+    for (const p of publications) {
+      map.set(p, `${p.title} ${p.journal} ${p.year} ${p.authors ?? ''} ${p.doi}`.toLowerCase());
+    }
+    return map;
+  }, [publications]);
+
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+  const normalizedQuery = deferredSearchQuery.trim().toLowerCase();
   const activeDomain = useMemo(() => getResearchDomainById(activeDomainId), [activeDomainId]);
 
   const filteredPublications = useMemo(() => {
@@ -327,12 +339,20 @@ export function usePublications(
     if (normalizedQuery) {
       const queryTokens = normalizedQuery.split(/\s+/).filter(Boolean);
       list = list.filter((p) => {
-        const haystack = `${p.title} ${p.journal} ${p.year} ${p.authors ?? ''} ${p.doi}`.toLowerCase();
+        const haystack = searchIndexMap.get(p) ?? '';
         return queryTokens.every((tok) => haystack.includes(tok));
       });
     }
     return list;
-  }, [pubFilter, correspondingOnly, activeDomain, selectedJournal, normalizedQuery, sortedPublications]);
+  }, [
+    pubFilter,
+    correspondingOnly,
+    activeDomain,
+    selectedJournal,
+    normalizedQuery,
+    searchIndexMap,
+    sortedPublications,
+  ]);
 
   // 僅在未套用篩選、最新排序且圖卡模式下顯示置頂代表作，確保依引用排序與精簡條列全數統一
   const isDefaultAllView =
@@ -385,31 +405,39 @@ export function usePublications(
 
   const handlePubFilterChange = useCallback(
     (value: string) => {
-      setPubFilter(value as PubFilter);
-      setVisibleCount(pageSize);
+      startTransition(() => {
+        setPubFilter(value as PubFilter);
+        setVisibleCount(pageSize);
+      });
     },
     [pageSize],
   );
 
   const handlePubSortChange = useCallback(
     (value: PubSort) => {
-      setPubSort(value);
-      setVisibleCount(pageSize);
+      startTransition(() => {
+        setPubSort(value);
+        setVisibleCount(pageSize);
+      });
     },
     [pageSize],
   );
 
   const handleCorrespondingToggle = useCallback(() => {
-    setCorrespondingOnly((prev) => !prev);
-    setVisibleCount(pageSize);
+    startTransition(() => {
+      setCorrespondingOnly((prev) => !prev);
+      setVisibleCount(pageSize);
+    });
   }, [pageSize]);
 
   const handleViewModeChange = useCallback(
     (mode: PubViewMode) => {
-      setViewMode(mode);
-      setVisibleCount(
-        mode === 'compact' ? PUB_PAGE_COMPACT : isMobile ? PUB_PAGE_MOBILE : PUB_PAGE_DESKTOP,
-      );
+      startTransition(() => {
+        setViewMode(mode);
+        setVisibleCount(
+          mode === 'compact' ? PUB_PAGE_COMPACT : isMobile ? PUB_PAGE_MOBILE : PUB_PAGE_DESKTOP,
+        );
+      });
     },
     [isMobile],
   );
@@ -424,22 +452,26 @@ export function usePublications(
 
   const handleDomainFilterChange = useCallback(
     (domainId: string | null) => {
-      setActiveDomainId(domainId);
-      if (domainId !== null) {
-        setPubFilter('All');
-        setSelectedJournal(null);
-        setCorrespondingOnly(false);
-        setSearchQuery('');
-      }
-      setVisibleCount(pageSize);
+      startTransition(() => {
+        setActiveDomainId(domainId);
+        if (domainId !== null) {
+          setPubFilter('All');
+          setSelectedJournal(null);
+          setCorrespondingOnly(false);
+          setSearchQuery('');
+        }
+        setVisibleCount(pageSize);
+      });
     },
     [pageSize],
   );
 
   const handleJournalFilterChange = useCallback(
     (journal: string | null) => {
-      setSelectedJournal(journal);
-      setVisibleCount(pageSize);
+      startTransition(() => {
+        setSelectedJournal(journal);
+        setVisibleCount(pageSize);
+      });
     },
     [pageSize],
   );
@@ -447,40 +479,50 @@ export function usePublications(
   /** 由歷年長條圖點擊指定年份時保留既有條件疊加，僅重設全部按鈕清空 */
   const handleTimelineYearSelect = useCallback(
     (yearOrAll: string) => {
-      setPubFilter(yearOrAll as PubFilter);
-      setVisibleCount(pageSize);
+      startTransition(() => {
+        setPubFilter(yearOrAll as PubFilter);
+        setVisibleCount(pageSize);
+      });
     },
     [pageSize],
   );
 
   const handleKeywordQuickFilter = useCallback(
     (keyword: string) => {
-      setActiveDomainId(null);
-      setSelectedJournal(null);
-      setCorrespondingOnly(false);
-      setPubFilter('All');
-      setSearchQuery(keyword);
-      setVisibleCount(pageSize);
+      startTransition(() => {
+        setActiveDomainId(null);
+        setSelectedJournal(null);
+        setCorrespondingOnly(false);
+        setPubFilter('All');
+        setSearchQuery(keyword);
+        setVisibleCount(pageSize);
+      });
     },
     [pageSize],
   );
 
   const handleResetAllFilters = useCallback(() => {
-    setPubFilter('All');
-    setCorrespondingOnly(false);
-    setActiveDomainId(null);
-    setSelectedJournal(null);
-    setSearchQuery('');
-    setVisibleCount(pageSize);
+    startTransition(() => {
+      setPubFilter('All');
+      setCorrespondingOnly(false);
+      setActiveDomainId(null);
+      setSelectedJournal(null);
+      setSearchQuery('');
+      setVisibleCount(pageSize);
+    });
   }, [pageSize]);
 
   const handleLoadMore = useCallback(() => {
-    setVisibleCount((prev) => prev + pageSize);
+    startTransition(() => {
+      setVisibleCount((prev) => prev + pageSize);
+    });
   }, [pageSize]);
 
   const handleShowAllCompact = useCallback(() => {
-    setViewMode('compact');
-    setVisibleCount((prev) => Math.max(prev, publications.length, PUB_PAGE_COMPACT));
+    startTransition(() => {
+      setViewMode('compact');
+      setVisibleCount((prev) => Math.max(prev, publications.length, PUB_PAGE_COMPACT));
+    });
   }, [publications.length]);
 
   return {

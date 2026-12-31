@@ -1,7 +1,7 @@
 'use client';
 
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
+import { LayoutGroup, motion, useInView, useReducedMotion } from 'motion/react';
 import {
   ArrowDown,
   ChevronLeft,
@@ -111,6 +111,8 @@ function HeroStatsResearchSectionComponent({
   const heroBoardImgRef = useRef<HTMLImageElement>(null);
   const chalkBeamRef = useRef<HTMLDivElement>(null);
   const hallBackdropRef = useRef<HTMLDivElement>(null);
+  const marqueeRef = useRef<HTMLDivElement>(null);
+  const isMarqueeInView = useInView(marqueeRef, { amount: 0 });
 
   const safeSlideIdx = heroChalkboards.length > 0 ? heroSlideIdx % heroChalkboards.length : 0;
   const activeHeroBoard = heroChalkboards[safeSlideIdx];
@@ -518,9 +520,15 @@ function HeroStatsResearchSectionComponent({
             </div>
           </div>
 
-          {/* 互動式物理方程式與研究領域捲動飾帶（懸停暫停，點擊直達對應 3D 標本或證書） */}
-          <div className="equation-marquee mt-10 overflow-hidden border-y border-[var(--app-rule)]/70 bg-[var(--app-surface-card)]/45 py-3">
-            <div className="animate-marquee flex w-max items-center">
+          {/* 互動式物理方程式與研究領域捲動飾帶（懸停或離開視口皆自動暫停，零離屏耗能） */}
+          <div
+            ref={marqueeRef}
+            className="equation-marquee mt-10 overflow-hidden border-y border-[var(--app-rule)]/70 bg-[var(--app-surface-card)]/45 py-3"
+          >
+            <div
+              className="animate-marquee flex w-max items-center"
+              style={isMarqueeInView ? undefined : { animationPlayState: 'paused' }}
+            >
               {[0, 1].map((dup) => (
                 <div
                   key={dup}

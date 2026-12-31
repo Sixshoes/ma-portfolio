@@ -73,9 +73,12 @@ export function Navbar({ navText, lang, onOpenCommandPalette }: NavbarProps) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     let rafId = 0;
+    let lastComputeAt = 0;
+    let trailingTimer: number | null = null;
 
     const computeActive = () => {
       rafId = 0;
+      lastComputeAt = performance.now();
       const anchorY = 140;
       let current: SectionId | null = null;
 
@@ -107,8 +110,21 @@ export function Navbar({ navText, lang, onOpenCommandPalette }: NavbarProps) {
     };
 
     const scheduleCompute = () => {
-      if (rafId) return;
-      rafId = window.requestAnimationFrame(computeActive);
+      const elapsed = performance.now() - lastComputeAt;
+      if (elapsed >= 100) {
+        if (trailingTimer !== null) {
+          window.clearTimeout(trailingTimer);
+          trailingTimer = null;
+        }
+        if (!rafId) rafId = window.requestAnimationFrame(computeActive);
+        return;
+      }
+      if (trailingTimer === null) {
+        trailingTimer = window.setTimeout(() => {
+          trailingTimer = null;
+          if (!rafId) rafId = window.requestAnimationFrame(computeActive);
+        }, 100 - elapsed);
+      }
     };
 
     computeActive();
@@ -120,6 +136,7 @@ export function Navbar({ navText, lang, onOpenCommandPalette }: NavbarProps) {
       window.removeEventListener('scroll', scheduleCompute);
       window.removeEventListener('resize', scheduleCompute);
       window.clearTimeout(settleTimer);
+      if (trailingTimer !== null) window.clearTimeout(trailingTimer);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, []);

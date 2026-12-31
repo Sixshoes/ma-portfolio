@@ -54,11 +54,11 @@ export function ElectrochromicToggle({
 
   const easeTransition = reduceMotion
     ? 'transition-opacity duration-150'
-    : 'transition-[transform,opacity,color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]';
+    : 'transition-[transform,opacity,color] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]';
 
   const maskTransition = reduceMotion
     ? ''
-    : 'transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]';
+    : 'transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]';
 
   return (
     <button
@@ -102,8 +102,8 @@ export function ElectrochromicToggle({
             className="animate-aperture-flash absolute inset-0"
             style={{
               background: isDark
-                ? 'radial-gradient(circle, rgba(243,223,135,0.55) 0%, rgba(110,211,247,0.22) 55%, transparent 76%)'
-                : 'radial-gradient(circle, rgba(200,138,43,0.34) 0%, rgba(27,73,101,0.18) 55%, transparent 76%)',
+                ? 'radial-gradient(circle, rgba(243,223,135,0.42) 0%, rgba(110,211,247,0.16) 55%, transparent 76%)'
+                : 'radial-gradient(circle, rgba(200,138,43,0.26) 0%, rgba(27,73,101,0.14) 55%, transparent 76%)',
             }}
           />
         ) : null}

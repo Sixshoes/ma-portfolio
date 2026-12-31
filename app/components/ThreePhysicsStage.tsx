@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { memo, useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { THEME_VT_STATE_EVENT } from '@/app/ThemeContext';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -1984,7 +1985,7 @@ function buildSpecimenByIndex(
   }
 }
 
-export function ThreePhysicsStage({
+function ThreePhysicsStageComponent({
   domainIndex,
   electrochromicBias,
   ferroOrdered,
@@ -2011,6 +2012,7 @@ export function ThreePhysicsStage({
   });
   const onFallbackRef = useRef(onWebGLFallback);
   const activeSpecimenRef = useRef<SpecimenHandle | null>(null);
+  const specimenCacheRef = useRef<Map<number, SpecimenHandle>>(new Map());
   const sceneRef = useRef<THREE.Scene | null>(null);
   const assetsRef = useRef<SharedAssets | null>(null);
   const useCinemaRef = useRef<boolean>(!isMobile && !reduceMotion);
@@ -2142,7 +2144,9 @@ export function ThreePhysicsStage({
     };
     assetsRef.current = assets;
 
+    const specimenCache = specimenCacheRef.current;
     const initialSpecimen = buildSpecimenByIndex(domainIndex, assets, useCinema);
+    specimenCache.set(domainIndex, initialSpecimen);
     activeSpecimenRef.current = initialSpecimen;
     scene.add(initialSpecimen.group);
     orbitTargetRef.current = {
@@ -2206,6 +2210,7 @@ export function ThreePhysicsStage({
 
     let isVisible = true;
     let isTabVisible = typeof document !== 'undefined' ? !document.hidden : true;
+    let isVtPaused = false;
     let isDragging = false;
     let lastPointerX = 0;
     let lastPointerY = 0;
@@ -2290,13 +2295,13 @@ export function ThreePhysicsStage({
       }
 
       if (useCinema) {
-        if (specimenEnterRef.current < 1) {
+        if (shadowDirtyRef.current) {
           renderer.shadowMap.needsUpdate = true;
-          shadowNeedsFinalBake = true;
-        } else if (shadowNeedsFinalBake || shadowDirtyRef.current) {
+          shadowDirtyRef.current = false;
+          shadowNeedsFinalBake = specimenEnterRef.current < 1;
+        } else if (specimenEnterRef.current >= 1 && shadowNeedsFinalBake) {
           renderer.shadowMap.needsUpdate = true;
           shadowNeedsFinalBake = false;
-          shadowDirtyRef.current = false;
         }
       }
 
@@ -2318,7 +2323,13 @@ export function ThreePhysicsStage({
         Math.abs(orbitTargetRef.current.radius - orbitCurrentRef.current.radius) > 0.004;
 
       if (!isInteractive && now - lastRenderTime < 32) {
-        if (isVisible && isTabVisible && controlsRef.current.isPlaying && !controlsRef.current.reduceMotion) {
+        if (
+          isVisible &&
+          isTabVisible &&
+          !isVtPaused &&
+          controlsRef.current.isPlaying &&
+          !controlsRef.current.reduceMotion
+        ) {
           rafId = window.requestAnimationFrame(tick);
         }
         return;
@@ -2332,22 +2343,40 @@ export function ThreePhysicsStage({
       renderFrame(dt);
 
       const needsContinuous =
-        (isVisible && isTabVisible && controlsRef.current.isPlaying && !controlsRef.current.reduceMotion) ||
+        (isVisible &&
+          isTabVisible &&
+          !isVtPaused &&
+          controlsRef.current.isPlaying &&
+          !controlsRef.current.reduceMotion) ||
         isInteractive;
 
-      if (needsContinuous && isVisible && isTabVisible) {
+      if (needsContinuous && isVisible && isTabVisible && !isVtPaused) {
         rafId = window.requestAnimationFrame(tick);
       }
     };
 
     const triggerRender = () => {
-      if (!isVisible || !isTabVisible) return;
+      if (!isVisible || !isTabVisible || isVtPaused) return;
       if (!rafId) {
         lastRenderTime = performance.now();
         rafId = window.requestAnimationFrame(tick);
       }
     };
     triggerRenderRef.current = triggerRender;
+
+    const onVtState = (e: Event) => {
+      const active = Boolean((e as CustomEvent<{ active?: boolean }>).detail?.active);
+      isVtPaused = active;
+      if (active) {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else {
+        triggerRender();
+      }
+    };
+    window.addEventListener(THEME_VT_STATE_EVENT, onVtState);
 
     renderFrame(0.016);
     triggerRender();
@@ -2531,6 +2560,7 @@ export function ThreePhysicsStage({
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener(THEME_VT_STATE_EVENT, onVtState);
       canvas.removeEventListener('webglcontextlost', onContextLost, false);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
@@ -2539,11 +2569,12 @@ export function ThreePhysicsStage({
       canvas.removeEventListener('dblclick', onDoubleClick);
       canvas.removeEventListener('keydown', onCanvasKeyDown);
 
-      if (activeSpecimenRef.current) {
-        scene.remove(activeSpecimenRef.current.group);
-        disposeObject3D(activeSpecimenRef.current.group, textureSet);
-        activeSpecimenRef.current = null;
+      for (const sp of specimenCache.values()) {
+        scene.remove(sp.group);
+        disposeObject3D(sp.group, textureSet);
       }
+      specimenCache.clear();
+      activeSpecimenRef.current = null;
       scene.remove(backdrop.mesh);
       backdrop.mesh.geometry.dispose();
       (backdrop.mesh.material as THREE.Material).dispose();
@@ -2570,7 +2601,7 @@ export function ThreePhysicsStage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isMobile, reduceMotion]);
 
-  // 切換研究領域時僅替換 3D 標本並以顯微鏡調焦感平滑推近鏡頭與浮現
+  // 切換研究領域時快取並重用 3D 標本（首次建立後零重複幾何與貼圖編譯），卸載時統一釋放 GPU 資源
   useEffect(() => {
     domainIndexRef.current = domainIndex;
     const isSwitch = prevDomainRef.current !== domainIndex;
@@ -2581,10 +2612,13 @@ export function ThreePhysicsStage({
     if (!isSwitch && activeSpecimenRef.current) return;
     if (activeSpecimenRef.current) {
       scene.remove(activeSpecimenRef.current.group);
-      disposeObject3D(activeSpecimenRef.current.group, assets.textureSet);
       activeSpecimenRef.current = null;
     }
-    const next = buildSpecimenByIndex(domainIndex, assets, useCinemaRef.current);
+    let next = specimenCacheRef.current.get(domainIndex);
+    if (!next) {
+      next = buildSpecimenByIndex(domainIndex, assets, useCinemaRef.current);
+      specimenCacheRef.current.set(domainIndex, next);
+    }
     shadowDirtyRef.current = true;
     lastInteractionRef.current = performance.now();
     if (!controlsRef.current.reduceMotion) {
@@ -2593,6 +2627,8 @@ export function ThreePhysicsStage({
       next.group.position.y = -0.14;
     } else {
       specimenEnterRef.current = 1;
+      next.group.scale.setScalar(1);
+      next.group.position.y = 0;
     }
     activeSpecimenRef.current = next;
     scene.add(next.group);
@@ -2633,3 +2669,5 @@ export function ThreePhysicsStage({
     </div>
   );
 }
+
+export const ThreePhysicsStage = memo(ThreePhysicsStageComponent);
