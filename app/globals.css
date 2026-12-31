@@ -39,7 +39,9 @@ html[data-theme-transitioning="true"] .atlas-card {
   --app-figure-mat: #FFFFFF;
   --app-bar-coauthor: #C9C4B6;
   --app-bar-coauthor-hover: #B4AEA0;
-  --app-card-shadow: 0 14px 38px -22px rgba(20, 24, 22, 0.16);
+  --app-card-shadow: none;
+  --plate-tick: color-mix(in srgb, var(--app-ink) 45%, transparent);
+  --plate-tick-chalk: rgba(243, 223, 135, 0.55);
   background-color: var(--app-bg);
   color: var(--app-ink);
 }
@@ -63,7 +65,9 @@ html[data-theme-transitioning="true"] .atlas-card {
   /* 柔和相紙底襯，消除白底論文摘要圖刺眼感 */
   --app-bar-coauthor: #3A414A;
   --app-bar-coauthor-hover: #4E5763;
-  --app-card-shadow: 0 18px 42px -24px rgba(0, 0, 0, 0.55);
+  --app-card-shadow: none;
+  --plate-tick: color-mix(in srgb, var(--app-ink) 48%, transparent);
+  --plate-tick-chalk: rgba(243, 223, 135, 0.55);
   background-color: var(--app-bg);
   color: var(--app-ink);
 }
@@ -105,11 +109,152 @@ html[data-theme-transitioning="true"] .atlas-card {
   }
 
   .atlas-card {
-    border-radius: 1rem;
-    border: 1px solid color-mix(in srgb, var(--app-rule) 85%, transparent);
+    border-radius: 0.25rem;
+    border: 1px solid color-mix(in srgb, var(--app-rule) 92%, transparent);
     background-color: var(--app-surface-card);
-    box-shadow: var(--app-card-shadow);
+    box-shadow: none;
   }
+
+  /* 光學實驗台邊角對位準星（純 CSS 漸層繪製，零多餘 DOM 節點） */
+  .plate-corners,
+  .plate-corners-chalk {
+    position: relative;
+  }
+
+  .plate-corners::after,
+  .plate-corners-chalk::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    z-index: 20;
+    background-repeat: no-repeat;
+    background-size:
+      10px 1px, 1px 10px,
+      10px 1px, 1px 10px,
+      10px 1px, 1px 10px,
+      10px 1px, 1px 10px;
+    background-position:
+      top left, top left,
+      top right, top right,
+      bottom left, bottom left,
+      bottom right, bottom right;
+  }
+
+  .plate-corners::after {
+    background-image:
+      linear-gradient(var(--plate-tick), var(--plate-tick)),
+      linear-gradient(var(--plate-tick), var(--plate-tick)),
+      linear-gradient(var(--plate-tick), var(--plate-tick)),
+      linear-gradient(var(--plate-tick), var(--plate-tick)),
+      linear-gradient(var(--plate-tick), var(--plate-tick)),
+      linear-gradient(var(--plate-tick), var(--plate-tick)),
+      linear-gradient(var(--plate-tick), var(--plate-tick)),
+      linear-gradient(var(--plate-tick), var(--plate-tick));
+  }
+
+  .plate-corners-chalk::after {
+    background-image:
+      linear-gradient(var(--plate-tick-chalk), var(--plate-tick-chalk)),
+      linear-gradient(var(--plate-tick-chalk), var(--plate-tick-chalk)),
+      linear-gradient(var(--plate-tick-chalk), var(--plate-tick-chalk)),
+      linear-gradient(var(--plate-tick-chalk), var(--plate-tick-chalk)),
+      linear-gradient(var(--plate-tick-chalk), var(--plate-tick-chalk)),
+      linear-gradient(var(--plate-tick-chalk), var(--plate-tick-chalk)),
+      linear-gradient(var(--plate-tick-chalk), var(--plate-tick-chalk)),
+      linear-gradient(var(--plate-tick-chalk), var(--plate-tick-chalk));
+  }
+}
+
+/* 精密光學儀器滑桿（黑板展廳專用黃銅金方形游標） */
+input[type="range"].chalk-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 24px;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].chalk-slider:focus-visible {
+  outline: 2px solid #F3DF87;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+input[type="range"].chalk-slider::-webkit-slider-runnable-track {
+  height: 2px;
+  width: 100%;
+  background: #34594A;
+  border-radius: 0;
+}
+
+input[type="range"].chalk-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 14px;
+  width: 14px;
+  margin-top: -6px;
+  border-radius: 1px;
+  border: 2px solid #13261F;
+  background: #F3DF87;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease;
+}
+
+input[type="range"].chalk-slider:hover::-webkit-slider-thumb {
+  transform: scale(1.14);
+  background: #FAF0B8;
+}
+
+input[type="range"].chalk-slider:active::-webkit-slider-thumb {
+  transform: scale(0.96);
+}
+
+input[type="range"].chalk-slider::-moz-range-track {
+  height: 2px;
+  width: 100%;
+  background: #34594A;
+  border-radius: 0;
+}
+
+input[type="range"].chalk-slider::-moz-range-thumb {
+  height: 14px;
+  width: 14px;
+  border-radius: 1px;
+  border: 2px solid #13261F;
+  background: #F3DF87;
+  box-sizing: border-box;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease;
+}
+
+input[type="range"].chalk-slider:hover::-moz-range-thumb {
+  transform: scale(1.14);
+  background: #FAF0B8;
+}
+
+/* 調色盤一致之細窄捲軸 */
+html {
+  scrollbar-color: color-mix(in srgb, var(--app-muted) 45%, transparent) var(--app-bg);
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--app-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--app-muted) 38%, transparent);
+  border: 2px solid var(--app-bg);
+  border-radius: 2px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--app-muted) 60%, transparent);
 }
 
 /* 中文大標字距與防句尾孤字（Widow）優化 */

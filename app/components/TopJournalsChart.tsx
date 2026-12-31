@@ -88,7 +88,7 @@ function TopJournalsChartComponent({
   if (rows.length === 0) return null;
 
   return (
-    <div ref={cardRef} className="atlas-card flex h-full flex-col justify-between p-5 sm:p-6">
+    <div ref={cardRef} className="flex h-full flex-col justify-between p-5 sm:p-6">
       <div>
         <div className="mb-4 flex items-start justify-between gap-2">
           <div>
@@ -111,7 +111,7 @@ function TopJournalsChartComponent({
           ) : null}
         </div>
 
-        <div className="space-y-2.5">
+        <div className="divide-y divide-[var(--app-rule)]/50">
           {rows.map((row, idx) => {
             const pct = Math.max(8, Math.round((row.count / maxCount) * 100));
             const isSelected = selectedJournal === row.journal;
@@ -124,10 +124,10 @@ function TopJournalsChartComponent({
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => onSelectJournal(isSelected ? null : row.journal)}
-                className={`group block w-full rounded-xl px-2.5 py-1.5 text-left transition-colors ${
+                className={`group block w-full px-2 py-2 text-left transition-colors ${
                   isSelected
-                    ? 'bg-[var(--app-hover)] ring-1 ring-[var(--app-accent)]'
-                    : 'hover:bg-[var(--app-hover)]/75'
+                    ? 'bg-[var(--app-hover)]'
+                    : 'hover:bg-[var(--app-hover)]/65'
                 }`}
               >
                 <div className="mb-1.5 flex items-start justify-between gap-2 text-[13.5px]">

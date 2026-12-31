@@ -72,7 +72,7 @@ function ChalkboardGallerySectionComponent({
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-60px' }}
                 transition={{ duration: reduceMotion ? 0 : 0.6, ease: EDITORIAL_EASE }}
-                className="group overflow-hidden rounded-2xl border border-[#34594A] bg-[#152820] shadow-[0_20px_50px_-24px_rgba(0,0,0,0.55)]"
+                className="plate-corners-chalk group border border-[#34594A] bg-[#152820]"
               >
                 <div className="grid grid-cols-1 items-stretch lg:grid-cols-12">
                   {/* 左 7 欄：手稿實拍圖（無原圖時自動切換精繪粉筆向量板） */}
@@ -102,7 +102,7 @@ function ChalkboardGallerySectionComponent({
                       </motion.div>
                     )}
 
-                    <span className="absolute left-4 top-4 rounded-md border border-[#F3DF87]/45 bg-[#152820]/85 px-2.5 py-1 font-mono text-xs font-semibold text-[#F3DF87] backdrop-blur-sm">
+                    <span className="absolute left-4 top-4 rounded-[2px] border border-[#F3DF87]/45 bg-[#152820]/85 px-2.5 py-1 font-mono text-xs font-semibold text-[#F3DF87] backdrop-blur-sm">
                       {plateNum}
                     </span>
 
@@ -114,7 +114,7 @@ function ChalkboardGallerySectionComponent({
                           handleZoom();
                         }}
                         aria-label={isZh ? '全螢幕放大檢視黑板手稿' : 'Inspect chalkboard in full screen'}
-                        className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-lg border border-[#F3DF87]/45 bg-[#152820]/90 px-4 py-2 text-sm font-medium text-[#F4F1EA] backdrop-blur-sm transition-colors hover:bg-[#F3DF87] hover:text-[#152820]"
+                        className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-[4px] border border-[#F3DF87]/45 bg-[#152820]/90 px-4 py-2 text-sm font-medium text-[#F4F1EA] backdrop-blur-sm transition-colors hover:bg-[#F3DF87] hover:text-[#152820]"
                       >
                         <ZoomIn className="h-4 w-4" aria-hidden />
                         {isZh ? '放大賞析筆跡' : 'Inspect Chalk'}
@@ -122,7 +122,7 @@ function ChalkboardGallerySectionComponent({
                     ) : null}
                   </div>
 
-                  {/* 右 5 欄：策展說明與關鍵公式籤（垂直置中消除留白、公式不於括號內斷行） */}
+                  {/* 右 5 欄：策展說明與關鍵公式籤（垂直置中消除留白、公式採無框細線） */}
                   <div className="flex flex-col justify-center gap-5 p-6 sm:p-8 lg:col-span-5">
                     <div>
                       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -146,7 +146,7 @@ function ChalkboardGallerySectionComponent({
                       ) : null}
 
                       {item.formulaNote ? (
-                        <div className="mt-5 rounded-2xl border border-[#F3DF87]/30 bg-[#1B3329] p-4">
+                        <div className="mt-5 border-y border-[#2F5243] py-3">
                           <div className="font-mono text-xs uppercase tracking-wider text-[#E88D84]">
                             {isZh ? '推導核心方程' : 'KEY DERIVATION'}
                           </div>
@@ -173,7 +173,7 @@ function ChalkboardGallerySectionComponent({
                 delay: reduceMotion ? 0 : idx * 0.06,
                 ease: EDITORIAL_EASE,
               }}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-[#34594A] bg-[#152820] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#F3DF87]/60"
+              className="plate-corners-chalk group flex flex-col border border-[#34594A] bg-[#152820] transition-colors duration-300 hover:border-[#F3DF87]/65"
             >
               <div
                 onClick={handleZoom}
@@ -201,7 +201,7 @@ function ChalkboardGallerySectionComponent({
                   </motion.div>
                 )}
 
-                <span className="absolute left-3 top-3 rounded-md border border-[#F3DF87]/40 bg-[#152820]/85 px-2.5 py-1 font-mono text-xs font-semibold text-[#F3DF87] backdrop-blur-sm">
+                <span className="absolute left-3 top-3 rounded-[2px] border border-[#F3DF87]/40 bg-[#152820]/85 px-2.5 py-1 font-mono text-xs font-semibold text-[#F3DF87] backdrop-blur-sm">
                   {plateNum}
                 </span>
 
@@ -213,7 +213,7 @@ function ChalkboardGallerySectionComponent({
                       handleZoom();
                     }}
                     aria-label={isZh ? '放大檢視黑板手稿' : 'Zoom chalkboard'}
-                    className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-lg border border-[#F3DF87]/40 bg-[#152820]/85 text-[#F4F1EA] opacity-90 transition-colors hover:bg-[#F3DF87] hover:text-[#152820]"
+                    className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-[3px] border border-[#F3DF87]/40 bg-[#152820]/85 text-[#F4F1EA] opacity-90 transition-colors hover:bg-[#F3DF87] hover:text-[#152820]"
                   >
                     <ZoomIn className="h-4 w-4" aria-hidden />
                   </button>
@@ -236,7 +236,7 @@ function ChalkboardGallerySectionComponent({
                 </div>
 
                 {item.formulaNote ? (
-                  <p className="mt-3 line-clamp-2 rounded-xl border border-[#2F5243] bg-[#1B3329] px-3 py-2 font-mono text-xs text-[#F3DF87]">
+                  <p className="mt-3 line-clamp-2 border-y border-[#2F5243] py-2 font-mono text-xs text-[#F3DF87]">
                     {item.formulaNote}
                   </p>
                 ) : null}

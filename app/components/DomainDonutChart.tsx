@@ -12,6 +12,7 @@ type DomainDonutChartProps = {
   lang: 'en' | 'zh';
   activeDomainId: string | null;
   onSelectDomain: (domainId: string) => void;
+  layout?: 'vertical' | 'horizontal';
 };
 
 /** 純 SVG 礦物圖鑑互斥六區互動環狀圖（總和精準對齊全站總篇數，雙版皆符合 WCAG 對比度） */
@@ -20,6 +21,7 @@ function DomainDonutChartComponent({
   lang,
   activeDomainId,
   onSelectDomain,
+  layout = 'horizontal',
 }: DomainDonutChartProps) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
@@ -57,10 +59,18 @@ function DomainDonutChartComponent({
   const focusedId = hoveredId ?? activeDomainId;
   const focused = segments.find((s) => s.domain.id === focusedId) ?? null;
 
+  const isHorizontal = layout === 'horizontal';
+
   return (
-    <div className="flex flex-col items-center">
+    <div
+      className={
+        isHorizontal
+          ? 'flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:gap-8'
+          : 'flex flex-col items-center'
+      }
+    >
       {/* 環狀圖主視覺 */}
-      <div className="relative flex items-center justify-center">
+      <div className="relative flex shrink-0 items-center justify-center">
         <svg
           viewBox="0 0 180 180"
           className="h-44 w-44 overflow-visible sm:h-48 sm:w-48"
@@ -162,47 +172,57 @@ function DomainDonutChartComponent({
         </div>
       </div>
 
-      {/* 圓角膠囊式互斥分類圖例（總和精準對齊圓心總篇數） */}
-      <div className="mt-4 flex w-full flex-wrap justify-center gap-1.5">
-        {segments.map((seg) => {
-          const isFocused = focusedId === seg.domain.id;
-          return (
-            <button
-              key={seg.domain.id}
-              type="button"
-              aria-pressed={activeDomainId === seg.domain.id}
-              onMouseEnter={() => setHoveredId(seg.domain.id)}
-              onMouseLeave={() => setHoveredId(null)}
-              onFocus={() => setHoveredId(seg.domain.id)}
-              onBlur={() => setHoveredId(null)}
-              onClick={() => onSelectDomain(seg.domain.id)}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs transition-all duration-200 ${
-                isFocused
-                  ? 'border-[var(--app-ink)] bg-[var(--app-hover)] font-semibold text-[var(--app-ink)]'
-                  : 'border-[var(--app-rule)] bg-[var(--app-bg)]/60 text-[var(--app-body)] hover:border-[var(--app-ink)]'
-              }`}
-            >
-              <span
-                className="h-2.5 w-2.5 shrink-0 rounded-full"
-                style={{ backgroundColor: seg.domain.color }}
-                aria-hidden
-              />
-              <span>
-                {isZh ? seg.domain.labelZh : seg.domain.labelEn.replace(' Materials', '')}
-              </span>
-              <span className="font-mono text-xs text-[var(--app-muted)] [font-variant-numeric:tabular-nums]">
-                {seg.count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      {/* 細線分隔之六大互斥研究領域索引表（零膠囊雜訊、精準對齊圓心總篇數） */}
+      <div className={isHorizontal ? 'w-full min-w-0 flex-1' : 'mt-5 w-full'}>
+        <div className="divide-y divide-[var(--app-rule)]/75 border-y border-[var(--app-rule)]/75">
+          {segments.map((seg) => {
+            const isFocused = focusedId === seg.domain.id;
+            const isPressed = activeDomainId === seg.domain.id;
+            return (
+              <button
+                key={seg.domain.id}
+                type="button"
+                aria-pressed={isPressed}
+                onMouseEnter={() => setHoveredId(seg.domain.id)}
+                onMouseLeave={() => setHoveredId(null)}
+                onFocus={() => setHoveredId(seg.domain.id)}
+                onBlur={() => setHoveredId(null)}
+                onClick={() => onSelectDomain(seg.domain.id)}
+                className={`flex min-h-[36px] w-full items-center gap-2.5 px-2 py-1.5 text-left text-xs transition-colors sm:text-[13px] ${
+                  isFocused || isPressed
+                    ? 'bg-[var(--app-hover)] font-semibold text-[var(--app-ink)]'
+                    : 'text-[var(--app-body)] hover:bg-[var(--app-hover)]/60 hover:text-[var(--app-ink)]'
+                }`}
+              >
+                <span
+                  className="h-2.5 w-2.5 shrink-0 rounded-[1px]"
+                  style={{ backgroundColor: seg.domain.color }}
+                  aria-hidden
+                />
+                <span className="w-5 shrink-0 font-mono text-[11px] text-[var(--app-muted)]">
+                  {seg.domain.roman}
+                </span>
+                <span className="min-w-0 flex-1 truncate">
+                  {isZh ? seg.domain.labelZh : seg.domain.labelEn.replace(' Materials', '')}
+                </span>
+                <span className="shrink-0 font-mono text-xs text-[var(--app-muted)] [font-variant-numeric:tabular-nums]">
+                  {seg.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
-      <p className="mt-2.5 text-center text-xs text-[var(--app-muted)]">
-        {isZh
-          ? '點擊領域可篩選下方著作 · 依首要應用互斥歸類'
-          : 'Click any domain to filter below · Mutually exclusive primary classification'}
-      </p>
+        <p
+          className={`mt-2.5 text-xs text-[var(--app-muted)] ${
+            isHorizontal ? 'text-center sm:text-left' : 'text-center'
+          }`}
+        >
+          {isZh
+            ? '點擊領域可篩選下方著作 · 依首要應用互斥歸類'
+            : 'Click any domain to filter below · Mutually exclusive primary classification'}
+        </p>
+      </div>
     </div>
   );
 }

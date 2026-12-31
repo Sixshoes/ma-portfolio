@@ -150,7 +150,7 @@ function PublicationTimelineChartComponent({
   const inPressLabel = isZh ? '預刊' : 'In Press';
 
   return (
-    <div ref={chartRef} className="atlas-card flex h-full flex-col justify-between p-5 sm:p-6">
+    <div ref={chartRef} className="flex h-full flex-col justify-between p-5 sm:p-6">
       <div>
         {/* 頂部標題與單行圓角膠囊切換（鎖定按鈕不換行，寬度不足時整組自然折行） */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -231,9 +231,9 @@ function PublicationTimelineChartComponent({
           </div>
         </div>
 
-        {/* 柔和數據讀數條（鎖定最小高度，懸停切換年份不造成畫面跳動） */}
+        {/* 細線數據讀數條（鎖定最小高度，懸停切換年份不造成畫面跳動） */}
         <div
-          className="mb-4 flex min-h-[52px] flex-wrap items-center justify-between gap-2 rounded-2xl bg-[var(--app-bg)]/70 px-4 py-3 text-sm"
+          className="mb-4 flex min-h-[48px] flex-wrap items-center justify-between gap-2 border-y border-[var(--app-rule)]/75 py-2.5 text-sm"
           aria-live="polite"
         >
           {inspectedBucket ? (

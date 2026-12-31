@@ -2,7 +2,6 @@
 
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
-import { Award } from 'lucide-react';
 import { EDITORIAL_EASE, InkRule } from '@/app/components/EditorialMotion';
 import { getPreferredScrollBehavior } from '@/lib/clientUtils';
 import { useRenderProfiler } from './useRenderProfiler';
@@ -169,52 +168,49 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
         </div>
         <InkRule thick className="mb-8" />
 
-        {/* 頂部直接公開展示 6 項重點榮譽獎章帶（溫潤圓角卡片，不必點進分頁才看得到） */}
+        {/* 頂部三欄細線重點榮譽總帳（瑞士網格線分隔，零浮動圖示卡片） */}
         {highlightedHonors.length > 0 ? (
-          <div className="mb-10">
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-[#8A560B] dark:text-[#F3DF87]">
-                <Award className="h-4 w-4" aria-hidden />
+          <div className="mb-12">
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+              <span className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[#8A560B] dark:text-[#F3DF87]">
                 {isZh ? '重點國際榮譽與院士頭銜' : 'FEATURED HONORS & FELLOWSHIPS'}
               </span>
               <button
                 type="button"
                 onClick={handleViewAllAwards}
-                className="text-sm font-medium text-[var(--app-accent)] hover:underline"
+                className="text-sm font-medium text-[var(--app-accent)] underline-offset-4 hover:underline"
               >
                 {isZh ? `查看全部 ${aboutText.awards.length} 項 →` : `View all ${aboutText.awards.length} →`}
               </button>
             </div>
 
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-px border-y border-[var(--app-rule)] bg-[var(--app-rule)]/80 sm:grid-cols-2 lg:grid-cols-3">
               {highlightedHonors.map((honor, idx) => {
                 const { main, period } = splitTitleAndDate(honor);
                 return (
                   <motion.div
                     key={idx}
-                    initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                    initial={reduceMotion ? false : { opacity: 0, y: 8 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, margin: '-40px' }}
                     transition={{
-                      duration: reduceMotion ? 0 : 0.4,
-                      delay: reduceMotion ? 0 : idx * 0.04,
+                      duration: reduceMotion ? 0 : 0.36,
+                      delay: reduceMotion ? 0 : idx * 0.035,
                       ease: EDITORIAL_EASE,
                     }}
-                    className="flex items-start gap-3 rounded-2xl border border-[var(--app-rule)] bg-[var(--app-surface-card)] p-4 shadow-xs transition-colors hover:border-[#C88A2B]/60"
+                    className="flex flex-col justify-between gap-3 bg-[var(--app-bg-warm)] p-5 transition-colors hover:bg-[var(--app-surface-card)]/75"
                   >
-                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#C88A2B]/15 text-[#8A560B] dark:text-[#F3DF87]">
-                      <Award className="h-4 w-4" aria-hidden />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-base font-medium leading-snug text-[var(--app-ink)]">
-                        {main}
-                      </p>
+                    <div className="flex items-baseline justify-between gap-2 font-mono text-xs [font-variant-numeric:tabular-nums]">
+                      <span className="font-semibold text-[#8A560B] dark:text-[#F3DF87]">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
                       {period ? (
-                        <span className="mt-1.5 block font-mono text-xs text-[var(--app-muted)] [font-variant-numeric:tabular-nums]">
-                          {period}
-                        </span>
+                        <span className="text-[var(--app-muted)]">{period}</span>
                       ) : null}
                     </div>
+                    <p className="text-base font-medium leading-snug text-[var(--app-ink)]">
+                      {main}
+                    </p>
                   </motion.div>
                 );
               })}
@@ -223,11 +219,11 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
         ) : null}
 
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
-          {/* 左側黏性個人小檔案欄：整合原 /profile.jpg 溫潤圓角相紙肖像 ＋ 滑動墨線分頁選單 */}
-          <div className="lg:sticky lg:top-24 lg:col-span-4">
-            <div className="atlas-card overflow-hidden p-5">
-              <div className="mb-5 flex items-center gap-4">
-                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-[var(--app-rule)] bg-[var(--portrait-mat)]">
+          {/* 左側黏性開放式個人檔案欄：直幅礦石相紙肖像 ＋ 細線垂直分頁軌 */}
+          <div className="lg:sticky lg:top-24 lg:col-span-4 lg:border-r lg:border-[var(--app-rule)] lg:pr-9">
+            <div className="flex items-start gap-4">
+              <div className="plate-corners h-24 w-20 shrink-0 border border-[var(--app-rule)] bg-[var(--portrait-mat)]">
+                <div className="h-full w-full overflow-hidden">
                   {portraitError ? (
                     <div className="font-editorial flex h-full w-full items-center justify-center text-lg font-semibold text-[var(--app-muted)]">
                       YRM
@@ -239,80 +235,80 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                       src="/profile-avatar.webp"
                       alt={isZh ? '馬遠榮副校長肖像照' : 'Portrait of Prof. Yuan-Ron Ma'}
                       width={80}
-                      height={80}
+                      height={96}
                       loading="lazy"
                       onError={() => setPortraitError(true)}
                       className="h-full w-full scale-110 object-cover object-[50%_18%] mix-blend-multiply contrast-[1.04] dark:brightness-[0.95]"
                     />
                   )}
                 </div>
-                <div className="min-w-0">
-                  <h3 className="font-editorial text-xl font-semibold text-[var(--app-ink)]">
-                    {isZh ? '馬遠榮 副校長' : 'Prof. Yuan-Ron Ma · Vice President'}
-                  </h3>
-                  <p className="mt-0.5 text-sm text-[var(--app-muted)]">
-                    {isZh ? '佛光大學 · 國立東華大學' : 'Fo Guang University · NDHU'}
-                  </p>
-                  <span className="mt-1 block font-mono text-xs text-[var(--app-accent)]">
-                    {aboutText.leadership}
-                  </span>
-                </div>
               </div>
-
-              <p className="mb-6 text-base leading-[1.8] text-[var(--app-body)]">
-                {aboutText.leadershipDesc}
-              </p>
-
-              <LayoutGroup id="about-tabs">
-                <div
-                  role="tablist"
-                  aria-label={tablistLabel}
-                  aria-orientation="vertical"
-                  className="space-y-1 border-t border-[var(--app-rule)] pt-4"
-                >
-                  {tabs.map(({ id, label, count }) => {
-                    const selected = tab === id;
-                    return (
-                      <button
-                        key={id}
-                        ref={(el) => {
-                          tabRefs.current[id] = el;
-                        }}
-                        type="button"
-                        role="tab"
-                        aria-selected={selected}
-                        tabIndex={selected ? 0 : -1}
-                        id={`about-tab-${id}`}
-                        aria-controls={`about-panel-${id}`}
-                        onClick={() => setTab(id)}
-                        onKeyDown={(e) => handleTabKeyDown(e, id)}
-                        className={`relative flex w-full items-center justify-between rounded-xl py-3 pl-4 pr-3 text-left transition-colors ${
-                          selected
-                            ? 'bg-[var(--app-hover)] font-semibold text-[var(--app-ink)]'
-                            : 'text-[var(--app-muted)] hover:bg-[var(--app-hover)]/55 hover:text-[var(--app-ink)]'
-                        }`}
-                      >
-                        {selected ? (
-                          <motion.span
-                            layoutId={reduceMotion ? undefined : 'aboutTabInk'}
-                            transition={{ duration: 0.3, ease: EDITORIAL_EASE }}
-                            aria-hidden="true"
-                            className="absolute bottom-2 left-1 top-2 w-[3px] rounded-full bg-[var(--app-accent)]"
-                          />
-                        ) : null}
-                        <span className="text-base">{label}</span>
-                        <span className="font-mono text-xs text-[var(--app-muted)] [font-variant-numeric:tabular-nums]">
-                          {String(count).padStart(2, '0')}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </LayoutGroup>
+              <div className="min-w-0 pt-0.5">
+                <h3 className="font-editorial text-xl font-semibold text-[var(--app-ink)]">
+                  {isZh ? '馬遠榮 副校長' : 'Prof. Yuan-Ron Ma · Vice President'}
+                </h3>
+                <p className="mt-1 text-sm text-[var(--app-muted)]">
+                  {isZh ? '佛光大學 · 國立東華大學' : 'Fo Guang University · NDHU'}
+                </p>
+                <span className="mt-1.5 block font-mono text-xs text-[var(--app-accent)]">
+                  {aboutText.leadership}
+                </span>
+              </div>
             </div>
+
+            <p className="mt-5 text-base leading-[1.82] text-[var(--app-body)]">
+              {aboutText.leadershipDesc}
+            </p>
+
+            <LayoutGroup id="about-tabs">
+              <div
+                role="tablist"
+                aria-label={tablistLabel}
+                aria-orientation="vertical"
+                className="mt-6 divide-y divide-[var(--app-rule)]/75 border-y border-[var(--app-rule)]"
+              >
+                {tabs.map(({ id, label, count }) => {
+                  const selected = tab === id;
+                  return (
+                    <button
+                      key={id}
+                      ref={(el) => {
+                        tabRefs.current[id] = el;
+                      }}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      tabIndex={selected ? 0 : -1}
+                      id={`about-tab-${id}`}
+                      aria-controls={`about-panel-${id}`}
+                      onClick={() => setTab(id)}
+                      onKeyDown={(e) => handleTabKeyDown(e, id)}
+                      className={`relative flex w-full items-center justify-between px-3 py-3.5 text-left transition-colors ${
+                        selected
+                          ? 'bg-[var(--app-surface-card)]/70 font-semibold text-[var(--app-ink)]'
+                          : 'text-[var(--app-muted)] hover:bg-[var(--app-surface-card)]/40 hover:text-[var(--app-ink)]'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-2.5 text-base">
+                        <span
+                          aria-hidden="true"
+                          className={`h-1.5 w-1.5 shrink-0 transition-colors ${
+                            selected ? 'bg-[var(--app-accent)]' : 'bg-transparent'
+                          }`}
+                        />
+                        <span>{label}</span>
+                      </span>
+                      <span className="font-mono text-xs text-[var(--app-muted)] [font-variant-numeric:tabular-nums]">
+                        {String(count).padStart(2, '0')}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </LayoutGroup>
           </div>
 
-          {/* 右側溫潤圓角編年履歷卡片 */}
+          {/* 右側開放式編年履歷總帳（直接排印於暖礦石底面，零外框卡片堆疊） */}
           <div ref={panelWrapRef} className="min-h-[18rem] scroll-mt-24 lg:col-span-8">
             <AnimatePresence mode="wait" initial={false}>
               {tab === 'roles' ? (
@@ -326,19 +322,23 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
                   transition={{ duration: reduceMotion ? 0 : 0.18, ease: EDITORIAL_EASE }}
-                  className="space-y-6"
+                  className="space-y-8"
                 >
-                  <div className="atlas-card p-5 sm:p-6">
-                    <h4 className="font-editorial mb-3 text-lg font-semibold text-[var(--app-ink)]">
+                  <div>
+                    <h4 className="font-editorial border-t-2 border-[var(--app-ink)] pb-2 pt-4 text-lg font-semibold text-[var(--app-ink)]">
                       {aboutText.roleLabel}
                     </h4>
-                    <div>{aboutText.roles.map((role, idx) => renderChronoRow(role, idx))}</div>
+                    <div className="border-t border-[var(--app-rule)]/70">
+                      {aboutText.roles.map((role, idx) => renderChronoRow(role, idx))}
+                    </div>
                   </div>
-                  <div className="atlas-card p-5 sm:p-6">
-                    <h4 className="font-editorial mb-3 text-lg font-semibold text-[var(--app-ink)]">
+                  <div>
+                    <h4 className="font-editorial border-t-2 border-[var(--app-ink)] pb-2 pt-4 text-lg font-semibold text-[var(--app-ink)]">
                       {aboutText.eduLabel}
                     </h4>
-                    <div>{aboutText.edu.map((eduItem, idx) => renderChronoRow(eduItem, idx))}</div>
+                    <div className="border-t border-[var(--app-rule)]/70">
+                      {aboutText.edu.map((eduItem, idx) => renderChronoRow(eduItem, idx))}
+                    </div>
                   </div>
                 </motion.div>
               ) : null}
@@ -354,12 +354,11 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
                   transition={{ duration: reduceMotion ? 0 : 0.18, ease: EDITORIAL_EASE }}
-                  className="atlas-card p-5 sm:p-6"
                 >
-                  <h4 className="font-editorial mb-3 text-lg font-semibold text-[var(--app-ink)]">
+                  <h4 className="font-editorial border-t-2 border-[var(--app-ink)] pb-2 pt-4 text-lg font-semibold text-[var(--app-ink)]">
                     {aboutText.adminLabel}
                   </h4>
-                  <div>
+                  <div className="border-t border-[var(--app-rule)]/70">
                     {(isExpandedAdmin ? aboutText.admin : aboutText.admin.slice(0, 6)).map(
                       (item, idx) => renderChronoRow(item, idx),
                     )}
@@ -393,12 +392,11 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
                   transition={{ duration: reduceMotion ? 0 : 0.18, ease: EDITORIAL_EASE }}
-                  className="atlas-card p-5 sm:p-6"
                 >
-                  <h4 className="font-editorial mb-3 text-lg font-semibold text-[var(--app-ink)]">
+                  <h4 className="font-editorial border-t-2 border-[var(--app-ink)] pb-2 pt-4 text-lg font-semibold text-[var(--app-ink)]">
                     {aboutText.serviceLabel}
                   </h4>
-                  <div>
+                  <div className="border-t border-[var(--app-rule)]/70">
                     {(isExpandedService ? aboutText.service : aboutText.service.slice(0, 6)).map(
                       (item, idx) => renderChronoRow(item, idx),
                     )}
@@ -432,12 +430,11 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
                   transition={{ duration: reduceMotion ? 0 : 0.18, ease: EDITORIAL_EASE }}
-                  className="atlas-card p-5 sm:p-6"
                 >
-                  <h4 className="font-editorial mb-3 text-lg font-semibold text-[var(--app-ink)]">
+                  <h4 className="font-editorial border-t-2 border-[var(--app-ink)] pb-2 pt-4 text-lg font-semibold text-[var(--app-ink)]">
                     {aboutText.awardsLabel}
                   </h4>
-                  <div>
+                  <div className="border-t border-[var(--app-rule)]/70">
                     {aboutText.awards.slice(0, 6).map((item, idx) => {
                       const { main, period } = splitTitleAndDate(item);
                       return (
@@ -450,7 +447,7 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                           </span>
                           <span className="flex flex-1 flex-wrap items-baseline gap-2 text-base leading-relaxed text-[var(--app-ink)]">
                             <span>{main}</span>
-                            <span className="rounded-md bg-[#C88A2B]/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#8A560B] dark:text-[#F3DF87]">
+                            <span className="rounded-[2px] border border-[#C88A2B]/40 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#8A560B] dark:border-[#F3DF87]/35 dark:text-[#F3DF87]">
                               {isZh ? '精選' : 'Featured'}
                             </span>
                           </span>

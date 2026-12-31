@@ -62,7 +62,7 @@ function ScholarlyCertificatesPanelComponent({
     <LayoutGroup id="scholarly-certificates-gallery">
       <div id="scholarly-certificates" className="mb-14 scroll-mt-24">
         <div className="mb-6 flex flex-col items-start justify-between gap-3 md:flex-row md:items-end">
-          <div className="max-w-3xl">
+          <div className="max-w-4xl">
             <div className="flex flex-wrap items-center gap-3">
               <h3 className="font-editorial text-2xl font-semibold tracking-[-0.015em] text-[var(--app-ink)] sm:text-[1.75rem]">
                 {labels.certificatesTitle}
@@ -78,7 +78,7 @@ function ScholarlyCertificatesPanelComponent({
                 href="https://scholarlyindex.com/methodology"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium text-[var(--app-accent)] underline decoration-[var(--app-rule)] underline-offset-4 transition-colors hover:decoration-[var(--app-accent)]"
+                className="whitespace-nowrap font-medium text-[var(--app-accent)] underline decoration-[var(--app-rule)] underline-offset-4 transition-colors hover:decoration-[var(--app-accent)]"
               >
                 {labels.methodologyLink}
               </a>
@@ -108,15 +108,15 @@ function ScholarlyCertificatesPanelComponent({
                   delay: reduceMotion ? 0 : idx * 0.06,
                   ease: EDITORIAL_EASE,
                 }}
-                className="atlas-card flex flex-col overflow-hidden"
+                className="flex flex-col border border-[var(--app-rule)] border-t-[3px] border-t-[#C88A2B] bg-[var(--app-surface-card)]"
               >
-                {/* 琥珀金榮譽標誌帶，深墨文字確保 AAA 對比度，窄卡片自動柔和換行 */}
-                <div className="flex min-h-[46px] flex-wrap items-center justify-between gap-2 bg-[#D99B32] px-4 py-2.5 text-[#1A1205]">
-                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-mono text-[11px] font-bold tracking-tight">
-                    <Award className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                {/* 典藏證書頁眉線：移除厚重實心黃塊，改為沉穩金線與高對比印刷體徽章 */}
+                <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 border-b border-[var(--app-rule)] px-5 py-3">
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-mono text-[11px] font-semibold tracking-tight text-[var(--app-ink)]">
+                    <Award className="h-3.5 w-3.5 shrink-0 text-[#C88A2B]" aria-hidden />
                     {cert.program} · {cert.issuer} 2026
                   </span>
-                  <span className="shrink-0 whitespace-nowrap rounded-md bg-[#1A1205] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#F3DF87]">
+                  <span className="shrink-0 whitespace-nowrap font-mono text-[11px] font-semibold text-[#7A4B08] dark:text-[#F3DF87]">
                     {badge}
                   </span>
                 </div>
@@ -135,7 +135,7 @@ function ScholarlyCertificatesPanelComponent({
                     </p>
                   </div>
 
-                  {/* 官方證書原圖框：完整呈現 842:595 比例不裁切，支援點擊燈箱檢視 */}
+                  {/* 官方證書原圖框：銳利對位準星相紙裱框，完整呈現 842:595 比例不裁切 */}
                   <div
                     role={imgFailed ? undefined : 'button'}
                     tabIndex={imgFailed ? undefined : 0}
@@ -147,11 +147,11 @@ function ScholarlyCertificatesPanelComponent({
                         openCertificateLightbox(cert);
                       }
                     }}
-                    className={`group relative overflow-hidden rounded-2xl border border-[var(--app-rule)] bg-[var(--app-figure-mat)] p-2.5 transition-colors hover:border-[#C88A2B]/70 focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] ${
+                    className={`plate-corners group border border-[var(--app-rule)] bg-[var(--app-figure-mat)] p-2.5 transition-colors hover:border-[#C88A2B]/80 focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] ${
                       imgFailed ? '' : 'cursor-zoom-in'
                     }`}
                   >
-                    <div className="relative aspect-[842/595] w-full overflow-hidden rounded-lg bg-[var(--app-figure-mat)]">
+                    <div className="relative aspect-[842/595] w-full overflow-hidden bg-[var(--app-figure-mat)]">
                       {imgFailed ? (
                         <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-4 text-center text-sm text-[var(--app-muted)]">
                           <ShieldCheck className="h-6 w-6 text-[#C88A2B]" aria-hidden />
@@ -181,19 +181,19 @@ function ScholarlyCertificatesPanelComponent({
                     </div>
 
                     {!imgFailed ? (
-                      <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-md border border-[#1A1205]/15 bg-[#152820]/90 px-2.5 py-1 text-[11px] font-medium text-[#F4F1EA] shadow-sm backdrop-blur-sm transition-colors group-hover:bg-[#D99B32] group-hover:text-[#1A1205]">
+                      <span className="pointer-events-none absolute bottom-3.5 right-3.5 z-10 inline-flex items-center gap-1 rounded-[3px] border border-[#1A1205]/15 bg-[#152820]/90 px-2.5 py-1 text-[11px] font-medium text-[#F4F1EA] backdrop-blur-sm transition-colors group-hover:bg-[#D99B32] group-hover:text-[#1A1205]">
                         <ZoomIn className="h-3 w-3" aria-hidden />
                         {labels.inspectCert}
                       </span>
                     ) : null}
                   </div>
 
-                  {/* 四欄官方量化指標 */}
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  {/* 四欄細線瑞士表格量化指標（去除巢狀灰底方框） */}
+                  <div className="grid grid-cols-2 gap-px border-y border-[var(--app-rule)] bg-[var(--app-rule)] sm:grid-cols-4">
                     {cert.metrics.map((metric) => (
                       <div
                         key={metric.labelEn}
-                        className="rounded-xl border border-[var(--app-rule)]/80 bg-[var(--app-hover)]/65 px-3 py-2.5"
+                        className="bg-[var(--app-surface-card)] px-3.5 py-3"
                       >
                         <div className="text-xs leading-snug text-[var(--app-muted)]">
                           {isZh ? metric.labelZh : metric.labelEn}
@@ -205,8 +205,8 @@ function ScholarlyCertificatesPanelComponent({
                     ))}
                   </div>
 
-                  {/* 底部核驗資訊與行動按鈕（上下分行避免半寬卡片擠壓斷行） */}
-                  <div className="mt-auto flex flex-col gap-3 border-t border-[var(--app-rule)] pt-4">
+                  {/* 底部核驗資訊與行動按鈕 */}
+                  <div className="mt-auto flex flex-col gap-3 pt-1">
                     <div className="min-w-0 space-y-1 text-xs text-[var(--app-muted)]">
                       <div className="break-all font-mono text-[var(--app-ink)]">
                         {labels.certIdLabel}: {cert.certificateId}
@@ -227,7 +227,7 @@ function ScholarlyCertificatesPanelComponent({
                         href={cert.verifyUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--app-ink)] px-4 py-2 text-xs font-medium text-[var(--app-bg)] transition-colors hover:bg-[#D99B32] hover:text-[#1A1205]"
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[4px] bg-[var(--app-ink)] px-4 py-2 text-xs font-medium text-[var(--app-bg)] transition-colors hover:bg-[#D99B32] hover:text-[#1A1205]"
                       >
                         <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
                         {labels.verifyOnline}

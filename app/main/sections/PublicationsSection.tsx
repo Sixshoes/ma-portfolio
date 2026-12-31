@@ -188,13 +188,8 @@ const PublicationJournalRow = memo(function PublicationJournalRow({
 
   return (
     <article
-      className="group relative rounded-2xl border-b border-[var(--app-rule)]/70 px-3 py-6 transition-[background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[var(--app-surface-card)] md:px-5"
+      className="group relative border-b border-[var(--app-rule)]/75 px-3 py-6 transition-colors duration-200 hover:bg-[var(--app-surface-card)]/80 md:px-5"
     >
-      {/* 當前閱讀行左側柔圓書籤線 */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-4 left-0 top-4 hidden w-[3px] origin-top scale-y-0 rounded-full bg-[var(--app-accent)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-y-100 motion-reduce:transition-none md:block"
-      />
       <div className="flex flex-col gap-5 md:flex-row md:items-start md:gap-7">
         {/* 左欄：年份膠囊、預刊與通訊星號 */}
         <div className="flex flex-wrap items-center gap-2 md:w-32 md:shrink-0 md:flex-col md:items-start md:gap-2">
@@ -237,7 +232,7 @@ const PublicationJournalRow = memo(function PublicationJournalRow({
           ) : null}
 
           {takeawayLines.length > 0 ? (
-            <ul className="mb-3 space-y-1.5 rounded-xl border border-[var(--app-rule)] bg-[var(--app-bg)]/70 px-4 py-2.5 text-base leading-relaxed text-[var(--app-body)]">
+            <ul className="mb-3 space-y-1.5 border-y border-[var(--app-rule)]/70 py-2.5 text-base leading-relaxed text-[var(--app-body)]">
               {takeawayLines.map((line, li) => (
                 <li key={li}>{line}</li>
               ))}
@@ -375,7 +370,7 @@ const PublicationJournalRow = memo(function PublicationJournalRow({
                 transition={{ duration: litePub ? 0 : 0.18, ease: EDITORIAL_EASE }}
                 className="overflow-hidden"
               >
-                <p className="mt-4 rounded-xl bg-[var(--app-bg)]/80 p-4 text-base leading-relaxed text-[var(--app-body)]">
+                <p className="mt-4 border-t border-[var(--app-rule)]/70 bg-[var(--app-bg)]/60 p-4 text-base leading-relaxed text-[var(--app-body)]">
                   {pub.abstract_excerpt}
                 </p>
               </motion.div>
@@ -383,16 +378,16 @@ const PublicationJournalRow = memo(function PublicationJournalRow({
           </AnimatePresence>
         </div>
 
-        {/* 右欄：溫潤圓角單篇摘要圖縮圖（載入完成確認有效寬高後才顯現相紙外框，失敗立即收合零空白方框） */}
+        {/* 右欄：銳利圖版式單篇摘要圖縮圖（載入完成確認有效寬高後才顯現相紙外框，失敗立即收合零空白方框） */}
         {showFigure ? (
           <div className="w-full shrink-0 md:w-[230px] lg:w-[252px]">
             <motion.div
               layoutId={litePub ? undefined : figLayoutId}
               transition={{ duration: 0.36, ease: EDITORIAL_EASE }}
               onClick={isFigureLoaded ? openFigure : undefined}
-              className={`group/img relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-2xl p-2.5 transition-all duration-300 ${
+              className={`group/img relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-[2px] p-2.5 transition-colors duration-200 ${
                 isFigureLoaded
-                  ? 'cursor-zoom-in border border-[var(--app-rule)] bg-[var(--app-figure-mat)] shadow-xs hover:border-[var(--app-ink)] hover:shadow-md'
+                  ? 'cursor-zoom-in border border-[var(--app-rule)] bg-[var(--app-figure-mat)] hover:border-[var(--app-ink)]'
                   : 'border border-transparent bg-transparent'
               }`}
             >
@@ -484,11 +479,7 @@ const PublicationCompactRow = memo(function PublicationCompactRow({
   const isInPress = pub.year > currentYear;
 
   return (
-    <article className="group relative flex flex-col gap-2 rounded-xl border-b border-[var(--app-rule)]/70 px-3 py-4 transition-[background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[var(--app-surface-card)] md:flex-row md:items-baseline md:gap-6 md:px-4">
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-3 left-0 top-3 hidden w-[3px] origin-top scale-y-0 rounded-full bg-[var(--app-accent)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-y-100 motion-reduce:transition-none md:block"
-      />
+    <article className="group relative flex flex-col gap-2 border-b border-[var(--app-rule)]/75 px-3 py-4 transition-colors duration-200 hover:bg-[var(--app-surface-card)]/80 md:flex-row md:items-baseline md:gap-6 md:px-4">
       <div className="flex items-center gap-2 md:w-32 md:shrink-0">
         <span className="rounded-md bg-[var(--app-hover)] px-2 py-0.5 font-mono text-sm font-medium text-[var(--app-ink)] [font-variant-numeric:tabular-nums]">
           {pub.year > 0 ? pub.year : '—'}
@@ -578,10 +569,10 @@ function PublicationsListSkeleton({
       aria-label={pubsText.loadingPublications}
     >
       {[0, 1, 2].map((i) => (
-        <div key={i} className={`flex flex-col gap-3 rounded-2xl bg-[var(--app-surface-card)] p-5 ${pulse}`}>
-          <div className="h-3.5 w-24 rounded-md bg-[var(--app-hover)]" />
-          <div className="h-5 w-[78%] rounded-lg bg-[var(--app-hover)]" />
-          <div className="h-4 w-[48%] rounded-lg bg-[var(--app-hover)]/70" />
+        <div key={i} className={`flex flex-col gap-3 border-b border-[var(--app-rule)]/70 py-5 ${pulse}`}>
+          <div className="h-3.5 w-24 rounded-[2px] bg-[var(--app-hover)]" />
+          <div className="h-5 w-[78%] rounded-[2px] bg-[var(--app-hover)]" />
+          <div className="h-4 w-[48%] rounded-[2px] bg-[var(--app-hover)]/70" />
         </div>
       ))}
     </div>
@@ -758,7 +749,7 @@ function PublicationsSectionComponent({
                 aria-expanded={showCharts}
                 aria-controls="publications-analytics-deck"
                 onClick={() => setShowCharts((prev) => !prev)}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--app-rule)] bg-[var(--app-surface-card)] px-3.5 py-1 text-xs font-medium text-[var(--app-ink)] transition-colors hover:border-[var(--app-ink)] hover:bg-[var(--app-hover)]"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[4px] border border-[var(--app-rule)] bg-transparent px-3.5 py-1 text-xs font-medium text-[var(--app-ink)] transition-colors hover:border-[var(--app-ink)] hover:bg-[var(--app-hover)]"
               >
                 <span>
                   {showCharts
@@ -780,7 +771,7 @@ function PublicationsSectionComponent({
             {showCharts ? (
               <div
                 id="publications-analytics-deck"
-                className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12"
+                className="grid grid-cols-1 items-stretch border-y border-[var(--app-rule)] bg-[var(--app-surface-card)]/65 lg:grid-cols-12 lg:divide-x lg:divide-[var(--app-rule)]"
               >
                 <div className="lg:col-span-7">
                   <PublicationTimelineChart
@@ -791,7 +782,7 @@ function PublicationsSectionComponent({
                     onSelectYear={handleChartYearSelect}
                   />
                 </div>
-                <div className="lg:col-span-5">
+                <div className="border-t border-[var(--app-rule)] lg:col-span-5 lg:border-t-0">
                   <TopJournalsChart
                     publications={allPublications}
                     selectedJournal={selectedJournal}
@@ -807,10 +798,10 @@ function PublicationsSectionComponent({
         {/* 篩選跳轉精準錨點：所有領域／關鍵字／年份長條／期刊長條／⌘K 點選皆直接捲動至此並高亮 */}
         <div
           id="publications-list"
-          className={`atlas-card mb-6 scroll-mt-24 p-4 transition-all duration-500 sm:p-5 ${
+          className={`mb-6 scroll-mt-24 border-y px-4 py-4 transition-colors duration-500 sm:px-5 ${
             isJumpHighlighted
-              ? 'ring-2 ring-[var(--app-accent)] shadow-[0_14px_36px_-18px_var(--app-accent)]'
-              : ''
+              ? 'border-[var(--app-accent)] bg-[var(--app-accent)]/[0.04]'
+              : 'border-[var(--app-rule)] bg-[var(--app-surface-card)]/85'
           }`}
         >
           <div className="flex flex-col gap-3.5 xl:flex-row xl:items-center xl:justify-between">
@@ -957,7 +948,7 @@ function PublicationsSectionComponent({
             <div
               role="region"
               aria-label={isZh ? '目前套用之篩選條件' : 'Active publication filters'}
-              className="mt-4 flex flex-col gap-3 rounded-2xl border border-[var(--app-accent)]/35 bg-[var(--app-accent)]/[0.07] px-4 py-3 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+              className="mt-4 flex flex-col gap-3 rounded-[2px] border border-[var(--app-accent)]/35 bg-[var(--app-accent)]/[0.06] px-4 py-3 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--app-accent)]">
@@ -1127,7 +1118,7 @@ function PublicationsSectionComponent({
           <PublicationsListSkeleton prefersReducedMotion={prefersReducedMotion} pubsText={pubsText} />
         ) : filteredCount === 0 ? (
           <div
-            className="atlas-card flex flex-col items-center gap-4 px-6 py-16 text-center text-base text-[var(--app-muted)]"
+            className="flex flex-col items-center gap-4 border-y border-[var(--app-rule)] bg-[var(--app-surface-card)]/50 px-6 py-16 text-center text-base text-[var(--app-muted)]"
             role="status"
             aria-live="polite"
           >
@@ -1273,7 +1264,7 @@ function PublicationsSectionComponent({
               <button
                 type="button"
                 onClick={onShowAllCompact}
-                className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--app-rule)] bg-[var(--app-bg)] px-6 py-3 text-sm font-medium text-[var(--app-accent)] transition-colors hover:border-[var(--app-accent)] hover:bg-[var(--app-hover)]"
+                className="inline-flex min-h-[44px] items-center rounded-[4px] border border-[var(--app-rule)] bg-transparent px-6 py-3 text-sm font-medium text-[var(--app-accent)] transition-colors hover:border-[var(--app-accent)] hover:bg-[var(--app-hover)]"
               >
                 {isZh
                   ? `精簡檢視全部 ${filteredCount} 篇`
