@@ -5,6 +5,7 @@ import { useTheme } from '@/app/ThemeContext';
 
 type BackdropVariant = 'publications' | 'about' | 'impact' | 'contact';
 type SeamVariant =
+  | 'hero-to-research'
   | 'research-to-pubs'
   | 'pubs-to-about'
   | 'about-to-impact'
@@ -18,6 +19,16 @@ type WaveConfig = {
 };
 
 const WAVE_CONFIGS: Record<SeamVariant, WaveConfig> = {
+  // 頂端反轉 S 曲線：由首屏石灰岩紙面優雅垂落融入五間研究展廳
+  'hero-to-research': {
+    fillVar: 'var(--app-bg)',
+    fillPath:
+      'M0,0 L1440,0 L1440,34 C1180,62 940,18 640,26 C360,34 180,68 0,46 Z',
+    brassPath:
+      'M0,46 C180,68 360,34 640,26 C940,18 1180,62 1440,34',
+    slatePath:
+      'M0,54 C185,76 365,42 645,34 C945,26 1185,70 1440,42',
+  },
   // 低左 → 右中優雅揚起 → 右緣平穩收束，完整銜接五大研究展廳與論文目錄
   'research-to-pubs': {
     fillVar: 'var(--band-pubs-bg)',
@@ -66,7 +77,8 @@ function SectionInterlockSeamComponent({ variant }: { variant: SeamVariant }) {
   const isDark = theme === 'dark';
   const cfg = WAVE_CONFIGS[variant];
   const isTwilight = variant === 'impact-to-contact';
-  const isDarkTop = variant === 'research-to-pubs';
+  const isTopSeam = variant === 'hero-to-research';
+  const isDarkTop = variant === 'research-to-pubs' || isTopSeam;
 
   const brassStroke = isDark || isTwilight || isDarkTop ? '#F3DF87' : '#C88A2B';
   const slateStroke = isDark || isTwilight || isDarkTop ? '#8CB6D9' : '#1B4965';
@@ -76,7 +88,11 @@ function SectionInterlockSeamComponent({ variant }: { variant: SeamVariant }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute -bottom-px inset-x-0 z-[5] h-12 w-full sm:h-16 md:h-[76px]"
+      className={`pointer-events-none absolute inset-x-0 z-[5] w-full ${
+        isTopSeam
+          ? '-top-px h-12 sm:h-16 md:h-[72px]'
+          : '-bottom-px h-12 sm:h-16 md:h-[76px]'
+      }`}
       style={{ contain: 'layout paint style' }}
     >
       <svg
@@ -123,6 +139,7 @@ function SectionArchitecturalBackdropComponent({ variant }: { variant: BackdropV
         style={{ contain: 'layout paint style' }}
       >
         {/* 僅於標題區上緣保留柔和氛圍與右上三道流線，確保中央論文閱讀區純淨無雜訊 */}
+        <div className="archival-paper-grain absolute inset-0" />
         <div
           className="absolute inset-x-0 top-0 h-[220px]"
           style={{
@@ -157,6 +174,7 @@ function SectionArchitecturalBackdropComponent({ variant }: { variant: BackdropV
         style={{ contain: 'layout paint style' }}
       >
         {/* 統一暖砂岩底色上的有機柔光暈，無硬邊分割線 */}
+        <div className="archival-paper-grain absolute inset-0" />
         <div
           className="absolute inset-0"
           style={{
@@ -192,6 +210,7 @@ function SectionArchitecturalBackdropComponent({ variant }: { variant: BackdropV
         style={{ contain: 'layout paint style' }}
       >
         {/* 冷霧普魯士藍與暖香檳柔光池，取代生硬的直線分欄 */}
+        <div className="archival-paper-grain absolute inset-0" />
         <div
           className="absolute inset-0"
           style={{

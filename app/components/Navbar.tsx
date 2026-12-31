@@ -170,7 +170,7 @@ export function Navbar({ navText, lang, onOpenCommandPalette }: NavbarProps) {
     <nav
       ref={navRef}
       aria-label={isZh ? '主導覽列' : 'Primary navigation'}
-      className="fixed left-0 top-0 z-50 w-full border-b border-[var(--app-rule)] bg-[color-mix(in_srgb,var(--app-bg)_92%,transparent)] backdrop-blur-sm"
+      className="fixed left-0 top-0 z-50 w-full border-b border-[var(--app-rule)]/70 bg-[color-mix(in_srgb,var(--app-bg)_84%,transparent)] shadow-[inset_0_-1px_0_rgba(255,255,255,0.35)] backdrop-blur-md dark:shadow-[inset_0_-1px_0_rgba(255,255,255,0.04)]"
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
         <div className="flex min-w-0 items-baseline gap-2.5">
@@ -295,14 +295,14 @@ export function Navbar({ navText, lang, onOpenCommandPalette }: NavbarProps) {
         </div>
       </div>
 
-      {/* 頂部 1.5px 墨水閱讀進度條 */}
+      {/* 頂部 2px 普魯士藍至古銅金屬閱讀進度條 */}
       <motion.div
         aria-hidden="true"
         style={{
           scaleX: reduceMotion ? scrollYProgress : smoothProgress,
           transformOrigin: 'left',
         }}
-        className="pointer-events-none absolute bottom-0 left-0 h-[1.5px] w-full bg-[var(--app-accent)] will-change-transform"
+        className="pointer-events-none absolute bottom-0 left-0 h-[2px] w-full bg-gradient-to-r from-[var(--app-accent)] via-[#C88A2B] to-[#F3DF87] will-change-transform"
       />
 
       {isMenuOpen ? (

@@ -233,8 +233,8 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                 <span
                   className={`relative z-10 mb-3 flex h-[15px] w-[15px] items-center justify-center rounded-full border transition-transform duration-300 group-hover/ms:scale-125 ${
                     m.accent
-                      ? 'border-[#C88A2B] bg-[var(--app-bg-warm)]'
-                      : 'border-[var(--app-accent)]/70 bg-[var(--app-bg-warm)]'
+                      ? 'border-[#C88A2B] bg-[var(--band-about-bg)]'
+                      : 'border-[var(--app-accent)]/70 bg-[var(--band-about-bg)]'
                   }`}
                 >
                   <span
@@ -285,7 +285,7 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                       delay: reduceMotion ? 0 : idx * 0.06,
                       ease: EDITORIAL_EASE,
                     }}
-                    className="group/feat relative flex min-h-[172px] flex-col justify-start overflow-hidden rounded-2xl bg-[#16231E] p-6 text-[#F4F1EA] ring-1 ring-[#2C473C]/70 transition-colors duration-300 hover:ring-[#F3DF87]/55 sm:p-7"
+                    className="group/feat relative flex min-h-[172px] flex-col justify-start overflow-hidden rounded-2xl bg-gradient-to-br from-[#0F1C24] via-[#13242E] to-[#0D171F] p-6 text-[#F4F1EA] shadow-[0_24px_48px_-24px_rgba(12,22,30,0.44),inset_0_1px_0_rgba(255,255,255,0.08)] ring-1 ring-[#F3DF87]/22 transition-colors duration-300 hover:ring-[#F3DF87]/55 sm:p-7"
                   >
                     <div
                       aria-hidden="true"
@@ -308,7 +308,7 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                         {String(idx + 1).padStart(2, '0')}
                       </span>
                       {period ? (
-                        <span className="font-mono text-xs font-medium tracking-[0.08em] text-[#A7C4B8] [font-variant-numeric:tabular-nums]">
+                        <span className="font-mono text-xs font-medium tracking-[0.08em] text-white/65 [font-variant-numeric:tabular-nums]">
                           {period}
                         </span>
                       ) : null}
@@ -371,7 +371,7 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 translate-x-2 translate-y-2 rounded-2xl border border-[#C88A2B]/45 bg-[#C88A2B]/10 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/portrait:translate-x-3 group-hover/portrait:translate-y-3"
                 />
-                <div className="relative z-10 h-full w-full overflow-hidden rounded-2xl border border-[var(--app-rule)]/70 bg-[var(--portrait-mat)]">
+                <div className="relative z-10 h-full w-full overflow-hidden rounded-2xl border border-[var(--app-rule)]/70 bg-[var(--portrait-mat)] shadow-[0_20px_42px_-24px_rgba(16,27,34,0.34)]">
                   {portraitStage === 'fallback' ? (
                     <div className="font-editorial flex h-full w-full items-center justify-center text-3xl font-semibold text-[var(--app-muted)]">
                       YRM

@@ -228,7 +228,7 @@ function BottomSectionsComponent({
 
           <div
             ref={impactGridRef}
-            className="relative grid grid-cols-1 overflow-hidden rounded-2xl bg-[#102028] text-[#F4F1EA] ring-1 ring-[#7FA2C7]/25 shadow-[0_22px_50px_-28px_rgba(10,22,30,0.55)] lg:grid-cols-2 lg:divide-x lg:divide-white/12"
+            className="relative grid grid-cols-1 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0E1B23] via-[#13242E] to-[#0C161D] text-[#F4F1EA] shadow-[0_26px_56px_-26px_rgba(10,22,30,0.58),inset_0_1px_0_rgba(255,255,255,0.08)] ring-1 ring-[#F3DF87]/18 lg:grid-cols-2 lg:divide-x lg:divide-white/12"
           >
             {/* 角落極淡六角晶格網紋，呼應首屏光學晶格語彙 */}
             <svg

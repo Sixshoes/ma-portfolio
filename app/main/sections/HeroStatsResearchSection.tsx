@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import {
   EDITORIAL_EASE,
-  MaskedTextReveal,
   RollingNumber,
 } from '@/app/components/EditorialMotion';
 import { DomainDonutChart } from '@/app/components/DomainDonutChart';
@@ -244,6 +243,7 @@ function HeroStatsResearchSectionComponent({
         id="top"
         className="atlas-contour-bg relative overflow-x-clip pb-14 pt-28 md:pb-20 md:pt-32"
       >
+        <div aria-hidden="true" className="archival-paper-grain absolute inset-0 z-0" />
         <OpticalLatticeBackground isMobile={isMobile} />
 
         <div className="relative z-10 mx-auto max-w-6xl px-6">
@@ -253,50 +253,31 @@ function HeroStatsResearchSectionComponent({
               {/* 海報級極淡襯底姓名浮水印，拉開前後景深 */}
               <span
                 aria-hidden="true"
-                className="font-editorial pointer-events-none absolute -left-1 -top-7 z-0 select-none whitespace-nowrap text-5xl font-bold tracking-[0.06em] text-[var(--app-ink)]/[0.045] dark:text-[var(--app-ink)]/[0.065] sm:text-6xl lg:text-[4.65rem]"
+                className="font-editorial pointer-events-none absolute -left-1 -top-8 z-0 select-none whitespace-nowrap text-5xl font-bold tracking-[0.08em] text-[var(--app-ink)]/[0.038] dark:text-[var(--app-ink)]/[0.06] sm:text-6xl lg:text-[4.65rem]"
               >
                 YUAN-RON MA
               </span>
 
               <div className="relative z-10">
                 <h1 className="font-editorial text-[var(--app-ink)]">
-                  <MaskedTextReveal
-                    delay={0.06}
-                    duration={0.55}
-                    innerClassName="text-4xl font-semibold leading-[1.08] tracking-[-0.025em] sm:text-5xl lg:text-[3.35rem]"
-                  >
+                  <span className="block text-4xl font-semibold leading-[1.08] tracking-[-0.025em] sm:text-5xl lg:text-[3.35rem]">
                     {heroPrimaryName}
-                  </MaskedTextReveal>
+                  </span>
                   <span className="mt-2 block text-lg font-normal text-[var(--app-muted)] sm:text-xl">
                     {heroLabHeadline}
                   </span>
                 </h1>
 
-                <motion.p
-                  initial={reduceMotion ? false : { opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: reduceMotion ? 0 : 0.45, delay: 0.1, ease: EDITORIAL_EASE }}
-                  className="mt-3 text-sm font-medium text-[var(--app-muted)] sm:text-base"
-                >
+                <p className="mt-3 text-sm font-medium text-[var(--app-muted)] sm:text-base">
                   {institutionLine}
-                </motion.p>
+                </p>
 
-                <motion.p
-                  initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: reduceMotion ? 0 : 0.5, delay: 0.15, ease: EDITORIAL_EASE }}
-                  className="mt-4 max-w-[36rem] text-pretty text-base leading-[1.82] text-[var(--app-body)] md:text-[1.03rem]"
-                >
+                <p className="mt-4 max-w-[36rem] text-pretty text-base leading-[1.82] text-[var(--app-body)] md:text-[1.03rem]">
                   {heroText.desc}
-                </motion.p>
+                </p>
 
                 {/* 2026 官方排名驗證整合單列 */}
-                <motion.div
-                  initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: reduceMotion ? 0 : 0.45, delay: 0.2, ease: EDITORIAL_EASE }}
-                  className="mt-4"
-                >
+                <div className="mt-4">
                   <a
                     href="#scholarly-certificates"
                     onClick={(e) => scrollToSection(e, 'scholarly-certificates')}
@@ -309,14 +290,9 @@ function HeroStatsResearchSectionComponent({
                         : 'Scholarly Index 2026 · World Top 1% Materials Science · Transition Metal Oxide Nanomaterials TW #1, World #145'}
                     </span>
                   </a>
-                </motion.div>
+                </div>
 
-                <motion.div
-                  initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: reduceMotion ? 0 : 0.5, delay: 0.22, ease: EDITORIAL_EASE }}
-                  className="mt-6 flex flex-wrap items-center gap-3"
-                >
+                <div className="mt-6 flex flex-wrap items-center gap-3">
                   <MagneticWrapper strength={5}>
                     <a
                       href="#publications"
@@ -342,7 +318,7 @@ function HeroStatsResearchSectionComponent({
                         ? '3D 研究展廳'
                         : '3D Research Hall'}
                   </a>
-                </motion.div>
+                </div>
               </div>
 
               {/* 跨全裝置首屏核心四指標細線帳本（新增真實統計之研究年資跨度） */}
@@ -389,7 +365,7 @@ function HeroStatsResearchSectionComponent({
             <div
               onPointerMove={handleChalkMove}
               onPointerLeave={handleChalkLeave}
-              className="group relative flex min-h-[340px] flex-col overflow-hidden rounded-2xl bg-[#1B3329] shadow-[0_24px_56px_-28px_rgba(20,38,30,0.34)] ring-1 ring-[#2C4B3E]/45 lg:col-span-6 lg:min-h-[430px]"
+              className="group relative flex min-h-[340px] flex-col overflow-hidden rounded-2xl bg-[#0E1920] shadow-[0_30px_68px_-26px_rgba(14,25,32,0.46),0_0_0_1px_rgba(255,255,255,0.06)_inset] ring-1 ring-[#1B4965]/35 dark:ring-white/12 lg:col-span-6 lg:min-h-[430px]"
             >
               <div className="relative flex-1 overflow-hidden">
                 {!activeHeroBoard || heroBoardImgFailed ? (
@@ -431,6 +407,16 @@ function HeroStatsResearchSectionComponent({
                   </button>
                 )}
 
+                {/* 頂底柔和內緣暈影，優雅收束照片上緣白牆與底緣圖說條 */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      'linear-gradient(to bottom, rgba(10, 18, 24, 0.28) 0%, transparent 18%, transparent 88%, rgba(10, 18, 24, 0.35) 100%)',
+                  }}
+                />
+
                 {/* 講堂投射燈游標暖光層（僅於滑鼠滑過時輕柔浮現） */}
                 <div
                   ref={chalkBeamRef}
@@ -454,7 +440,7 @@ function HeroStatsResearchSectionComponent({
                         );
                       }}
                       aria-label={isZh ? '上一張黑板手稿' : 'Previous chalkboard'}
-                      className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-lg border border-[#F3DF87]/35 bg-[#152820]/85 text-[#F4F1EA] backdrop-blur-sm transition-colors hover:bg-[#F3DF87] hover:text-[#152820] sm:h-9 sm:w-9"
+                      className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-lg border border-white/20 bg-black/35 text-[#F4F1EA] backdrop-blur-sm transition-colors hover:border-[#F3DF87] hover:bg-[#F3DF87] hover:text-[#101B22] sm:h-9 sm:w-9"
                     >
                       <ChevronLeft className="h-4 w-4" aria-hidden />
                     </button>
@@ -465,7 +451,7 @@ function HeroStatsResearchSectionComponent({
                         setHeroSlideIdx((prev) => (prev + 1) % heroChalkboards.length);
                       }}
                       aria-label={isZh ? '下一張黑板手稿' : 'Next chalkboard'}
-                      className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-lg border border-[#F3DF87]/35 bg-[#152820]/85 text-[#F4F1EA] backdrop-blur-sm transition-colors hover:bg-[#F3DF87] hover:text-[#152820] sm:h-9 sm:w-9"
+                      className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-lg border border-white/20 bg-black/35 text-[#F4F1EA] backdrop-blur-sm transition-colors hover:border-[#F3DF87] hover:bg-[#F3DF87] hover:text-[#101B22] sm:h-9 sm:w-9"
                     >
                       <ChevronRight className="h-4 w-4" aria-hidden />
                     </button>
@@ -474,10 +460,10 @@ function HeroStatsResearchSectionComponent({
               </div>
 
               {/* 底部平齊檔案圖說條 */}
-              <div className="flex items-center justify-between gap-4 border-t border-[#2E5243]/60 bg-[#152820] px-5 py-4">
+              <div className="flex items-center justify-between gap-4 border-t border-[#F3DF87]/22 bg-gradient-to-r from-[#0D1820] via-[#11202A] to-[#0D1820] px-5 py-4">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                    <span className="font-mono text-[11px] font-medium tracking-[0.1em] text-[#BFD3C8]">
+                    <span className="font-mono text-[11px] font-medium tracking-[0.1em] text-white/70">
                       {isZh ? '講堂實景推導' : 'LIVE LECTURE'}
                     </span>
                     <span className="text-sm font-semibold leading-snug text-[#F4F1EA]">
@@ -497,7 +483,7 @@ function HeroStatsResearchSectionComponent({
 
                 <div className="flex shrink-0 items-center gap-2">
                   {heroChalkboards.length > 1 ? (
-                    <span className="font-mono text-xs text-[#BFD3C8] [font-variant-numeric:tabular-nums]">
+                    <span className="font-mono text-xs text-white/70 [font-variant-numeric:tabular-nums]">
                       {safeSlideIdx + 1}/{heroChalkboards.length}
                     </span>
                   ) : null}
@@ -510,7 +496,7 @@ function HeroStatsResearchSectionComponent({
                       }}
                       aria-label={isZh ? '全螢幕檢視黑板原圖' : 'View chalkboard in full screen'}
                       title={isZh ? '放大檢視原圖' : 'Enlarge plate'}
-                      className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#3B6251]/80 bg-[#1B3329] text-[#F4F1EA] transition-colors hover:border-[#F3DF87] hover:bg-[#F3DF87] hover:text-[#152820] sm:h-8 sm:w-8"
+                      className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/20 bg-black/35 text-[#F4F1EA] transition-colors hover:border-[#F3DF87] hover:bg-[#F3DF87] hover:text-[#101B22] sm:h-8 sm:w-8"
                     >
                       <ZoomIn className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden />
                     </button>
@@ -689,8 +675,9 @@ function HeroStatsResearchSectionComponent({
       {/* BAND 02 · 滿版講堂深色展廳 — 隨五大領域與晝夜主題平滑變化的低干擾氛圍背景與超細線物理藍圖 */}
       <section
         id={hasChalkboardGallery ? 'chalkboards' : 'research'}
-        className="relative scroll-mt-16 overflow-hidden border-t border-white/12 bg-[#0D161B] pb-24 pt-20 text-[#F4F1EA] md:pb-28 md:pt-24"
+        className="relative scroll-mt-16 overflow-hidden bg-[#0D161B] pb-24 pt-24 text-[#F4F1EA] md:pb-28 md:pt-28"
       >
+        <SectionInterlockSeam variant="hero-to-research" />
         <ResearchHallBackdrop
           domainIndex={selectedStageIdx}
           backdropRef={hallBackdropRef}

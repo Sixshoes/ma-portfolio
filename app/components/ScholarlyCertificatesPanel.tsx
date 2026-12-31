@@ -109,7 +109,7 @@ function ScholarlyCertificatesPanelComponent({
                     delay: reduceMotion ? 0 : idx * 0.06,
                     ease: EDITORIAL_EASE,
                   }}
-                  className="flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--app-rule)]/60 bg-[var(--app-surface-card)]/90"
+                  className="flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--app-rule)]/70 bg-[var(--app-surface-card)]/95 shadow-[0_22px_48px_-28px_rgba(16,32,44,0.22),inset_0_1px_0_rgba(255,255,255,0.75)] transition-colors duration-300 hover:border-[#C88A2B]/45 dark:shadow-[0_24px_52px_-28px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.05)] dark:hover:border-[#F3DF87]/35"
                 >
                 {/* 典藏證書頁眉線：輕柔紙面分隔與高對比印刷體徽章 */}
                 <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 border-b border-[var(--app-rule)]/60 px-6 py-3.5">

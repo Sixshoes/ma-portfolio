@@ -89,6 +89,24 @@
     radial-gradient(ellipse 55% 45% at 10% 85%, color-mix(in srgb, #C88A2B 6%, transparent), transparent 70%);
 }
 
+/* 極細棉漿典藏紙張微紋理（純 CSS 雙層微點陣，零 SVG 濾鏡運算與零捲動卡頓） */
+.archival-paper-grain {
+  pointer-events: none;
+  opacity: 0.045;
+  background-image:
+    radial-gradient(rgba(20, 23, 26, 0.45) 0.5px, transparent 0.6px),
+    radial-gradient(rgba(200, 138, 43, 0.35) 0.5px, transparent 0.6px);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
+}
+
+[data-theme="dark"] .archival-paper-grain {
+  opacity: 0.05;
+  background-image:
+    radial-gradient(rgba(234, 230, 223, 0.42) 0.5px, transparent 0.6px),
+    radial-gradient(rgba(243, 223, 135, 0.32) 0.5px, transparent 0.6px);
+}
+
 /* 講堂深墨綠黑板自然粉筆霧暈質感 */
 .chalkboard-hall-bg {
   background-color: #1B3329;
@@ -295,6 +313,11 @@ html {
 .animate-marquee {
   animation: marquee-drift 42s linear infinite;
   will-change: transform;
+}
+
+.equation-marquee {
+  mask-image: linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%);
 }
 
 .equation-marquee:hover .animate-marquee,
