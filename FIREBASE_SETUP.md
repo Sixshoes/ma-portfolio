@@ -59,4 +59,5 @@ ELSEVIER_API_KEY=""
 
 - **補圖超方便**：在 `/admin` 點「**缺圖**」篩選即可列出目前缺少圖片的論文，點「編輯」直接把截圖拖進上傳框即可自動轉成輕量 WebP 並上線。
 - **定期備份**：隨時可在 `/admin` 點「**匯出備份 JSON**」下載整份資料庫留存。
+- **流量監測規則**：`firestore.rules` 已內建 `analyticsDaily` 每日彙總規則，供 `/admin` 的「**流量監測**」分頁讀取國家、來源網域、裝置類型與每日造訪趨勢。更新程式碼後，請把最新 [`firestore.rules`](./firestore.rules) 貼入 Firebase Console → Firestore Database → Rules 並按「發布」；Vercel 官方 Web Analytics 與 Speed Insights 則會獨立自動收集，不需額外設定。
 - **費用安全**：因採用單一彙總文件 + Next.js ISR 快取，公開訪客**不會**直接打 Firestore，全站每日讀取次數通常不到免費額度（50,000 次/天）的 0.1%。

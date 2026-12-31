@@ -1,0 +1,537 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Activity,
+  ExternalLink,
+  Globe2,
+  Loader2,
+  Monitor,
+  RefreshCw,
+  ShieldAlert,
+  Smartphone,
+  Tablet,
+  TrendingDown,
+  TrendingUp,
+} from 'lucide-react';
+import {
+  aggregateDailyTraffic,
+  type DailyTrafficDoc,
+  type DeviceBucket,
+} from '@/lib/analytics';
+import { loadAnalyticsDailyFromFirestore } from '@/lib/firebase';
+
+type TrafficAnalyticsTabProps = {
+  onToast: (type: 'ok' | 'err', text: string) => void;
+};
+
+type RangeOption = 7 | 30 | 90;
+
+const VERCEL_ANALYTICS_URL = 'https://vercel.com/sixshoes-projects/ma-portfolio/analytics';
+
+const DEVICE_META: Record<
+  DeviceBucket,
+  { icon: React.ComponentType<{ className?: string }>; color: string }
+> = {
+  desktop: { icon: Monitor, color: '#0F4C81' },
+  mobile: { icon: Smartphone, color: '#2E6F5E' },
+  tablet: { icon: Tablet, color: '#C88A2B' },
+};
+
+/**
+ * 後台「流量監測」分頁：
+ * 整合 Vercel Web Analytics 捷徑與站內 Firestore 第一方隱私友善統計（國家、來源、裝置、每日趨勢）。
+ */
+export function TrafficAnalyticsTab({ onToast }: TrafficAnalyticsTabProps) {
+  const [rangeDays, setRangeDays] = useState<RangeOption>(30);
+  const [docs, setDocs] = useState<DailyTrafficDoc[]>([]);
+  const [loadState, setLoadState] = useState<'loading' | 'loaded' | 'rules_pending' | 'error'>(
+    'loading',
+  );
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [isSendingTest, setIsSendingTest] = useState(false);
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
+  const fetchTraffic = useCallback(async () => {
+    setLoadState('loading');
+    setErrorMessage(null);
+    try {
+      const loaded = await loadAnalyticsDailyFromFirestore(180);
+      setDocs(loaded);
+      setLastSyncedAt(new Date().toLocaleTimeString('zh-TW', { hour12: false }));
+      setLoadState('loaded');
+    } catch (err) {
+      const code =
+        err && typeof err === 'object' && 'code' in err
+          ? String((err as { code?: unknown }).code ?? '')
+          : '';
+      const msg = err instanceof Error ? err.message : String(err);
+      if (code === 'permission-denied' || /permission/i.test(msg)) {
+        setLoadState('rules_pending');
+        setErrorMessage('Firestore 尚未發布最新版 analyticsDaily 安全規則，因此後台暫時無法讀取流量彙總資料。');
+      } else {
+        setLoadState('error');
+        setErrorMessage(msg);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchTraffic();
+  }, [fetchTraffic]);
+
+  const handleSendTestVisit = useCallback(async () => {
+    setIsSendingTest(true);
+    try {
+      const res = await fetch('/api/analytics/collect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ referrer: '', isNewVisitor: true }),
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        reason?: string;
+        skipped?: string;
+      };
+
+      if (res.status === 200 && body.ok) {
+        onToast('ok', '已成功寫入一筆測試造訪紀錄，並同步更新下方報表。');
+        await fetchTraffic();
+      } else if (body.reason === 'rules_pending') {
+        onToast('err', 'Firestore 規則尚未更新：請先於 Firebase Console 發布最新版 firestore.rules。');
+        setLoadState('rules_pending');
+      } else if (body.skipped === 'unconfigured') {
+        onToast('err', '尚未設定 Firebase 環境變數，無法寫入第一方流量紀錄。');
+      } else {
+        onToast('err', `測試寫入尚未完成（狀態碼 ${res.status}）。`);
+      }
+    } catch (err) {
+      onToast('err', `送出測試造訪失敗：${err instanceof Error ? err.message : '網路錯誤'}`);
+    } finally {
+      setIsSendingTest(false);
+    }
+  }, [fetchTraffic, onToast]);
+
+  const summary = useMemo(
+    () => aggregateDailyTraffic(docs, rangeDays),
+    [docs, rangeDays],
+  );
+
+  const maxDailyPv = useMemo(
+    () => Math.max(1, ...summary.dailySeries.map((pt) => pt.pageviews)),
+    [summary.dailySeries],
+  );
+
+  const hoveredPoint =
+    hoveredIdx !== null ? summary.dailySeries[hoveredIdx] ?? null : null;
+
+  const deviceTotal = summary.devices.reduce((acc, d) => acc + d.count, 0);
+
+  return (
+    <div className="space-y-6">
+      {/* 控制列：時間區間、重新整理、測試造訪與 Vercel 官方儀表板 */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DCE2E8] bg-white px-5 py-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div
+            role="group"
+            aria-label="選擇流量統計時間區間"
+            className="inline-flex rounded-lg border border-[#DCE2E8] bg-[#F6F7F8] p-0.5"
+          >
+            {([7, 30, 90] as const).map((days) => (
+              <button
+                key={days}
+                type="button"
+                aria-pressed={rangeDays === days}
+                onClick={() => {
+                  setHoveredIdx(null);
+                  setRangeDays(days);
+                }}
+                className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  rangeDays === days
+                    ? 'bg-[#0F4C81] text-white'
+                    : 'text-[#475569] hover:text-[#11161C]'
+                }`}
+              >
+                近 {days} 天
+              </button>
+            ))}
+          </div>
+
+          {lastSyncedAt ? (
+            <span className="font-mono text-xs text-[#5A6775] [font-variant-numeric:tabular-nums]">
+              最後更新 {lastSyncedAt}
+            </span>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={isSendingTest}
+            onClick={() => void handleSendTestVisit()}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#C88A2B]/50 bg-[#FFF9ED] px-3.5 py-2 text-xs font-semibold text-[#7A4B08] transition-colors hover:border-[#C88A2B] hover:bg-[#FDF0D4] disabled:opacity-50"
+          >
+            {isSendingTest ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Activity className="h-3.5 w-3.5" />
+            )}
+            送出測試造訪
+          </button>
+
+          <button
+            type="button"
+            disabled={loadState === 'loading'}
+            onClick={() => void fetchTraffic()}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#C5CFD8] bg-white px-3.5 py-2 text-xs font-medium text-[#11161C] transition-colors hover:border-[#0F4C81] hover:text-[#0F4C81] disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loadState === 'loading' ? 'animate-spin' : ''}`} />
+            重新整理
+          </button>
+
+          <a
+            href={VERCEL_ANALYTICS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#11161C] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0F4C81]"
+          >
+            Vercel 官方分析後台
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        </div>
+      </div>
+
+      {/* 狀態：Firestore 安全規則尚未發布導引 */}
+      {loadState === 'rules_pending' ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="max-w-3xl space-y-2">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-amber-900">
+                <ShieldAlert className="h-5 w-5 shrink-0 text-amber-700" />
+                尚須發布最新版 firestore.rules 以啟用站內報表
+              </h2>
+              <p className="text-sm leading-relaxed text-amber-800">
+                {errorMessage}
+              </p>
+              <ol className="list-decimal space-y-1 pl-5 text-sm text-amber-900">
+                <li>開啟 Firebase Console 進入 Firestore Database 的 Rules 分頁。</li>
+                <li>貼入本專案根目錄更新後的 firestore.rules 並按「發布」。</li>
+                <li>回到此處點擊「重新檢查」或「送出測試造訪」即可看見即時數據。</li>
+              </ol>
+              <p className="text-xs text-amber-800">
+                同時 Vercel Web Analytics 與 Speed Insights 已部署完成，無須等待規則發布即可在 Vercel 官方分析後台累積資料。
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void fetchTraffic()}
+              className="inline-flex items-center gap-1.5 rounded-md border border-amber-300 bg-white px-4 py-2 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-100"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              重新檢查
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {loadState === 'error' ? (
+        <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+          讀取流量資料失敗：{errorMessage}
+        </div>
+      ) : null}
+
+      {/* 四欄核心流量指標 */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="rounded-xl border border-[#DCE2E8] bg-white px-5 py-4">
+          <div className="text-xs font-medium text-[#5A6775]">
+            近 {rangeDays} 天總瀏覽人次
+          </div>
+          <div className="mt-1.5 flex items-baseline gap-2.5">
+            <span className="font-mono text-3xl font-semibold text-[#11161C] [font-variant-numeric:tabular-nums]">
+              {loadState === 'loading' ? '—' : summary.totalPageviews.toLocaleString('en-US')}
+            </span>
+            {loadState === 'loaded' && summary.deltaPct !== null ? (
+              <span
+                className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold [font-variant-numeric:tabular-nums] ${
+                  summary.deltaPct >= 0
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : 'bg-red-50 text-red-700'
+                }`}
+              >
+                {summary.deltaPct >= 0 ? (
+                  <TrendingUp className="h-3 w-3" />
+                ) : (
+                  <TrendingDown className="h-3 w-3" />
+                )}
+                {summary.deltaPct >= 0 ? `+${summary.deltaPct}%` : `${summary.deltaPct}%`}
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[#DCE2E8] bg-white px-5 py-4">
+          <div className="text-xs font-medium text-[#5A6775]">
+            近 {rangeDays} 天獨立訪客
+          </div>
+          <div className="mt-1.5 font-mono text-3xl font-semibold text-[#0F4C81] [font-variant-numeric:tabular-nums]">
+            {loadState === 'loading' ? '—' : summary.totalVisitors.toLocaleString('en-US')}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[#DCE2E8] bg-white px-5 py-4">
+          <div className="text-xs font-medium text-[#5A6775]">今日造訪人次</div>
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="font-mono text-3xl font-semibold text-[#11161C] [font-variant-numeric:tabular-nums]">
+              {loadState === 'loading' ? '—' : summary.todayPageviews.toLocaleString('en-US')}
+            </span>
+            {loadState === 'loaded' ? (
+              <span className="font-mono text-xs text-[#5A6775] [font-variant-numeric:tabular-nums]">
+                訪客 {summary.todayVisitors}
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[#DCE2E8] bg-white px-5 py-4">
+          <div className="text-xs font-medium text-[#5A6775]">主要來源國與海外佔比</div>
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="truncate text-2xl font-semibold text-[#1B3329]">
+              {loadState === 'loading'
+                ? '—'
+                : summary.topCountry
+                  ? summary.topCountry.label
+                  : '尚無資料'}
+            </span>
+            {loadState === 'loaded' && summary.totalPageviews > 0 ? (
+              <span className="shrink-0 font-mono text-xs text-[#5A6775] [font-variant-numeric:tabular-nums]">
+                海外 {summary.internationalPct}%
+              </span>
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      {/* 每日瀏覽與獨立訪客趨勢長條圖 */}
+      <div className="rounded-xl border border-[#DCE2E8] bg-white p-5 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-[#11161C]">
+              每日造訪趨勢
+            </h2>
+            <p className="mt-0.5 text-xs text-[#5A6775]">
+              {hoveredPoint
+                ? `${hoveredPoint.date} · 瀏覽人次 ${hoveredPoint.pageviews} · 獨立訪客 ${hoveredPoint.visitors}`
+                : '滑過或聚焦長條可查看當日瀏覽人次與獨立訪客，以台灣時區計算'}
+            </p>
+          </div>
+          <div className="flex items-center gap-4 text-xs text-[#475569]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-sm bg-[#B8CFE2]" />
+              瀏覽人次
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-sm bg-[#0F4C81]" />
+              獨立訪客
+            </span>
+          </div>
+        </div>
+
+        {loadState === 'loaded' && summary.totalPageviews === 0 ? (
+          <div className="flex h-48 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-4 text-center">
+            <Globe2 className="h-6 w-6 text-[#64748B]" />
+            <p className="text-sm font-medium text-[#334155]">
+              目前尚未收到第一方造訪紀錄
+            </p>
+            <p className="text-xs text-[#64748B]">
+              正式站上線後會自動統計每位真實訪客，也可以先按右上角「送出測試造訪」確認管線運作正常。
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto pb-1">
+            <div
+              className="flex h-52 items-end gap-[3px] border-b border-[#DCE2E8] pt-4"
+              style={{ minWidth: rangeDays === 90 ? '680px' : '100%' }}
+              role="img"
+              aria-label={`近 ${rangeDays} 天每日瀏覽人次與獨立訪客長條圖`}
+            >
+              {summary.dailySeries.map((pt, idx) => {
+                const pvHeightPct =
+                  pt.pageviews > 0 ? Math.max(4, Math.round((pt.pageviews / maxDailyPv) * 100)) : 0;
+                const uvHeightPct =
+                  pt.visitors > 0 ? Math.max(4, Math.round((pt.visitors / maxDailyPv) * 100)) : 0;
+                const isHovered = hoveredIdx === idx;
+                return (
+                  <button
+                    key={pt.date}
+                    type="button"
+                    onMouseEnter={() => setHoveredIdx(idx)}
+                    onMouseLeave={() => setHoveredIdx(null)}
+                    onFocus={() => setHoveredIdx(idx)}
+                    onBlur={() => setHoveredIdx(null)}
+                    aria-label={`${pt.date}：瀏覽 ${pt.pageviews} 次，獨立訪客 ${pt.visitors} 人`}
+                    className={`group relative flex h-full flex-1 items-end justify-center rounded-t-sm transition-colors focus-visible:outline-2 focus-visible:outline-[#0F4C81] ${
+                      isHovered ? 'bg-[#0F4C81]/[0.06]' : 'hover:bg-[#0F4C81]/[0.04]'
+                    }`}
+                  >
+                    {pvHeightPct > 0 ? (
+                      <span
+                        className="relative flex w-[78%] max-w-[34px] items-end justify-center rounded-t-sm bg-[#B8CFE2] transition-colors group-hover:bg-[#93B8D8]"
+                        style={{ height: `${pvHeightPct}%` }}
+                      >
+                        {uvHeightPct > 0 ? (
+                          <span
+                            className="w-full rounded-t-sm bg-[#0F4C81]"
+                            style={{
+                              height: `${Math.min(100, Math.round((pt.visitors / Math.max(1, pt.pageviews)) * 100))}%`,
+                            }}
+                          />
+                        ) : null}
+                      </span>
+                    ) : (
+                      <span className="h-[2px] w-[78%] max-w-[34px] rounded-full bg-[#E2E8F0]" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-2 flex items-center justify-between font-mono text-[11px] text-[#5A6775] [font-variant-numeric:tabular-nums]">
+              <span>{summary.dailySeries[0]?.shortLabel ?? ''}</span>
+              <span>
+                {summary.dailySeries[Math.floor(summary.dailySeries.length / 2)]?.shortLabel ?? ''}
+              </span>
+              <span>{summary.dailySeries[summary.dailySeries.length - 1]?.shortLabel ?? ''}</span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 三欄細分報表：國家／地區、來源網域、裝置類型 */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        {/* 國家與地區 */}
+        <section className="rounded-xl border border-[#DCE2E8] bg-white p-5">
+          <h3 className="mb-4 text-sm font-semibold text-[#11161C]">
+            國家與地區分佈
+          </h3>
+          {summary.countries.length === 0 ? (
+            <p className="py-8 text-center text-xs text-[#64748B]">尚無國家來源紀錄</p>
+          ) : (
+            <div className="space-y-3">
+              {summary.countries.map((item) => (
+                <div key={item.key} className="space-y-1">
+                  <div className="flex items-baseline justify-between gap-2 text-xs">
+                    <span className="flex min-w-0 items-center gap-2 font-medium text-[#1E293B]">
+                      <span className="shrink-0 rounded bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#475569]">
+                        {item.code === 'UNKNOWN' ? 'LOC' : item.code}
+                      </span>
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    <span className="shrink-0 font-mono text-[#475569] [font-variant-numeric:tabular-nums]">
+                      {item.count} · {item.pct}%
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EEF2F6]">
+                    <div
+                      className="h-full rounded-full bg-[#0F4C81]"
+                      style={{ width: `${Math.max(3, Math.min(100, item.pct))}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* 來源網域 */}
+        <section className="rounded-xl border border-[#DCE2E8] bg-white p-5">
+          <h3 className="mb-4 text-sm font-semibold text-[#11161C]">
+            來源網域分佈
+          </h3>
+          {summary.referrers.length === 0 ? (
+            <p className="py-8 text-center text-xs text-[#64748B]">尚無來源網域紀錄</p>
+          ) : (
+            <div className="space-y-3">
+              {summary.referrers.map((item) => (
+                <div key={item.key} className="space-y-1">
+                  <div className="flex items-baseline justify-between gap-2 text-xs">
+                    <span
+                      className="truncate font-medium text-[#1E293B]"
+                      title={item.label}
+                    >
+                      {item.label}
+                    </span>
+                    <span className="shrink-0 font-mono text-[#475569] [font-variant-numeric:tabular-nums]">
+                      {item.count} · {item.pct}%
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EEF2F6]">
+                    <div
+                      className="h-full rounded-full bg-[#2E6F5E]"
+                      style={{ width: `${Math.max(3, Math.min(100, item.pct))}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* 裝置類型 */}
+        <section className="rounded-xl border border-[#DCE2E8] bg-white p-5">
+          <h3 className="mb-4 text-sm font-semibold text-[#11161C]">
+            裝置類型分佈
+          </h3>
+          {deviceTotal === 0 ? (
+            <p className="py-8 text-center text-xs text-[#64748B]">尚無裝置分佈紀錄</p>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex h-3 w-full overflow-hidden rounded-full bg-[#EEF2F6]">
+                {summary.devices.map((d) =>
+                  d.count > 0 ? (
+                    <div
+                      key={d.key}
+                      style={{
+                        width: `${d.pct}%`,
+                        backgroundColor: DEVICE_META[d.key].color,
+                      }}
+                      title={`${d.label} ${d.pct}%`}
+                    />
+                  ) : null,
+                )}
+              </div>
+
+              <div className="divide-y divide-[#EEF2F6]">
+                {summary.devices.map((d) => {
+                  const Icon = DEVICE_META[d.key].icon;
+                  return (
+                    <div
+                      key={d.key}
+                      className="flex items-center justify-between py-2.5 text-sm"
+                    >
+                      <span className="flex items-center gap-2.5 font-medium text-[#1E293B]">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full"
+                          style={{ backgroundColor: DEVICE_META[d.key].color }}
+                        />
+                        <Icon className="h-4 w-4 text-[#5A6775]" />
+                        {d.label}
+                      </span>
+                      <span className="font-mono text-xs text-[#475569] [font-variant-numeric:tabular-nums]">
+                        <strong className="text-[#11161C]">{d.count}</strong> · {d.pct}%
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* 隱私與雙軌說明 */}
+      <p className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-xs leading-relaxed text-[#475569]">
+        隱私說明：本報表與 Vercel Web Analytics 均不寫入 Cookie、不追蹤個人身分、也不保存訪客 IP 位址，且已自動過濾搜尋引擎爬蟲與後台管理路徑。國家欄位由 Vercel 邊緣節點自動提供；本機測試時會顯示為「未識別或本機」。
+      </p>
+    </div>
+  );
+}

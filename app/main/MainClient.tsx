@@ -8,6 +8,7 @@ import { vcardData } from '@/lib/impactData';
 import { extractDoiIdentifier, type Publication } from '@/lib/publications';
 import { DEFAULT_CHALKBOARDS, type ChalkboardItem } from '@/lib/chalkboards';
 import { Navbar } from '@/app/components/Navbar';
+import { TrafficTracker } from '@/app/components/TrafficTracker';
 import { ErrorBoundary } from '@/app/components/ErrorBoundary';
 import { HeroStatsResearchSection } from './sections/HeroStatsResearchSection';
 import { useRenderProfiler } from './sections/useRenderProfiler';
@@ -236,6 +237,8 @@ export function MainClient({
         lang={lang}
         onOpenCommandPalette={handleOpenCommandPalette}
       />
+
+      <TrafficTracker />
 
       {hasOpenedPalette || isPaletteOpen ? (
         <CommandPalette

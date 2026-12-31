@@ -35,6 +35,207 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ===============================================================
+    // Assumed Data Model: analyticsDaily/{dateId}
+    // ===============================================================
+    // Document ID: YYYY-MM-DD (Taipei date key, e.g., '2026-12-31')
+    // Written via unauthenticated atomic Firestore REST :commit fieldTransforms
+    // from /api/analytics/collect (no IP, cookie, or PII stored).
+    // Fields (all required, no extraneous fields allowed):
+    //   - pageviews: int (required, 1 on create, strictly prev + 1 on update)
+    //   - visitors:  int (required, 0 or 1 on create, prev <= next <= prev + 1 on update)
+    //   - devices:   map (required, keys subset of ['desktop', 'mobile', 'tablet'], int counts)
+    //   - countries: map (required, keys match ^([A-Z]{2}|UNKNOWN)$, max 120 keys, int counts)
+    //   - referrers: map (required, keys match ^[a-z0-9_-]{1,48}$, max 120 keys, int counts)
+    //   - updatedAt: timestamp (required, must equal request.time / REQUEST_TIME)
+    // ===============================================================
+
+    function isValidAnalyticsDateId(dateId) {
+      return dateId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function hasValidAnalyticsBaseFields(data) {
+      return data.keys().hasAll([
+          'pageviews',
+          'visitors',
+          'devices',
+          'countries',
+          'referrers',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'pageviews',
+          'visitors',
+          'devices',
+          'countries',
+          'referrers',
+          'updatedAt'
+        ])
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    // 僅在確認 m is map && m.size() == 1 後呼叫，避免 let 提前對空或非 map 求值
+    function hasSingleValidEntry(m, keyPattern) {
+      let k = m.keys()[0];
+      return k is string
+        && k.matches(keyPattern)
+        && m[k] is int
+        && m[k] == 1;
+    }
+
+    function isValidSingleEntryMap(m, keyPattern) {
+      return m is map
+        && m.size() == 1
+        && hasSingleValidEntry(m, keyPattern);
+    }
+
+    // devices 僅允許固定 3 個 key，可逐一精確驗證每次新增=1或遞增<=1
+    function isValidFixedKeyDelta(before, after, key) {
+      return !(key in after)
+        || (
+          after[key] is int
+          && (
+            (!(key in before) && after[key] == 1)
+            || (
+              (key in before)
+              && before[key] is int
+              && (after[key] == before[key] || after[key] == before[key] + 1)
+            )
+          )
+        );
+    }
+
+    function isValidDeviceMapDelta(before, after) {
+      let d = after.diff(before);
+      return after.keys().hasOnly(['desktop', 'mobile', 'tablet'])
+        && d.removedKeys().size() == 0
+        && d.affectedKeys().size() <= 1
+        && isValidFixedKeyDelta(before, after, 'desktop')
+        && isValidFixedKeyDelta(before, after, 'mobile')
+        && isValidFixedKeyDelta(before, after, 'tablet');
+    }
+
+    function isValidDeviceMapUpdate(before, after) {
+      return before is map
+        && after is map
+        && isValidDeviceMapDelta(before, after);
+    }
+
+    // 僅在 diff.addedKeys().size() == 1 && diff.changedKeys().size() == 0 後呼叫
+    function isValidAddedMapKey(before, after, keyPattern) {
+      let k = after.keys().removeAll(before.keys())[0];
+      return k is string
+        && k.matches(keyPattern)
+        && after[k] is int
+        && after[k] == 1;
+    }
+
+    // Firestore Rules CEL 無 map 迴圈與 changedKeys() 轉 List 方法；
+    // 改以 removeAll 比較更新前後 values 差異，阻擋非整數型別替換、遞減與超額跳增。
+    // 已知限制：若被修改 key 的舊值與新值皆與 map 中其他 key 重複，CEL 無法精確判斷該單一 key 增量是否為 +1。
+    function isValidSingleValueIncrement(beforeVals, afterVals) {
+      let addedVals = afterVals.removeAll(beforeVals);
+      let removedVals = beforeVals.removeAll(afterVals);
+      return (
+          addedVals.size() == 1
+          && removedVals.size() == 1
+          && removedVals[0] is int
+          && addedVals[0] is int
+          && addedVals[0] == removedVals[0] + 1
+        )
+        || (
+          addedVals.size() == 1
+          && removedVals.size() == 0
+          && addedVals[0] is int
+          && addedVals[0] >= 1
+          && (addedVals[0] - 1) in beforeVals
+        )
+        || (
+          addedVals.size() == 0
+          && removedVals.size() == 1
+          && removedVals[0] is int
+          && (removedVals[0] + 1) in beforeVals
+        )
+        || (
+          addedVals.size() == 0
+          && removedVals.size() == 0
+        );
+    }
+
+    function isValidDynamicMapDelta(before, after, keyPattern, maxKeys) {
+      let d = after.diff(before);
+      let affectedCount = d.affectedKeys().size();
+      let addedCount = d.addedKeys().size();
+      let changedCount = d.changedKeys().size();
+      return after.size() <= maxKeys
+        && d.removedKeys().size() == 0
+        && affectedCount <= 1
+        && (
+          affectedCount == 0
+          || (
+            addedCount == 1
+            && changedCount == 0
+            && isValidAddedMapKey(before, after, keyPattern)
+          )
+          || (
+            addedCount == 0
+            && changedCount == 1
+            && isValidSingleValueIncrement(before.values(), after.values())
+          )
+        );
+    }
+
+    function isValidDynamicMapUpdate(before, after, keyPattern, maxKeys) {
+      return before is map
+        && after is map
+        && isValidDynamicMapDelta(before, after, keyPattern, maxKeys);
+    }
+
+    function isValidAnalyticsCreate(dateId, data) {
+      return isValidAnalyticsDateId(dateId)
+        && hasValidAnalyticsBaseFields(data)
+        && data.pageviews is int
+        && data.pageviews == 1
+        && data.visitors is int
+        && (data.visitors == 0 || data.visitors == 1)
+        && isValidSingleEntryMap(data.devices, '^(desktop|mobile|tablet)$')
+        && data.devices.keys().hasOnly(['desktop', 'mobile', 'tablet'])
+        && isValidSingleEntryMap(data.countries, '^([A-Z]{2}|UNKNOWN)$')
+        && isValidSingleEntryMap(data.referrers, '^[a-z0-9_-]{1,48}$');
+    }
+
+    function isValidAnalyticsUpdate(dateId, prev, data) {
+      return isValidAnalyticsDateId(dateId)
+        && hasValidAnalyticsBaseFields(data)
+        && 'pageviews' in prev
+        && prev.pageviews is int
+        && prev.pageviews >= 0
+        && data.pageviews is int
+        && data.pageviews == prev.pageviews + 1
+        && 'visitors' in prev
+        && prev.visitors is int
+        && prev.visitors >= 0
+        && data.visitors is int
+        && data.visitors >= prev.visitors
+        && data.visitors <= prev.visitors + 1
+        && 'devices' in prev
+        && isValidDeviceMapUpdate(prev.devices, data.devices)
+        && 'countries' in prev
+        && isValidDynamicMapUpdate(prev.countries, data.countries, '^([A-Z]{2}|UNKNOWN)$', 120)
+        && 'referrers' in prev
+        && isValidDynamicMapUpdate(prev.referrers, data.referrers, '^[a-z0-9_-]{1,48}$', 120);
+    }
+
+    // 隱私友善第一方流量每日彙總：僅管理者可讀取，禁止刪除；
+    // 允許匿名寫入（供 /api/analytics/collect 原子遞增），但嚴格限制欄位、格式與每次 +1 增量
+    match /analyticsDaily/{dateId} {
+      allow read: if isAdmin();
+      allow create: if isValidAnalyticsCreate(dateId, request.resource.data);
+      allow update: if isValidAnalyticsUpdate(dateId, resource.data, request.resource.data);
+      allow delete: if false;
+    }
+
     // 其他路徑一律預設拒絕
     match /{document=**} {
       allow read, write: if false;

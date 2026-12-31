@@ -4,8 +4,14 @@ import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, type Auth } from 'firebase/auth';
 import {
   getFirestore,
+  collection,
   doc,
+  documentId,
   getDoc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
   setDoc,
   type Firestore,
 } from 'firebase/firestore';
@@ -17,11 +23,13 @@ import {
   type FirebaseStorage,
 } from 'firebase/storage';
 import {
+  ANALYTICS_DAILY_COLLECTION,
   CHALKBOARDS_DOC_ID,
   PUBLICATIONS_COLLECTION,
   PUBLICATIONS_DOC_ID,
   STORAGE_CHALKBOARDS_PREFIX,
 } from '@/lib/constants';
+import type { DailyTrafficDoc, DeviceBucket } from '@/lib/analytics';
 import {
   normalizeChalkboardsFromJson,
   type ChalkboardItem,
@@ -440,4 +448,65 @@ export async function uploadChalkboardImage(
 
   const downloadUrl = await getDownloadURL(storageRef);
   return { downloadUrl, id: safeId };
+}
+
+function normalizeNumberMap(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== 'object') return {};
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
+      out[k] = Math.floor(v);
+    }
+  }
+  return out;
+}
+
+/**
+ * 讀取近 N 天（預設 180 天，足以支援 90 天區間與前期對比）之網站流量每日彙總文件。
+ */
+export async function loadAnalyticsDailyFromFirestore(maxDays = 180): Promise<DailyTrafficDoc[]> {
+  const { db } = getFirebaseServices();
+  const q = query(
+    collection(db, ANALYTICS_DAILY_COLLECTION),
+    orderBy(documentId(), 'desc'),
+    limit(Math.max(7, Math.min(365, Math.floor(maxDays)))),
+  );
+  const snap = await getDocs(q);
+
+  const docs: DailyTrafficDoc[] = [];
+  snap.forEach((docSnap) => {
+    const id = docSnap.id;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(id)) return;
+    const raw = docSnap.data() as Record<string, unknown>;
+    const rawDevices = normalizeNumberMap(raw.devices);
+    const devices: Partial<Record<DeviceBucket, number>> = {
+      desktop: rawDevices.desktop ?? 0,
+      mobile: rawDevices.mobile ?? 0,
+      tablet: rawDevices.tablet ?? 0,
+    };
+    const updatedAt =
+      raw.updatedAt && typeof (raw.updatedAt as { toDate?: () => Date }).toDate === 'function'
+        ? (raw.updatedAt as { toDate: () => Date }).toDate().toISOString()
+        : typeof raw.updatedAt === 'string'
+          ? raw.updatedAt
+          : undefined;
+
+    docs.push({
+      date: id,
+      pageviews:
+        typeof raw.pageviews === 'number' && Number.isFinite(raw.pageviews)
+          ? Math.max(0, Math.floor(raw.pageviews))
+          : 0,
+      visitors:
+        typeof raw.visitors === 'number' && Number.isFinite(raw.visitors)
+          ? Math.max(0, Math.floor(raw.visitors))
+          : 0,
+      devices,
+      countries: normalizeNumberMap(raw.countries),
+      referrers: normalizeNumberMap(raw.referrers),
+      updatedAt,
+    });
+  });
+
+  return docs;
 }

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import {
   AlertTriangle,
+  BarChart3,
   CheckCircle2,
   CloudDownload,
   Download,
@@ -38,10 +39,11 @@ import {
 } from '@/lib/firebase';
 import { PublicationEditorModal } from './PublicationEditorModal';
 import { ChalkboardManagerTab } from './ChalkboardManagerTab';
+import { TrafficAnalyticsTab } from './TrafficAnalyticsTab';
 
 type AdminFilter = 'all' | 'starred' | 'highCited' | 'missingCover';
 type AdminSort = 'newest' | 'citations' | 'title';
-type AdminSectionTab = 'publications' | 'chalkboards';
+type AdminSectionTab = 'publications' | 'chalkboards' | 'analytics';
 type DataLoadState = 'idle' | 'loading' | 'loaded' | 'error';
 
 const PAGE_SIZE = 25;
@@ -759,6 +761,18 @@ export function AdminDashboard() {
         >
           黑板手稿相簿（Chalkboards）
         </button>
+        <button
+          type="button"
+          onClick={() => handleSwitchSectionTab('analytics')}
+          className={`inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
+            sectionTab === 'analytics'
+              ? 'bg-[#0F4C81] text-white'
+              : 'border border-[#DCE2E8] bg-white text-[#5A6775] hover:border-[#0F4C81] hover:text-[#0F4C81]'
+          }`}
+        >
+          <BarChart3 className="h-4 w-4" />
+          流量監測（Analytics）
+        </button>
       </div>
 
       {sectionTab === 'chalkboards' ? (
@@ -768,6 +782,8 @@ export function AdminDashboard() {
           onToast={showToast}
           onDirtyChange={setChalkboardsDirty}
         />
+      ) : sectionTab === 'analytics' ? (
+        <TrafficAnalyticsTab onToast={showToast} />
       ) : (
         <>
           {/* 統計總覽 */}
