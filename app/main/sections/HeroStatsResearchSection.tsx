@@ -19,6 +19,7 @@ import { DomainDonutChart } from '@/app/components/DomainDonutChart';
 import { ChalkboardFallbackGraphic } from '@/app/components/ChalkboardFallbackGraphic';
 import { ChalkboardGallerySection } from '@/app/components/ChalkboardGallerySection';
 import { ThreePhysicsStageShell } from '@/app/components/ThreePhysicsStageShell';
+import { ResearchHallBackdrop } from '@/app/components/ResearchHallBackdrop';
 import { OpticalLatticeBackground } from '@/app/components/OpticalLatticeBackground';
 import { MagneticWrapper } from '@/app/components/InteractiveMotion';
 import {
@@ -169,7 +170,6 @@ function HeroStatsResearchSectionComponent({
     if (!Number.isFinite(numTotal) || numTotal <= 0) return null;
     return Math.round((landmarkPaper.citations / numTotal) * 100);
   }, [landmarkPaper, totalCitations]);
-  const activeStageDomain = domainStats[selectedStageIdx]?.domain ?? domainStats[0]?.domain;
 
   const handleChalkMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
@@ -687,34 +687,17 @@ function HeroStatsResearchSectionComponent({
         </div>
       </section>
 
-      {/* BAND 02 · 滿版講堂深墨綠黑板橫幅 (#1B3329) — 隨領域切換電致變色氛圍光 ＋ 捲動微視差幾何 */}
+      {/* BAND 02 · 滿版講堂深色展廳 — 隨五大領域與晝夜主題平滑變化的低干擾氛圍背景與超細線物理藍圖 */}
       <section
         ref={hallSectionRef}
         id={hasChalkboardGallery ? 'chalkboards' : 'research'}
-        className="chalkboard-hall-bg relative scroll-mt-16 overflow-hidden border-y border-[#2C4E3F] py-20 text-[#F4F1EA] md:py-24"
+        className="relative scroll-mt-16 overflow-hidden border-y border-[#2C4E3F]/85 bg-[#132620] py-20 text-[#F4F1EA] md:py-24"
       >
-        {/* 隨選定領域平滑變化的電致變色氛圍光暈 */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 transition-all duration-700"
-          style={{
-            background: `radial-gradient(ellipse 55% 48% at 72% 48%, ${activeStageDomain?.chalkColor ?? '#F3DF87'}1F, transparent 70%)`,
-          }}
+        <ResearchHallBackdrop
+          domainIndex={selectedStageIdx}
+          scrollParallaxY={hallParallaxY}
+          reduceMotion={Boolean(reduceMotion)}
         />
-
-        {/* 極淡布洛赫球與晶軸幾何粉筆背景（隨捲動產生細微景深視差） */}
-        <motion.svg
-          aria-hidden="true"
-          viewBox="0 0 600 400"
-          style={reduceMotion ? undefined : { y: hallParallaxY }}
-          className="pointer-events-none absolute -right-24 top-6 h-[380px] w-[540px] opacity-[0.11] will-change-transform"
-        >
-          <circle cx="380" cy="200" r="150" fill="none" stroke="#F3DF87" strokeWidth="1" strokeDasharray="4 7" />
-          <ellipse cx="380" cy="200" rx="150" ry="52" fill="none" stroke="#A7C4B8" strokeWidth="0.9" />
-          <ellipse cx="380" cy="200" rx="68" ry="150" fill="none" stroke="#A7C4B8" strokeWidth="0.8" />
-          <line x1="380" y1="24" x2="380" y2="376" stroke="#F3DF87" strokeWidth="0.7" />
-          <line x1="205" y1="200" x2="555" y2="200" stroke="#A7C4B8" strokeWidth="0.7" />
-        </motion.svg>
 
         <div className="relative z-10 mx-auto max-w-6xl px-6">
           {hasChalkboardGallery ? (

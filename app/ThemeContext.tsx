@@ -1,8 +1,19 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 export type ThemeMode = 'light' | 'dark';
+
+export const THEME_WAVE_EVENT = 'ma-theme-wave';
+
+export type ThemeWaveDetail = {
+  x: number;
+  y: number;
+  toDark: boolean;
+  maxRadius: number;
+  duration: number;
+  startTime: number;
+};
 
 type RippleOrigin = {
   clientX: number;
@@ -15,7 +26,43 @@ type ThemeContextValue = {
   toggleTheme: (origin?: RippleOrigin) => void;
 };
 
+type WaveMote = {
+  angle: number;
+  speed: number;
+  swirl: number;
+  drift: number;
+  radius: number;
+  tail: number;
+  color: string;
+};
+
+type HexCenter = {
+  cx: number;
+  cy: number;
+  dist: number;
+  seed: number;
+};
+
+type CelestialStar = {
+  sx: number;
+  sy: number;
+  dist: number;
+  size: number;
+  phase: number;
+  tint: string;
+  bornAt: number | null;
+};
+
 const STORAGE_KEY = 'ma-theme';
+const WAVE_DURATION_MS = 900;
+const HEX_RADIUS = 50;
+const HEX_UNIT_X = Array.from({ length: 6 }, (_, k) => Math.cos((Math.PI / 3) * k) * HEX_RADIUS);
+const HEX_UNIT_Y = Array.from({ length: 6 }, (_, k) => Math.sin((Math.PI / 3) * k) * HEX_RADIUS);
+
+const DARK_MOTE_COLORS = ['#F3DF87', '#6ED3F7', '#FFF5D1', '#9ED4F8'] as const;
+const LIGHT_MOTE_COLORS = ['#FFFDF4', '#F3DF87', '#E6B24C', '#7FB3D5'] as const;
+const NIGHT_STAR_TINTS = ['#FFF6D6', '#9ED4F8', '#F3DF87'] as const;
+const DAY_BOKEH_TINTS = ['#FFF8DF', '#F3DF87', '#FFE8A3'] as const;
 
 const ThemeContext = createContext<ThemeContextValue>({
   theme: 'light',
@@ -23,35 +70,646 @@ const ThemeContext = createContext<ThemeContextValue>({
   toggleTheme: () => {},
 });
 
-let activeWaveEl: HTMLDivElement | null = null;
-let activeWaveAnim: Animation | null = null;
-let activeWaveTimer: number | null = null;
-let activeThemeTimer: number | null = null;
+let activeToken = 0;
+let pendingTheme: ThemeMode | null = null;
+let activeCanvas: HTMLCanvasElement | null = null;
 let activeRafId = 0;
+let activeFlipTimer: number | null = null;
+let activeTransitionEndTimer: number | null = null;
+let nightGlowSprite: HTMLCanvasElement | null = null;
+let dayGlowSprite: HTMLCanvasElement | null = null;
+let eclipseFlareSprite: HTMLCanvasElement | null = null;
+let sunbeamFanSprite: HTMLCanvasElement | null = null;
 
-function cleanupActiveWave() {
+function getGlowSprite(kind: 'night' | 'day'): HTMLCanvasElement {
+  const existing = kind === 'night' ? nightGlowSprite : dayGlowSprite;
+  if (existing) return existing;
+
+  const size = 64;
+  const sprite = document.createElement('canvas');
+  sprite.width = size;
+  sprite.height = size;
+  const sCtx = sprite.getContext('2d');
+  if (sCtx) {
+    const half = size / 2;
+    const g = sCtx.createRadialGradient(half, half, 0, half, half, half);
+    if (kind === 'night') {
+      g.addColorStop(0, 'rgba(255, 250, 224, 1)');
+      g.addColorStop(0.24, 'rgba(243, 223, 135, 0.78)');
+      g.addColorStop(0.55, 'rgba(110, 211, 247, 0.24)');
+      g.addColorStop(1, 'rgba(110, 211, 247, 0)');
+    } else {
+      g.addColorStop(0, 'rgba(255, 253, 242, 1)');
+      g.addColorStop(0.32, 'rgba(255, 236, 168, 0.76)');
+      g.addColorStop(0.66, 'rgba(243, 200, 92, 0.24)');
+      g.addColorStop(1, 'rgba(243, 200, 92, 0)');
+    }
+    sCtx.fillStyle = g;
+    sCtx.fillRect(0, 0, size, size);
+  }
+  if (kind === 'night') nightGlowSprite = sprite;
+  else dayGlowSprite = sprite;
+  return sprite;
+}
+
+function paintTaperedSpike(
+  sCtx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  angle: number,
+  halfLen: number,
+  thickness: number,
+  colorRgb: string,
+  alpha: number,
+) {
+  sCtx.save();
+  sCtx.translate(cx, cy);
+  sCtx.rotate(angle);
+  const grad = sCtx.createLinearGradient(-halfLen, 0, halfLen, 0);
+  grad.addColorStop(0, `rgba(${colorRgb}, 0)`);
+  grad.addColorStop(0.5, `rgba(${colorRgb}, ${alpha.toFixed(3)})`);
+  grad.addColorStop(1, `rgba(${colorRgb}, 0)`);
+  sCtx.fillStyle = grad;
+  sCtx.beginPath();
+  sCtx.moveTo(-halfLen, 0);
+  sCtx.lineTo(0, -thickness * 0.5);
+  sCtx.lineTo(halfLen, 0);
+  sCtx.lineTo(0, thickness * 0.5);
+  sCtx.closePath();
+  sCtx.fill();
+  sCtx.restore();
+}
+
+/** 預先快取日蝕四向變形鏡頭繞射芒刺離屏貼圖，避免每幀重建 LinearGradient */
+function getEclipseFlareSprite(): HTMLCanvasElement {
+  if (eclipseFlareSprite) return eclipseFlareSprite;
+  const w = 560;
+  const h = 320;
+  const cx = w / 2;
+  const cy = h / 2;
+  const sprite = document.createElement('canvas');
+  sprite.width = w;
+  sprite.height = h;
+  const sCtx = sprite.getContext('2d');
+  if (sCtx) {
+    paintTaperedSpike(sCtx, cx, cy, 0, 276, 2.6, '255, 245, 209', 0.9);
+    paintTaperedSpike(sCtx, cx, cy, Math.PI / 2, 152, 2.1, '255, 245, 209', 0.8);
+    paintTaperedSpike(sCtx, cx, cy, Math.PI / 4, 112, 1.5, '127, 200, 248', 0.72);
+    paintTaperedSpike(sCtx, cx, cy, -Math.PI / 4, 112, 1.5, '127, 200, 248', 0.72);
+  }
+  eclipseFlareSprite = sprite;
+  return sprite;
+}
+
+/** 預先快取十二道漸寬晨光光束扇與水平耀斑離屏貼圖，單次 drawImage 取代 14 次漸層配置 */
+function getSunbeamFanSprite(): HTMLCanvasElement {
+  if (sunbeamFanSprite) return sunbeamFanSprite;
+  const size = 512;
+  const half = size / 2;
+  const sprite = document.createElement('canvas');
+  sprite.width = size;
+  sprite.height = size;
+  const sCtx = sprite.getContext('2d');
+  if (sCtx) {
+    for (let i = 0; i < 12; i += 1) {
+      const beamAngle = (i / 12) * Math.PI * 2;
+      const beamLen = i % 2 === 0 ? 252 : 168;
+      const halfSpread = i % 2 === 0 ? 0.068 : 0.048;
+      const endX = half + Math.cos(beamAngle) * beamLen;
+      const endY = half + Math.sin(beamAngle) * beamLen;
+      const beamGrad = sCtx.createLinearGradient(half, half, endX, endY);
+      beamGrad.addColorStop(0, 'rgba(255, 246, 205, 0.3)');
+      beamGrad.addColorStop(0.45, 'rgba(243, 223, 135, 0.11)');
+      beamGrad.addColorStop(1, 'rgba(243, 223, 135, 0)');
+      sCtx.fillStyle = beamGrad;
+      sCtx.beginPath();
+      sCtx.moveTo(half, half);
+      sCtx.lineTo(
+        half + Math.cos(beamAngle - halfSpread) * beamLen,
+        half + Math.sin(beamAngle - halfSpread) * beamLen,
+      );
+      sCtx.lineTo(
+        half + Math.cos(beamAngle + halfSpread) * beamLen,
+        half + Math.sin(beamAngle + halfSpread) * beamLen,
+      );
+      sCtx.closePath();
+      sCtx.fill();
+    }
+    paintTaperedSpike(sCtx, half, half, 0, 248, 2.4, '255, 250, 224', 0.92);
+    paintTaperedSpike(sCtx, half, half, 0, 148, 6.2, '243, 223, 135', 0.38);
+  }
+  sunbeamFanSprite = sprite;
+  return sprite;
+}
+
+function disposeCanvas(canvas: HTMLCanvasElement | null) {
+  if (!canvas) return;
+  canvas.width = 0;
+  canvas.height = 0;
+  canvas.remove();
+}
+
+function cleanupActiveTransition() {
   if (activeRafId) {
     window.cancelAnimationFrame(activeRafId);
     activeRafId = 0;
   }
-  if (activeWaveTimer !== null) {
-    window.clearTimeout(activeWaveTimer);
-    activeWaveTimer = null;
+  if (activeFlipTimer !== null) {
+    window.clearTimeout(activeFlipTimer);
+    activeFlipTimer = null;
   }
-  if (activeWaveAnim) {
-    activeWaveAnim.cancel();
-    activeWaveAnim = null;
+  if (activeTransitionEndTimer !== null) {
+    window.clearTimeout(activeTransitionEndTimer);
+    activeTransitionEndTimer = null;
   }
-  if (activeWaveEl) {
-    activeWaveEl.remove();
-    activeWaveEl = null;
+  if (activeCanvas) {
+    disposeCanvas(activeCanvas);
+    activeCanvas = null;
   }
+  pendingTheme = null;
+  delete document.documentElement.dataset.themeTransitioning;
+}
+
+function resolveOrigin(origin?: RippleOrigin): { x: number; y: number } {
+  if (
+    origin &&
+    Number.isFinite(origin.clientX) &&
+    Number.isFinite(origin.clientY) &&
+    (origin.clientX !== 0 || origin.clientY !== 0)
+  ) {
+    return { x: origin.clientX, y: origin.clientY };
+  }
+  const btn = document.querySelector<HTMLElement>('[data-theme-toggle="true"]');
+  if (btn) {
+    const rect = btn.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      return {
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+      };
+    }
+  }
+  return { x: window.innerWidth - 88, y: 34 };
+}
+
+function dispatchWaveEvent(x: number, y: number, toDark: boolean, maxRadius: number, startTime: number) {
+  window.dispatchEvent(
+    new CustomEvent<ThemeWaveDetail>(THEME_WAVE_EVENT, {
+      detail: {
+        x,
+        y,
+        toDark,
+        maxRadius,
+        duration: WAVE_DURATION_MS,
+        startTime,
+      },
+    }),
+  );
+}
+
+function buildHexCenters(vw: number, vh: number, originX: number, originY: number): HexCenter[] {
+  const dx = HEX_RADIUS * 1.5;
+  const dy = HEX_RADIUS * Math.sqrt(3);
+  const cols = Math.ceil(vw / dx) + 2;
+  const rows = Math.ceil(vh / dy) + 2;
+  const centers: HexCenter[] = [];
+
+  for (let col = -1; col < cols; col += 1) {
+    const cx = col * dx;
+    if (cx < -HEX_RADIUS || cx > vw + HEX_RADIUS) continue;
+    const yOffset = col % 2 !== 0 ? dy / 2 : 0;
+    for (let row = -1; row < rows; row += 1) {
+      const cy = row * dy + yOffset;
+      if (cy < -HEX_RADIUS || cy > vh + HEX_RADIUS) continue;
+      const raw = Math.sin(cx * 12.9898 + cy * 78.233) * 43758.5453;
+      centers.push({
+        cx,
+        cy,
+        dist: Math.hypot(cx - originX, cy - originY),
+        seed: raw - Math.floor(raw),
+      });
+    }
+  }
+  return centers;
+}
+
+function buildWaveMotes(vw: number, vh: number, originX: number, originY: number, toDark: boolean): WaveMote[] {
+  const palette = toDark ? DARK_MOTE_COLORS : LIGHT_MOTE_COLORS;
+  const aimAngle = Math.atan2(vh * 0.5 - originY, vw * 0.45 - originX);
+  const motes: WaveMote[] = [];
+
+  for (let i = 0; i < 18; i += 1) {
+    const spread = ((i / 17) - 0.5) * 2.0 + (Math.random() - 0.5) * 0.14;
+    motes.push({
+      angle: aimAngle + spread,
+      speed: 0.88 + Math.random() * 0.2,
+      swirl: (i % 2 === 0 ? 1 : -1) * (0.08 + Math.random() * 0.08),
+      drift: 0.65 + Math.random() * 0.7,
+      radius: 1.4 + Math.random() * 1.6,
+      tail: 14 + Math.random() * 12,
+      color: palette[i % palette.length],
+    });
+  }
+
+  for (let i = 0; i < 16; i += 1) {
+    motes.push({
+      angle: (i / 16) * Math.PI * 2 + (Math.random() - 0.5) * 0.24,
+      speed: 0.88 + Math.random() * 0.2,
+      swirl: (i % 2 === 0 ? -1 : 1) * (0.07 + Math.random() * 0.09),
+      drift: 0.5 + Math.random() * 0.8,
+      radius: 1.4 + Math.random() * 1.4,
+      tail: 14 + Math.random() * 11,
+      color: palette[(i + 1) % palette.length],
+    });
+  }
+
+  return motes;
+}
+
+function buildCelestialStars(vw: number, vh: number, originX: number, originY: number, toDark: boolean): CelestialStar[] {
+  const tints = toDark ? NIGHT_STAR_TINTS : DAY_BOKEH_TINTS;
+  const margin = 36;
+  const stars: CelestialStar[] = [];
+  for (let i = 0; i < 38; i += 1) {
+    const sx = margin + Math.random() * Math.max(80, vw - margin * 2);
+    const sy = margin + Math.random() * Math.max(80, vh - margin * 2);
+    stars.push({
+      sx,
+      sy,
+      dist: Math.hypot(sx - originX, sy - originY),
+      size: toDark ? 5.5 + Math.random() * 7.5 : 4.5 + Math.random() * 7.5,
+      phase: Math.random() * Math.PI * 2,
+      tint: tints[i % tints.length],
+      bornAt: null,
+    });
+  }
+  return stars;
+}
+
+function appendHexPath(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
+  ctx.moveTo(cx + HEX_UNIT_X[0], cy + HEX_UNIT_Y[0]);
+  for (let k = 1; k < 6; k += 1) {
+    ctx.lineTo(cx + HEX_UNIT_X[k], cy + HEX_UNIT_Y[k]);
+  }
+  ctx.closePath();
+}
+
+function appendFourPointStar(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  outerR: number,
+  innerR: number,
+) {
+  for (let k = 0; k < 8; k += 1) {
+    const r = k % 2 === 0 ? outerR : innerR;
+    const a = (k * Math.PI) / 4;
+    const px = cx + Math.cos(a) * r;
+    const py = cy + Math.sin(a) * r;
+    if (k === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+}
+
+function runElectrochromicCanvas(
+  origin: RippleOrigin | undefined,
+  nextTheme: ThemeMode,
+  applyTheme: (t: ThemeMode) => void,
+  token: number,
+) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const { x, y } = resolveOrigin(origin);
+  const toDark = nextTheme === 'dark';
+  const maxRadius = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y)) * 1.1;
+
+  // 瞬態 900ms 光幕採用 DPR=1，降低 2.25 倍像素填滿負擔並保持柔和光感
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
+  canvas.dataset.themeWaveCanvas = 'true';
+  canvas.width = Math.max(1, vw);
+  canvas.height = Math.max(1, vh);
+  canvas.style.cssText = [
+    'position:fixed',
+    'inset:0',
+    'width:100vw',
+    'height:100vh',
+    'pointer-events:none',
+    'z-index:99995',
+  ].join(';');
+  document.body.appendChild(canvas);
+  activeCanvas = canvas;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    disposeCanvas(canvas);
+    activeCanvas = null;
+    pendingTheme = null;
+    document.documentElement.dataset.theme = nextTheme;
+    applyTheme(nextTheme);
+    return;
+  }
+  ctx.lineCap = 'round';
+
+  const startTime = performance.now();
+  const hexCenters = buildHexCenters(vw, vh, x, y);
+  const motes = buildWaveMotes(vw, vh, x, y, toDark);
+  const stars = buildCelestialStars(vw, vh, x, y, toDark);
+  const glowSprite = getGlowSprite(toDark ? 'night' : 'day');
+  const flareSprite = toDark ? getEclipseFlareSprite() : getSunbeamFanSprite();
+
+  dispatchWaveEvent(x, y, toDark, maxRadius, startTime);
+
+  // 於光幕覆蓋中段單次切換主題變數（不啟用整頁 CSS color 過渡以避免數千節點連續重算樣式卡頓）
+  activeFlipTimer = window.setTimeout(() => {
+    if (token !== activeToken) return;
+    pendingTheme = null;
+    document.documentElement.dataset.theme = nextTheme;
+    startTransition(() => {
+      applyTheme(nextTheme);
+    });
+    activeFlipTimer = null;
+  }, 190);
+
+  // 預先準備批次佇列避免每幀配置陣列物件
+  const stdHexes: HexCenter[] = [];
+  const peakHexes: HexCenter[] = [];
+  const fillHexes: HexCenter[] = [];
+  const vertexStars: Array<{ vx: number; vy: number; r: number }> = [];
+
+  const drawFrame = (now: number) => {
+    if (token !== activeToken || activeCanvas !== canvas) return;
+
+    const p = Math.max(0, Math.min(1, (now - startTime) / WAVE_DURATION_MS));
+    if (p >= 1) {
+      disposeCanvas(canvas);
+      activeCanvas = null;
+      activeRafId = 0;
+      return;
+    }
+
+    const rFront = 14 + maxRadius * (1 - Math.pow(1 - p, 2.35));
+    const pClear = Math.max(0, (p - 0.12) / 0.88);
+    const rClear = Math.max(0, maxRadius * 1.08 * Math.pow(pClear, 1.55));
+    const waveEnv = p < 0.07 ? p / 0.07 : p > 0.74 ? (1 - p) / 0.26 : 1;
+
+    ctx.clearRect(0, 0, vw, vh);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+
+    // 圖層 1：以環形雙圓路徑繪製電致變色光幕，省去內圈與外緣無效像素著色
+    const safeRClear = Math.max(0, rClear);
+    const safeROuter = Math.max(safeRClear + 8, rFront + 32);
+    const grad = ctx.createRadialGradient(x, y, safeRClear, x, y, safeROuter);
+    if (toDark) {
+      grad.addColorStop(0, 'rgba(8, 12, 18, 0)');
+      grad.addColorStop(0.28, `rgba(8, 12, 18, ${(0.84 * waveEnv).toFixed(3)})`);
+      grad.addColorStop(0.58, `rgba(18, 48, 72, ${(0.72 * waveEnv).toFixed(3)})`);
+      grad.addColorStop(0.79, `rgba(74, 158, 212, ${(0.56 * waveEnv).toFixed(3)})`);
+      grad.addColorStop(0.9, `rgba(243, 223, 135, ${(0.8 * waveEnv).toFixed(3)})`);
+      grad.addColorStop(1, 'rgba(243, 223, 135, 0)');
+    } else {
+      grad.addColorStop(0, 'rgba(250, 245, 232, 0)');
+      grad.addColorStop(0.28, `rgba(250, 245, 232, ${(0.86 * waveEnv).toFixed(3)})`);
+      grad.addColorStop(0.58, `rgba(245, 226, 156, ${(0.62 * waveEnv).toFixed(3)})`);
+      grad.addColorStop(0.79, `rgba(232, 184, 75, ${(0.52 * waveEnv).toFixed(3)})`);
+      grad.addColorStop(0.9, `rgba(255, 252, 240, ${(0.92 * waveEnv).toFixed(3)})`);
+      grad.addColorStop(1, 'rgba(255, 252, 240, 0)');
+    }
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(x, y, safeROuter, 0, Math.PI * 2, false);
+    if (safeRClear > 4) {
+      ctx.arc(x, y, safeRClear, 0, Math.PI * 2, true);
+    }
+    ctx.fill();
+
+    // 圖層 2：批次繪製六角晶格切面填充、兩組描邊與頂點星芒（由數十次呼叫降為 4 次）
+    stdHexes.length = 0;
+    peakHexes.length = 0;
+    fillHexes.length = 0;
+    vertexStars.length = 0;
+
+    for (let i = 0; i < hexCenters.length; i += 1) {
+      const h = hexCenters[i];
+      const band = Math.abs(h.dist - rFront);
+      if (band >= 76) continue;
+      const g = Math.pow(1 - band / 76, 1.6) * waveEnv;
+      if (g < 0.04) continue;
+      if (h.seed > 0.35) fillHexes.push(h);
+      if (g > 0.42) peakHexes.push(h);
+      else stdHexes.push(h);
+      if (g > 0.45 && h.seed > 0.52) {
+        const vIdx = Math.floor(h.seed * 6) % 6;
+        vertexStars.push({
+          vx: h.cx + HEX_UNIT_X[vIdx],
+          vy: h.cy + HEX_UNIT_Y[vIdx],
+          r: 4.2 + g * 2.4,
+        });
+      }
+    }
+
+    if (fillHexes.length > 0) {
+      ctx.fillStyle = toDark
+        ? `rgba(27, 73, 101, ${(0.18 * waveEnv).toFixed(3)})`
+        : `rgba(243, 223, 135, ${(0.18 * waveEnv).toFixed(3)})`;
+      ctx.beginPath();
+      for (let i = 0; i < fillHexes.length; i += 1) appendHexPath(ctx, fillHexes[i].cx, fillHexes[i].cy);
+      ctx.fill();
+    }
+
+    ctx.lineWidth = 1.0;
+    if (stdHexes.length > 0) {
+      ctx.strokeStyle = toDark
+        ? `rgba(138, 208, 246, ${(0.28 * waveEnv).toFixed(3)})`
+        : `rgba(208, 148, 44, ${(0.26 * waveEnv).toFixed(3)})`;
+      ctx.beginPath();
+      for (let i = 0; i < stdHexes.length; i += 1) appendHexPath(ctx, stdHexes[i].cx, stdHexes[i].cy);
+      ctx.stroke();
+    }
+    if (peakHexes.length > 0) {
+      ctx.strokeStyle = toDark
+        ? `rgba(243, 223, 135, ${(0.52 * waveEnv).toFixed(3)})`
+        : `rgba(255, 248, 216, ${(0.56 * waveEnv).toFixed(3)})`;
+      ctx.beginPath();
+      for (let i = 0; i < peakHexes.length; i += 1) appendHexPath(ctx, peakHexes[i].cx, peakHexes[i].cy);
+      ctx.stroke();
+    }
+    if (vertexStars.length > 0) {
+      ctx.fillStyle = toDark
+        ? `rgba(255, 245, 209, ${(0.78 * waveEnv).toFixed(3)})`
+        : `rgba(255, 253, 240, ${(0.86 * waveEnv).toFixed(3)})`;
+      ctx.beginPath();
+      for (let i = 0; i < vertexStars.length; i += 1) {
+        appendFourPointStar(ctx, vertexStars[i].vx, vertexStars[i].vy, vertexStars[i].r, 1.0);
+      }
+      ctx.fill();
+    }
+
+    // 圖層 3：三波段光學色散稜鏡波前弧
+    ctx.globalCompositeOperation = toDark ? 'lighter' : 'source-over';
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = toDark
+      ? `rgba(243, 223, 135, ${(0.92 * waveEnv).toFixed(3)})`
+      : `rgba(255, 253, 245, ${(0.95 * waveEnv).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, rFront, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const rMid = rFront - (toDark ? 12 : 11);
+    if (rMid > 2) {
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = toDark
+        ? `rgba(110, 211, 247, ${(0.78 * waveEnv).toFixed(3)})`
+        : `rgba(243, 223, 135, ${(0.86 * waveEnv).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, rMid, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    const rTrail = rFront - (toDark ? 26 : 24);
+    if (rTrail > 2) {
+      ctx.lineWidth = 1.0;
+      ctx.strokeStyle = toDark
+        ? `rgba(60, 127, 175, ${(0.68 * waveEnv).toFixed(3)})`
+        : `rgba(127, 179, 213, ${(0.62 * waveEnv).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, rTrail, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 圖層 4：起點天體專屬演出（以離屏快取貼圖單次繪製，零每幀漸層配置）
+    if (p < 0.44) {
+      if (toDark) {
+        const originEnv = Math.sin(Math.min(1, p / 0.42) * Math.PI);
+        const discR = 16 + p * 26;
+        const coronaSize = 95 + p * 120;
+
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.9 * originEnv;
+        ctx.drawImage(glowSprite, x - coronaSize / 2, y - coronaSize / 2, coronaSize, coronaSize);
+        ctx.globalAlpha = originEnv;
+        ctx.drawImage(flareSprite, x - 280, y - 160, 560, 320);
+
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = `rgba(8, 12, 18, ${(0.94 * originEnv).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(x, y, discR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = `rgba(255, 244, 198, ${(0.96 * originEnv).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(x, y, discR + 2, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        const originEnv = Math.sin(Math.min(1, p / 0.44) * Math.PI);
+        const rot = p * 0.28;
+        const fanScale = 1 + p * 0.72;
+        const fanHalf = 256 * fanScale;
+
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = originEnv;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.drawImage(flareSprite, -fanHalf, -fanHalf, fanHalf * 2, fanHalf * 2);
+        ctx.restore();
+
+        const sunSize = 120 + p * 140;
+        ctx.globalAlpha = 0.85 * originEnv;
+        ctx.drawImage(glowSprite, x - sunSize / 2, y - sunSize / 2, sunSize, sunSize);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // 圖層 5：磁力螺旋／上升暖光微粒拖尾與 38 顆波前喚醒星芒
+    ctx.globalCompositeOperation = toDark ? 'lighter' : 'source-over';
+    const moteFade = waveEnv * 0.94;
+    for (let i = 0; i < motes.length; i += 1) {
+      const m = motes[i];
+      const rTip = rFront * m.speed;
+      const rTail = Math.max(0, rTip - m.tail);
+      const tipAngle = toDark ? m.angle + m.swirl * p : m.angle;
+      const tailAngle = toDark ? m.angle + m.swirl * Math.max(0, p - 0.06) : m.angle;
+      const liftY = toDark ? 0 : -p * 42 * m.drift;
+
+      const tx = x + Math.cos(tipAngle) * rTip;
+      const ty = y + Math.sin(tipAngle) * rTip + liftY;
+      if (tx < -30 || tx > vw + 30 || ty < -30 || ty > vh + 30) continue;
+
+      const bx = x + Math.cos(tailAngle) * rTail;
+      const by = y + Math.sin(tailAngle) * rTail + liftY * 0.72;
+
+      ctx.strokeStyle = m.color;
+      ctx.globalAlpha = moteFade * 0.62;
+      ctx.lineWidth = Math.max(1, m.radius * 0.72);
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+
+      if (m.radius > 2.0) {
+        const s = m.radius * 7.5;
+        ctx.globalAlpha = moteFade * 0.7;
+        ctx.drawImage(glowSprite, tx - s / 2, ty - s / 2, s, s);
+      }
+
+      ctx.fillStyle = m.color;
+      ctx.globalAlpha = moteFade;
+      ctx.beginPath();
+      ctx.arc(tx, ty, m.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (let i = 0; i < stars.length; i += 1) {
+      const s = stars[i];
+      if (s.bornAt === null) {
+        if (s.dist < rFront - 18) s.bornAt = now;
+        else continue;
+      }
+      const localP = (now - s.bornAt) / 380;
+      if (localP >= 1) continue;
+      const twinkle = Math.sin(localP * Math.PI) * (0.76 + 0.24 * Math.sin(localP * Math.PI * 3 + s.phase));
+      if (twinkle < 0.04) continue;
+
+      const py = toDark ? s.sy : s.sy - localP * 18;
+      if (toDark) {
+        const gSize = s.size * 3.1;
+        ctx.globalAlpha = twinkle * 0.62;
+        ctx.drawImage(glowSprite, s.sx - gSize / 2, py - gSize / 2, gSize, gSize);
+        ctx.globalAlpha = twinkle * 0.96;
+        ctx.fillStyle = s.tint;
+        const r = s.size * (0.65 + 0.45 * Math.sin(localP * Math.PI));
+        ctx.beginPath();
+        appendFourPointStar(ctx, s.sx, py, r, r * 0.22);
+        ctx.fill();
+      } else {
+        const bSize = s.size * 3.4 * (0.75 + 0.35 * localP);
+        ctx.globalAlpha = twinkle * 0.72;
+        ctx.drawImage(glowSprite, s.sx - bSize / 2, py - bSize / 2, bSize, bSize);
+        ctx.globalAlpha = twinkle * 0.88;
+        ctx.fillStyle = s.tint;
+        ctx.beginPath();
+        ctx.arc(s.sx, py, s.size * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    activeRafId = window.requestAnimationFrame(drawFrame);
+  };
+
+  activeRafId = window.requestAnimationFrame(drawFrame);
 }
 
 /**
- * 零截圖 GPU 電致變色光波轉場：
- * 移除會造成整頁 3D 畫布與毛玻璃快照卡頓的 startViewTransition，
- * 改以純合成層 radial veil 擴散波搭配局部 CSS 背景過渡，快速連點也能維持滿幀流暢。
+ * 零凍結全視口 GPU 量子日蝕與晨光稜鏡轉場：
+ * 日轉夜演繹日蝕鑽戒、天文芒刺、三波段色散鋒面、六角晶格點亮與量子星雨；
+ * 夜轉日演繹十二道旋轉晨光柱、水平耀斑、香檳金稜鏡與浮升暖光微粒。
  */
 export function toggleThemeWithRipple(
   origin: RippleOrigin | undefined,
@@ -63,85 +721,26 @@ export function toggleThemeWithRipple(
     return;
   }
 
-  cleanupActiveWave();
-  if (activeThemeTimer !== null) {
-    window.clearTimeout(activeThemeTimer);
-    activeThemeTimer = null;
-  }
+  activeToken += 1;
+  const token = activeToken;
+  cleanupActiveTransition();
+  pendingTheme = nextTheme;
 
   const prefersReduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (prefersReduce) {
+    pendingTheme = null;
+    document.documentElement.dataset.themeTransitioning = 'true';
     document.documentElement.dataset.theme = nextTheme;
     applyTheme(nextTheme);
+    activeTransitionEndTimer = window.setTimeout(() => {
+      if (token !== activeToken) return;
+      delete document.documentElement.dataset.themeTransitioning;
+      activeTransitionEndTimer = null;
+    }, 220);
     return;
   }
 
-  const x = origin?.clientX ?? window.innerWidth - 64;
-  const y = origin?.clientY ?? 32;
-  const maxRadius = Math.hypot(
-    Math.max(x, window.innerWidth - x),
-    Math.max(y, window.innerHeight - y),
-  );
-  const size = Math.ceil(maxRadius * 2);
-
-  // 純 GPU 合成層徑向電致變色光波（位於粒子層下方 z-99990，絕不遮擋按鈕光環）
-  const veil = document.createElement('div');
-  const toDark = nextTheme === 'dark';
-  veil.setAttribute('aria-hidden', 'true');
-  veil.style.cssText = [
-    'position:fixed',
-    `left:${x - maxRadius}px`,
-    `top:${y - maxRadius}px`,
-    `width:${size}px`,
-    `height:${size}px`,
-    'border-radius:50%',
-    'pointer-events:none',
-    'z-index:99990',
-    'will-change:transform,opacity',
-    `background:${
-      toDark
-        ? 'radial-gradient(circle, rgba(15,48,82,0.52) 0%, rgba(15,48,82,0.28) 52%, rgba(15,48,82,0) 72%)'
-        : 'radial-gradient(circle, rgba(250,247,238,0.6) 0%, rgba(250,247,238,0.3) 52%, rgba(250,247,238,0) 72%)'
-    }`,
-  ].join(';');
-  document.body.appendChild(veil);
-  activeWaveEl = veil;
-
-  const anim = veil.animate(
-    [
-      { transform: 'scale(0.02)', opacity: 0.48 },
-      { transform: 'scale(1)', opacity: 0 },
-    ],
-    {
-      duration: 440,
-      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-      fill: 'forwards',
-    },
-  );
-  activeWaveAnim = anim;
-
-  const removeVeil = () => {
-    if (activeWaveEl === veil) {
-      cleanupActiveWave();
-    } else {
-      veil.remove();
-    }
-  };
-  anim.onfinish = removeVeil;
-  activeWaveTimer = window.setTimeout(removeVeil, 520);
-
-  // 於下一幀立即切換主題與短時 CSS 背景過渡，杜絕主執行緒快照凍結
-  document.documentElement.dataset.themeTransitioning = 'true';
-  activeRafId = window.requestAnimationFrame(() => {
-    activeRafId = 0;
-    document.documentElement.dataset.theme = nextTheme;
-    applyTheme(nextTheme);
-  });
-
-  activeThemeTimer = window.setTimeout(() => {
-    delete document.documentElement.dataset.themeTransitioning;
-    activeThemeTimer = null;
-  }, 340);
+  runElectrochromicCanvas(origin, nextTheme, applyTheme, token);
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
@@ -177,7 +776,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const toggleTheme = useCallback(
     (origin?: RippleOrigin) => {
-      const next: ThemeMode = theme === 'dark' ? 'light' : 'dark';
+      const domTheme: ThemeMode =
+        typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark'
+          ? 'dark'
+          : typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light'
+            ? 'light'
+            : theme;
+      const baseTheme: ThemeMode = pendingTheme ?? domTheme;
+      const next: ThemeMode = baseTheme === 'dark' ? 'light' : 'dark';
       toggleThemeWithRipple(origin, next, persistTheme);
     },
     [theme, persistTheme],

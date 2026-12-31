@@ -2,7 +2,7 @@
 
 import React, { memo, useEffect, useRef } from 'react';
 import { useReducedMotion } from 'motion/react';
-import { useTheme } from '@/app/ThemeContext';
+import { THEME_WAVE_EVENT, type ThemeWaveDetail, useTheme } from '@/app/ThemeContext';
 
 type OpticalLatticeBackgroundProps = {
   isMobile?: boolean;
@@ -19,14 +19,48 @@ type LatticeEdge = {
   b: number;
 };
 
+type ActiveWave = {
+  x: number;
+  y: number;
+  maxRadius: number;
+  startTime: number;
+  duration: number;
+};
+
+const LIGHT_LATTICE_RGB: readonly [number, number, number] = [27, 73, 101];
+const DARK_LATTICE_RGB: readonly [number, number, number] = [127, 162, 199];
+const LIGHT_ACCENT_RGB: readonly [number, number, number] = [200, 138, 43];
+const DARK_ACCENT_RGB: readonly [number, number, number] = [243, 223, 135];
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function lerpRgb(
+  a: readonly [number, number, number],
+  b: readonly [number, number, number],
+  t: number,
+): string {
+  return `${Math.round(lerp(a[0], b[0], t))}, ${Math.round(lerp(a[1], b[1], t))}, ${Math.round(lerp(a[2], b[2], t))}`;
+}
+
 /**
  * 首屏專屬互動式六角晶格與穿隧波函數光場畫布（僅於 #top 區運作）。
- * 滑鼠移過時晶格節點如光束掃過般產生柔和位移與微亮，捲離視口或切到背景分頁立即暫停算圖。
+ * 主題切換時維持畫布不拆建、平滑漸變色溫，並與日夜光波同步激發晶格共振波紋。
  */
 function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeBackgroundProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { theme } = useTheme();
   const reduceMotion = useReducedMotion() === true;
+  const themeRef = useRef(theme);
+  const redrawStaticRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    themeRef.current = theme;
+    if (isMobile || reduceMotion) {
+      redrawStaticRef.current?.();
+    }
+  }, [theme, isMobile, reduceMotion]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -34,23 +68,21 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const isDark = theme === 'dark';
     const staticOnly = isMobile || reduceMotion;
-
-    const latticeRgb = isDark ? '127, 162, 199' : '27, 73, 101';
-    const accentRgb = isDark ? '243, 223, 135' : '200, 138, 43';
-    const baseEdgeAlpha = isDark ? 0.14 : 0.1;
-    const baseNodeAlpha = isDark ? 0.24 : 0.17;
-    const waveAlphaA = isDark ? 0.22 : 0.15;
-    const waveAlphaB = isDark ? 0.14 : 0.1;
 
     let width = 0;
     let height = 0;
     let dpr = 1;
     let nodes: LatticeNode[] = [];
     let edges: LatticeEdge[] = [];
+    let xs = new Float32Array(0);
+    let ys = new Float32Array(0);
+    let infl = new Float32Array(0);
 
     const pointer = { x: -9999, y: -9999, active: false };
+    let activeWave: ActiveWave | null = null;
+    let darkMix = themeRef.current === 'dark' ? 1 : 0;
+    let lastFrameTime = performance.now();
     let isVisible = true;
     let isPageVisible = document.visibilityState === 'visible';
     let rafId = 0;
@@ -112,6 +144,9 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
 
       nodes = builtNodes;
       edges = builtEdges;
+      xs = new Float32Array(builtNodes.length);
+      ys = new Float32Array(builtNodes.length);
+      infl = new Float32Array(builtNodes.length);
     };
 
     const resize = () => {
@@ -120,7 +155,7 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
       const rect = parent.getBoundingClientRect();
       width = Math.max(1, Math.round(rect.width));
       height = Math.max(1, Math.round(rect.height));
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       canvas.style.width = `${width}px`;
@@ -130,6 +165,27 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
     };
 
     const drawFrame = (now: number) => {
+      const dt = Math.min(0.1, Math.max(0.001, (now - lastFrameTime) * 0.001));
+      lastFrameTime = now;
+
+      const targetMix = themeRef.current === 'dark' ? 1 : 0;
+      if (staticOnly) {
+        darkMix = targetMix;
+      } else {
+        darkMix += (targetMix - darkMix) * Math.min(1, dt * 7.5);
+        if (Math.abs(targetMix - darkMix) < 0.002) darkMix = targetMix;
+      }
+
+      const latticeRgb = lerpRgb(LIGHT_LATTICE_RGB, DARK_LATTICE_RGB, darkMix);
+      const accentRgb = lerpRgb(LIGHT_ACCENT_RGB, DARK_ACCENT_RGB, darkMix);
+      const baseEdgeAlpha = lerp(0.1, 0.14, darkMix);
+      const baseNodeAlpha = lerp(0.17, 0.24, darkMix);
+      const waveAlphaA = lerp(0.15, 0.22, darkMix);
+      const waveAlphaB = lerp(0.1, 0.14, darkMix);
+      const hoverBoostEdge = lerp(0.28, 0.36, darkMix);
+      const haloAccentAlpha = lerp(0.1, 0.14, darkMix);
+      const haloLatticeAlpha = lerp(0.04, 0.06, darkMix);
+
       const t = (now - startTime) * 0.001;
       ctx.clearRect(0, 0, width, height);
 
@@ -143,17 +199,32 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
           pointer.y,
           210,
         );
-        halo.addColorStop(0, `rgba(${accentRgb}, ${isDark ? 0.14 : 0.1})`);
-        halo.addColorStop(0.5, `rgba(${latticeRgb}, ${isDark ? 0.06 : 0.04})`);
+        halo.addColorStop(0, `rgba(${accentRgb}, ${haloAccentAlpha.toFixed(3)})`);
+        halo.addColorStop(0.5, `rgba(${latticeRgb}, ${haloLatticeAlpha.toFixed(3)})`);
         halo.addColorStop(1, `rgba(${latticeRgb}, 0)`);
         ctx.fillStyle = halo;
         ctx.fillRect(0, 0, width, height);
       }
 
-      // 計算節點柔和漂移與滑鼠光場位移
-      const xs = new Float32Array(nodes.length);
-      const ys = new Float32Array(nodes.length);
-      const infl = new Float32Array(nodes.length);
+      // 計算與日夜光波同步之六角晶格共振波前
+      let waveR = -1;
+      let waveFade = 0;
+      let waveOriginX = 0;
+      let waveOriginY = 0;
+      if (activeWave && !staticOnly) {
+        const rawP = (now - activeWave.startTime) / activeWave.duration;
+        if (rawP >= 1) {
+          activeWave = null;
+        } else {
+          const p = Math.max(0, rawP);
+          waveR = activeWave.maxRadius * (1 - Math.pow(1 - p, 3));
+          waveFade = Math.sin(p * Math.PI);
+          waveOriginX = activeWave.x;
+          waveOriginY = activeWave.y;
+        }
+      }
+
+      // 計算節點柔和漂移、滑鼠光場位移與光波共振（重用預先配置緩衝區）
       const influenceR = 190;
 
       for (let i = 0; i < nodes.length; i += 1) {
@@ -177,51 +248,129 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
             ny += (dyp / dist) * push;
           }
         }
+        if (waveR >= 0) {
+          const dwx = nx - waveOriginX;
+          const dwy = ny - waveOriginY;
+          const dCenter = Math.hypot(dwx, dwy);
+          const distToWave = dCenter - waveR;
+          if (Math.abs(distToWave) < 115) {
+            const wBoost =
+              Math.exp(-(distToWave * distToWave) / (2 * 48 * 48)) * waveFade;
+            if (dCenter > 0.001) {
+              nx += (dwx / dCenter) * wBoost * 10.0;
+              ny += (dwy / dCenter) * wBoost * 10.0;
+            }
+            if (wBoost > k) k = wBoost;
+          }
+        }
         xs[i] = nx;
         ys[i] = ny;
         infl[i] = k;
       }
 
-      // 繪製六角蜂巢晶格鍵結（邊緣漸淡，避免搶走文字可讀性）
+      // 批次繪製六角蜂巢晶格鍵結（由數百次呼叫收斂為 3 條路徑）
       ctx.lineWidth = 0.85;
+      let hasLow = false;
+      let hasMid = false;
+      let hasAcc = false;
+
+      ctx.beginPath();
       for (let i = 0; i < edges.length; i += 1) {
         const e = edges[i];
         const x1 = xs[e.a];
         const y1 = ys[e.a];
         const x2 = xs[e.b];
         const y2 = ys[e.b];
+        const k = infl[e.a] > infl[e.b] ? infl[e.a] : infl[e.b];
+        if (k > 0.25) continue;
         const mx = (x1 + x2) * 0.5;
         const my = (y1 + y2) * 0.5;
-        const k = Math.max(infl[e.a], infl[e.b]);
-
-        // 垂直與左上文字區域溫柔壓低亮度，讓右半與整體邊緣清亮有層次
         const xRatio = mx / width;
         const vFade = Math.min(1, Math.max(0.28, 1 - Math.abs(my / height - 0.46) * 1.05));
         const zoneWeight = 0.45 + 0.55 * Math.min(1, Math.max(0, xRatio * 1.05));
-        const alpha = (baseEdgeAlpha * zoneWeight * vFade) + k * (isDark ? 0.36 : 0.28);
-        if (alpha < 0.025) continue;
-
-        ctx.strokeStyle = k > 0.25 ? `rgba(${accentRgb}, ${alpha.toFixed(3)})` : `rgba(${latticeRgb}, ${alpha.toFixed(3)})`;
-        ctx.beginPath();
+        const weight = zoneWeight * vFade;
+        if (baseEdgeAlpha * weight < 0.025 || weight >= 0.55) continue;
         ctx.moveTo(x1, y1);
         ctx.lineTo(x2, y2);
+        hasLow = true;
+      }
+      if (hasLow) {
+        ctx.strokeStyle = `rgba(${latticeRgb}, ${(baseEdgeAlpha * 0.42).toFixed(3)})`;
         ctx.stroke();
       }
 
-      // 繪製晶格節點（接近滑鼠亮成琥珀／粉筆金微點）
+      ctx.beginPath();
+      for (let i = 0; i < edges.length; i += 1) {
+        const e = edges[i];
+        const k = infl[e.a] > infl[e.b] ? infl[e.a] : infl[e.b];
+        if (k > 0.25) continue;
+        const x1 = xs[e.a];
+        const y1 = ys[e.a];
+        const x2 = xs[e.b];
+        const y2 = ys[e.b];
+        const mx = (x1 + x2) * 0.5;
+        const my = (y1 + y2) * 0.5;
+        const xRatio = mx / width;
+        const vFade = Math.min(1, Math.max(0.28, 1 - Math.abs(my / height - 0.46) * 1.05));
+        const zoneWeight = 0.45 + 0.55 * Math.min(1, Math.max(0, xRatio * 1.05));
+        if (zoneWeight * vFade < 0.55) continue;
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        hasMid = true;
+      }
+      if (hasMid) {
+        ctx.strokeStyle = `rgba(${latticeRgb}, ${(baseEdgeAlpha * 0.85).toFixed(3)})`;
+        ctx.stroke();
+      }
+
+      ctx.beginPath();
+      for (let i = 0; i < edges.length; i += 1) {
+        const e = edges[i];
+        const k = infl[e.a] > infl[e.b] ? infl[e.a] : infl[e.b];
+        if (k <= 0.25) continue;
+        ctx.moveTo(xs[e.a], ys[e.a]);
+        ctx.lineTo(xs[e.b], ys[e.b]);
+        hasAcc = true;
+      }
+      if (hasAcc) {
+        ctx.strokeStyle = `rgba(${accentRgb}, ${Math.min(0.85, baseEdgeAlpha + hoverBoostEdge * 0.65).toFixed(3)})`;
+        ctx.stroke();
+      }
+
+      // 批次繪製晶格節點（一般微點與高亮金點兩組批次）
+      let hasBaseNodes = false;
+      let hasAccNodes = false;
+      ctx.beginPath();
       for (let i = 0; i < nodes.length; i += 1) {
+        const k = infl[i];
+        if (k > 0.2) continue;
         const nx = xs[i];
         const ny = ys[i];
-        const k = infl[i];
-        const xRatio = nx / width;
         const vFade = Math.min(1, Math.max(0.25, 1 - Math.abs(ny / height - 0.46) * 1.1));
-        const alpha = baseNodeAlpha * (0.4 + 0.6 * xRatio) * vFade + k * 0.52;
+        const alpha = baseNodeAlpha * (0.4 + 0.6 * (nx / width)) * vFade;
         if (alpha < 0.06) continue;
+        ctx.moveTo(nx + 1.25, ny);
+        ctx.arc(nx, ny, 1.25, 0, Math.PI * 2);
+        hasBaseNodes = true;
+      }
+      if (hasBaseNodes) {
+        ctx.fillStyle = `rgba(${latticeRgb}, ${Math.min(0.55, baseNodeAlpha * 0.82).toFixed(3)})`;
+        ctx.fill();
+      }
 
-        const r = 1.2 + k * 2.1;
-        ctx.fillStyle = k > 0.2 ? `rgba(${accentRgb}, ${Math.min(0.82, alpha).toFixed(3)})` : `rgba(${latticeRgb}, ${Math.min(0.55, alpha).toFixed(3)})`;
-        ctx.beginPath();
+      ctx.beginPath();
+      for (let i = 0; i < nodes.length; i += 1) {
+        const k = infl[i];
+        if (k <= 0.2) continue;
+        const nx = xs[i];
+        const ny = ys[i];
+        const r = 1.3 + k * 2.0;
+        ctx.moveTo(nx + r, ny);
         ctx.arc(nx, ny, r, 0, Math.PI * 2);
+        hasAccNodes = true;
+      }
+      if (hasAccNodes) {
+        ctx.fillStyle = `rgba(${accentRgb}, ${Math.min(0.85, baseNodeAlpha + 0.48).toFixed(3)})`;
         ctx.fill();
       }
 
@@ -237,7 +386,7 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
         lineWidth: number,
       ) => {
         ctx.save();
-        ctx.strokeStyle = `rgba(${colorRgb}, ${alpha})`;
+        ctx.strokeStyle = `rgba(${colorRgb}, ${alpha.toFixed(3)})`;
         ctx.lineWidth = lineWidth;
         ctx.beginPath();
         const yCenter = height * yBaseRatio;
@@ -246,10 +395,10 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
           const env = Math.sin((x / width) * Math.PI);
           const waveY =
             yCenter +
-            Math.sin((x * freq) + (staticOnly ? phaseShift : t * speed + phaseShift)) *
+            Math.sin(x * freq + (staticOnly ? phaseShift : t * speed + phaseShift)) *
               amp *
               (0.35 + 0.65 * env) +
-            Math.cos((x * freq * 0.45) - (staticOnly ? 0 : t * speed * 0.6)) * (amp * 0.28);
+            Math.cos(x * freq * 0.45 - (staticOnly ? 0 : t * speed * 0.6)) * (amp * 0.28);
           if (x === 0) ctx.moveTo(x, waveY);
           else ctx.lineTo(x, waveY);
         }
@@ -272,10 +421,11 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
 
     const startLoop = () => {
       if (staticOnly) {
-        drawFrame(startTime);
+        drawFrame(performance.now());
         return;
       }
       if (!rafId && isVisible && isPageVisible) {
+        lastFrameTime = performance.now();
         rafId = window.requestAnimationFrame(tick);
       }
     };
@@ -285,6 +435,10 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
         window.cancelAnimationFrame(rafId);
         rafId = 0;
       }
+    };
+
+    redrawStaticRef.current = () => {
+      drawFrame(performance.now());
     };
 
     resize();
@@ -316,6 +470,23 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
       pointer.active = false;
     };
 
+    const onThemeWave = (e: Event) => {
+      if (staticOnly) return;
+      const detail = (e as CustomEvent<ThemeWaveDetail>).detail;
+      if (!detail) return;
+      const rect = canvas.getBoundingClientRect();
+      activeWave = {
+        x: detail.x - rect.left,
+        y: detail.y - rect.top,
+        maxRadius: detail.maxRadius,
+        startTime: detail.startTime,
+        duration: detail.duration,
+      };
+      if (isVisible && isPageVisible && !rafId) {
+        startLoop();
+      }
+    };
+
     const onVisibilityChange = () => {
       isPageVisible = document.visibilityState === 'visible';
       if (isPageVisible) startLoop();
@@ -340,18 +511,21 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
 
     window.addEventListener('resize', onResize, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener(THEME_WAVE_EVENT, onThemeWave);
     document.addEventListener('pointerleave', onPointerLeave, { passive: true });
     document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
       stopLoop();
+      redrawStaticRef.current = null;
       observer?.disconnect();
       window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener(THEME_WAVE_EVENT, onThemeWave);
       document.removeEventListener('pointerleave', onPointerLeave);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [isMobile, reduceMotion, theme]);
+  }, [isMobile, reduceMotion]);
 
   return (
     <canvas

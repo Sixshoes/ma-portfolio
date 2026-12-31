@@ -259,7 +259,10 @@ function ThreePhysicsStageShellComponent({
         aria-labelledby={`research-tab-${safeIdx}`}
         className="mt-7 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch lg:gap-10"
       >
-        <div className="flex flex-col overflow-hidden rounded-2xl bg-[#0D1D16] ring-1 ring-[#355A4B]/45 lg:col-span-7">
+        <div
+          className="flex flex-col overflow-hidden rounded-2xl border bg-[#0B1713] shadow-[0_24px_56px_-26px_rgba(0,0,0,0.65)] transition-colors duration-700 lg:col-span-7"
+          style={{ borderColor: `${domain.chalkColor}33` }}
+        >
           <div
             ref={stageContainerRef}
             className="relative h-[340px] w-full sm:h-[410px] lg:h-auto lg:min-h-[460px] lg:flex-1"
