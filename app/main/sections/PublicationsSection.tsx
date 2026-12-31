@@ -378,16 +378,16 @@ const PublicationJournalRow = memo(function PublicationJournalRow({
           </AnimatePresence>
         </div>
 
-        {/* 右欄：銳利圖版式單篇摘要圖縮圖（載入完成確認有效寬高後才顯現相紙外框，失敗立即收合零空白方框） */}
+        {/* 右欄：柔和圓角圖版式單篇摘要圖縮圖（載入完成確認有效寬高後才顯現相紙外框，失敗立即收合零空白方框） */}
         {showFigure ? (
           <div className="w-full shrink-0 md:w-[230px] lg:w-[252px]">
             <motion.div
               layoutId={litePub ? undefined : figLayoutId}
               transition={{ duration: 0.36, ease: EDITORIAL_EASE }}
               onClick={isFigureLoaded ? openFigure : undefined}
-              className={`group/img relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-[2px] p-2.5 transition-colors duration-200 ${
+              className={`group/img relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-xl p-2.5 transition-colors duration-200 ${
                 isFigureLoaded
-                  ? 'cursor-zoom-in border border-[var(--app-rule)] bg-[var(--app-figure-mat)] hover:border-[var(--app-ink)]'
+                  ? 'cursor-zoom-in border border-[var(--app-rule)]/65 bg-[var(--app-figure-mat)] hover:border-[var(--app-ink)]/70'
                   : 'border border-transparent bg-transparent'
               }`}
             >
@@ -749,7 +749,7 @@ function PublicationsSectionComponent({
                 aria-expanded={showCharts}
                 aria-controls="publications-analytics-deck"
                 onClick={() => setShowCharts((prev) => !prev)}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[4px] border border-[var(--app-rule)] bg-transparent px-3.5 py-1 text-xs font-medium text-[var(--app-ink)] transition-colors hover:border-[var(--app-ink)] hover:bg-[var(--app-hover)]"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--app-rule)]/80 bg-transparent px-3.5 py-1 text-xs font-medium text-[var(--app-ink)] transition-colors hover:border-[var(--app-ink)]/70 hover:bg-[var(--app-hover)]"
               >
                 <span>
                   {showCharts
@@ -771,7 +771,7 @@ function PublicationsSectionComponent({
             {showCharts ? (
               <div
                 id="publications-analytics-deck"
-                className="grid grid-cols-1 items-stretch border-y border-[var(--app-rule)] bg-[var(--app-surface-card)]/65 lg:grid-cols-12 lg:divide-x lg:divide-[var(--app-rule)]"
+                className="grid grid-cols-1 items-stretch gap-6 rounded-2xl bg-[var(--app-surface-card)]/70 p-1 sm:p-2 lg:grid-cols-12 lg:gap-8"
               >
                 <div className="lg:col-span-7">
                   <PublicationTimelineChart
@@ -782,7 +782,7 @@ function PublicationsSectionComponent({
                     onSelectYear={handleChartYearSelect}
                   />
                 </div>
-                <div className="border-t border-[var(--app-rule)] lg:col-span-5 lg:border-t-0">
+                <div className="border-t border-[var(--app-rule)]/60 pt-2 lg:col-span-5 lg:border-t-0 lg:pt-0">
                   <TopJournalsChart
                     publications={allPublications}
                     selectedJournal={selectedJournal}
@@ -798,10 +798,10 @@ function PublicationsSectionComponent({
         {/* 篩選跳轉精準錨點：所有領域／關鍵字／年份長條／期刊長條／⌘K 點選皆直接捲動至此並高亮 */}
         <div
           id="publications-list"
-          className={`mb-6 scroll-mt-24 border-y px-4 py-4 transition-colors duration-500 sm:px-5 ${
+          className={`mb-6 scroll-mt-24 rounded-xl border px-4 py-4 transition-all duration-500 sm:px-5 ${
             isJumpHighlighted
-              ? 'border-[var(--app-accent)] bg-[var(--app-accent)]/[0.04]'
-              : 'border-[var(--app-rule)] bg-[var(--app-surface-card)]/85'
+              ? 'border-[var(--app-accent)]/60 bg-[var(--app-accent)]/[0.04] ring-2 ring-[var(--app-accent)]/40'
+              : 'border-[var(--app-rule)]/55 bg-[var(--app-surface-card)]/85'
           }`}
         >
           <div className="flex flex-col gap-3.5 xl:flex-row xl:items-center xl:justify-between">
@@ -948,7 +948,7 @@ function PublicationsSectionComponent({
             <div
               role="region"
               aria-label={isZh ? '目前套用之篩選條件' : 'Active publication filters'}
-              className="mt-4 flex flex-col gap-3 rounded-[2px] border border-[var(--app-accent)]/35 bg-[var(--app-accent)]/[0.06] px-4 py-3 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+              className="mt-4 flex flex-col gap-3 rounded-xl border border-[var(--app-accent)]/30 bg-[var(--app-accent)]/[0.05] px-4 py-3 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--app-accent)]">
@@ -1264,7 +1264,7 @@ function PublicationsSectionComponent({
               <button
                 type="button"
                 onClick={onShowAllCompact}
-                className="inline-flex min-h-[44px] items-center rounded-[4px] border border-[var(--app-rule)] bg-transparent px-6 py-3 text-sm font-medium text-[var(--app-accent)] transition-colors hover:border-[var(--app-accent)] hover:bg-[var(--app-hover)]"
+                className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--app-rule)]/80 bg-transparent px-6 py-3 text-sm font-medium text-[var(--app-accent)] transition-colors hover:border-[var(--app-accent)] hover:bg-[var(--app-hover)]"
               >
                 {isZh
                   ? `精簡檢視全部 ${filteredCount} 篇`

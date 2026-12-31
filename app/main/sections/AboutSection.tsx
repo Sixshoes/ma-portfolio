@@ -156,9 +156,21 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
   return (
     <section
       id="about"
-      className="scroll-mt-16 bg-[var(--app-bg-warm)] py-20 md:py-24"
+      className="relative scroll-mt-16 overflow-hidden bg-[var(--app-bg-warm)] py-20 md:py-24"
     >
-      <div className="mx-auto max-w-6xl px-6">
+      {/* 極淡晶體對稱幾何紋樣，增添專書層次而不幹擾閱讀 */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 360 360"
+        className="pointer-events-none absolute -right-24 top-10 h-[320px] w-[320px] text-[var(--app-ink)] opacity-[0.055] dark:opacity-[0.075]"
+      >
+        <circle cx="180" cy="180" r="140" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="3 6" />
+        <polygon points="180,45 297,112 297,248 180,315 63,248 63,112" fill="none" stroke="currentColor" strokeWidth="1" />
+        <polygon points="180,82 265,131 265,229 180,278 95,229 95,131" fill="none" stroke="currentColor" strokeWidth="0.8" />
+        <circle cx="180" cy="180" r="46" fill="none" stroke="currentColor" strokeWidth="0.8" />
+      </svg>
+
+      <div className="relative z-10 mx-auto max-w-6xl px-6">
         <div className="pb-4">
           <h2 className={uiTokens.sectionTitle}>
             {lang === 'en'
@@ -184,7 +196,7 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 gap-px border-y border-[var(--app-rule)] bg-[var(--app-rule)]/80 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="group/honors grid grid-cols-1 gap-x-9 border-t border-[var(--app-rule)]/75 sm:grid-cols-2 lg:grid-cols-3">
               {highlightedHonors.map((honor, idx) => {
                 const { main, period } = splitTitleAndDate(honor);
                 return (
@@ -198,19 +210,23 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                       delay: reduceMotion ? 0 : idx * 0.035,
                       ease: EDITORIAL_EASE,
                     }}
-                    className="flex flex-col justify-between gap-3 bg-[var(--app-bg-warm)] p-5 transition-colors hover:bg-[var(--app-surface-card)]/75"
+                    className="group/item relative flex flex-col justify-between gap-2.5 border-b border-[var(--app-rule)]/70 py-5 transition-opacity duration-300 group-hover/honors:opacity-55 hover:!opacity-100"
                   >
-                    <div className="flex items-baseline justify-between gap-2 font-mono text-xs [font-variant-numeric:tabular-nums]">
-                      <span className="font-semibold text-[#8A560B] dark:text-[#F3DF87]">
+                    <div className="flex items-baseline justify-between gap-2 [font-variant-numeric:tabular-nums]">
+                      <span className="font-editorial text-sm font-semibold text-[#8A560B] transition-colors group-hover/item:text-[#B47A1E] dark:text-[#F3DF87]">
                         {String(idx + 1).padStart(2, '0')}
                       </span>
                       {period ? (
-                        <span className="text-[var(--app-muted)]">{period}</span>
+                        <span className="font-mono text-xs text-[var(--app-muted)]">{period}</span>
                       ) : null}
                     </div>
                     <p className="text-base font-medium leading-snug text-[var(--app-ink)]">
                       {main}
                     </p>
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-[#C88A2B] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/item:scale-x-100"
+                    />
                   </motion.div>
                 );
               })}
@@ -218,12 +234,16 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
           </div>
         ) : null}
 
-        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
-          {/* 左側黏性開放式個人檔案欄：直幅礦石相紙肖像 ＋ 細線垂直分頁軌 */}
-          <div className="lg:sticky lg:top-24 lg:col-span-4 lg:border-r lg:border-[var(--app-rule)] lg:pr-9">
+        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-14">
+          {/* 左側黏性開放式個人檔案欄：雙層裱紙肖像 ＋ 真實學術座標 ＋ 細線分頁軌 */}
+          <div className="lg:sticky lg:top-24 lg:col-span-4">
             <div className="flex items-start gap-4">
-              <div className="plate-corners h-24 w-20 shrink-0 border border-[var(--app-rule)] bg-[var(--portrait-mat)]">
-                <div className="h-full w-full overflow-hidden">
+              <div className="group/portrait relative shrink-0">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 translate-x-1.5 translate-y-1.5 rounded-xl border border-[#C88A2B]/40 bg-[#C88A2B]/10 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/portrait:translate-x-2.5 group-hover/portrait:translate-y-2.5"
+                />
+                <div className="relative z-10 h-24 w-20 overflow-hidden rounded-xl border border-[var(--app-rule)]/70 bg-[var(--portrait-mat)]">
                   {portraitError ? (
                     <div className="font-editorial flex h-full w-full items-center justify-center text-lg font-semibold text-[var(--app-muted)]">
                       YRM
@@ -238,7 +258,7 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                       height={96}
                       loading="lazy"
                       onError={() => setPortraitError(true)}
-                      className="h-full w-full scale-110 object-cover object-[50%_18%] mix-blend-multiply contrast-[1.04] dark:brightness-[0.95]"
+                      className="h-full w-full scale-110 object-cover object-[50%_18%] mix-blend-multiply contrast-[1.04] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/portrait:scale-[1.15] dark:brightness-[0.95]"
                     />
                   )}
                 </div>
@@ -260,12 +280,36 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
               {aboutText.leadershipDesc}
             </p>
 
+            {/* 精要真實學術座標摘要 */}
+            <div className="mt-5 grid grid-cols-2 gap-4 border-t border-[var(--app-rule)]/65 pt-4 text-xs">
+              <div>
+                <div className="font-medium text-[var(--app-ink)]">
+                  {isZh ? '英國諾丁漢大學' : 'Univ. of Nottingham'}
+                </div>
+                <div className="mt-0.5 text-[var(--app-muted)]">
+                  {isZh ? '物理暨天文學博士' : 'Ph.D. Physics & Astronomy'}
+                </div>
+              </div>
+              <div>
+                <div className="font-medium text-[var(--app-ink)] [font-variant-numeric:tabular-nums]">
+                  {isZh
+                    ? `${aboutText.admin.length} 項行政職務`
+                    : `${aboutText.admin.length} Admin Roles`}
+                </div>
+                <div className="mt-0.5 text-[var(--app-muted)] [font-variant-numeric:tabular-nums]">
+                  {isZh
+                    ? `${aboutText.awards.length} 項學術榮譽`
+                    : `${aboutText.awards.length} Honors & Awards`}
+                </div>
+              </div>
+            </div>
+
             <LayoutGroup id="about-tabs">
               <div
                 role="tablist"
                 aria-label={tablistLabel}
                 aria-orientation="vertical"
-                className="mt-6 divide-y divide-[var(--app-rule)]/75 border-y border-[var(--app-rule)]"
+                className="mt-6 divide-y divide-[var(--app-rule)]/65 border-y border-[var(--app-rule)]/70"
               >
                 {tabs.map(({ id, label, count }) => {
                   const selected = tab === id;
@@ -283,16 +327,16 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                       aria-controls={`about-panel-${id}`}
                       onClick={() => setTab(id)}
                       onKeyDown={(e) => handleTabKeyDown(e, id)}
-                      className={`relative flex w-full items-center justify-between px-3 py-3.5 text-left transition-colors ${
+                      className={`relative flex w-full items-center justify-between rounded-sm px-3 py-3.5 text-left transition-colors ${
                         selected
-                          ? 'bg-[var(--app-surface-card)]/70 font-semibold text-[var(--app-ink)]'
-                          : 'text-[var(--app-muted)] hover:bg-[var(--app-surface-card)]/40 hover:text-[var(--app-ink)]'
+                          ? 'bg-[var(--app-surface-card)]/65 font-semibold text-[var(--app-ink)]'
+                          : 'text-[var(--app-muted)] hover:bg-[var(--app-surface-card)]/35 hover:text-[var(--app-ink)]'
                       }`}
                     >
                       <span className="inline-flex items-center gap-2.5 text-base">
                         <span
                           aria-hidden="true"
-                          className={`h-1.5 w-1.5 shrink-0 transition-colors ${
+                          className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors ${
                             selected ? 'bg-[var(--app-accent)]' : 'bg-transparent'
                           }`}
                         />
@@ -325,7 +369,7 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                   className="space-y-8"
                 >
                   <div>
-                    <h4 className="font-editorial border-t-2 border-[var(--app-ink)] pb-2 pt-4 text-lg font-semibold text-[var(--app-ink)]">
+                    <h4 className="font-editorial border-t-2 border-[var(--app-ink)]/85 pb-2 pt-4 text-lg font-semibold text-[var(--app-ink)]">
                       {aboutText.roleLabel}
                     </h4>
                     <div className="border-t border-[var(--app-rule)]/70">
@@ -333,7 +377,7 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                     </div>
                   </div>
                   <div>
-                    <h4 className="font-editorial border-t-2 border-[var(--app-ink)] pb-2 pt-4 text-lg font-semibold text-[var(--app-ink)]">
+                    <h4 className="font-editorial border-t-2 border-[var(--app-ink)]/85 pb-2 pt-4 text-lg font-semibold text-[var(--app-ink)]">
                       {aboutText.eduLabel}
                     </h4>
                     <div className="border-t border-[var(--app-rule)]/70">
@@ -355,7 +399,7 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                   exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
                   transition={{ duration: reduceMotion ? 0 : 0.18, ease: EDITORIAL_EASE }}
                 >
-                  <h4 className="font-editorial border-t-2 border-[var(--app-ink)] pb-2 pt-4 text-lg font-semibold text-[var(--app-ink)]">
+                  <h4 className="font-editorial border-t-2 border-[var(--app-ink)]/85 pb-2 pt-4 text-lg font-semibold text-[var(--app-ink)]">
                     {aboutText.adminLabel}
                   </h4>
                   <div className="border-t border-[var(--app-rule)]/70">
@@ -393,7 +437,7 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                   exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
                   transition={{ duration: reduceMotion ? 0 : 0.18, ease: EDITORIAL_EASE }}
                 >
-                  <h4 className="font-editorial border-t-2 border-[var(--app-ink)] pb-2 pt-4 text-lg font-semibold text-[var(--app-ink)]">
+                  <h4 className="font-editorial border-t-2 border-[var(--app-ink)]/85 pb-2 pt-4 text-lg font-semibold text-[var(--app-ink)]">
                     {aboutText.serviceLabel}
                   </h4>
                   <div className="border-t border-[var(--app-rule)]/70">
@@ -431,7 +475,7 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                   exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
                   transition={{ duration: reduceMotion ? 0 : 0.18, ease: EDITORIAL_EASE }}
                 >
-                  <h4 className="font-editorial border-t-2 border-[var(--app-ink)] pb-2 pt-4 text-lg font-semibold text-[var(--app-ink)]">
+                  <h4 className="font-editorial border-t-2 border-[var(--app-ink)]/85 pb-2 pt-4 text-lg font-semibold text-[var(--app-ink)]">
                     {aboutText.awardsLabel}
                   </h4>
                   <div className="border-t border-[var(--app-rule)]/70">
@@ -447,7 +491,7 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                           </span>
                           <span className="flex flex-1 flex-wrap items-baseline gap-2 text-base leading-relaxed text-[var(--app-ink)]">
                             <span>{main}</span>
-                            <span className="rounded-[2px] border border-[#C88A2B]/40 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#8A560B] dark:border-[#F3DF87]/35 dark:text-[#F3DF87]">
+                            <span className="rounded-md border border-[#C88A2B]/40 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#8A560B] dark:border-[#F3DF87]/35 dark:text-[#F3DF87]">
                               {isZh ? '精選' : 'Featured'}
                             </span>
                           </span>

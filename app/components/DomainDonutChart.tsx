@@ -174,7 +174,7 @@ function DomainDonutChartComponent({
 
       {/* 細線分隔之六大互斥研究領域索引表（零膠囊雜訊、精準對齊圓心總篇數） */}
       <div className={isHorizontal ? 'w-full min-w-0 flex-1' : 'mt-5 w-full'}>
-        <div className="divide-y divide-[var(--app-rule)]/75 border-y border-[var(--app-rule)]/75">
+        <div className="divide-y divide-[var(--app-rule)]/65 border-y border-[var(--app-rule)]/65">
           {segments.map((seg) => {
             const isFocused = focusedId === seg.domain.id;
             const isPressed = activeDomainId === seg.domain.id;
@@ -188,14 +188,14 @@ function DomainDonutChartComponent({
                 onFocus={() => setHoveredId(seg.domain.id)}
                 onBlur={() => setHoveredId(null)}
                 onClick={() => onSelectDomain(seg.domain.id)}
-                className={`flex min-h-[36px] w-full items-center gap-2.5 px-2 py-1.5 text-left text-xs transition-colors sm:text-[13px] ${
+                className={`flex min-h-[36px] w-full items-center gap-2.5 rounded-sm px-2 py-1.5 text-left text-xs transition-colors sm:text-[13px] ${
                   isFocused || isPressed
                     ? 'bg-[var(--app-hover)] font-semibold text-[var(--app-ink)]'
                     : 'text-[var(--app-body)] hover:bg-[var(--app-hover)]/60 hover:text-[var(--app-ink)]'
                 }`}
               >
                 <span
-                  className="h-2.5 w-2.5 shrink-0 rounded-[1px]"
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
                   style={{ backgroundColor: seg.domain.color }}
                   aria-hidden
                 />

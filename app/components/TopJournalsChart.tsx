@@ -111,7 +111,7 @@ function TopJournalsChartComponent({
           ) : null}
         </div>
 
-        <div className="divide-y divide-[var(--app-rule)]/50">
+        <div className="divide-y divide-[var(--app-rule)]/55">
           {rows.map((row, idx) => {
             const pct = Math.max(8, Math.round((row.count / maxCount) * 100));
             const isSelected = selectedJournal === row.journal;
@@ -124,7 +124,7 @@ function TopJournalsChartComponent({
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => onSelectJournal(isSelected ? null : row.journal)}
-                className={`group block w-full px-2 py-2 text-left transition-colors ${
+                className={`group block w-full rounded-lg px-2 py-2 text-left transition-colors ${
                   isSelected
                     ? 'bg-[var(--app-hover)]'
                     : 'hover:bg-[var(--app-hover)]/65'

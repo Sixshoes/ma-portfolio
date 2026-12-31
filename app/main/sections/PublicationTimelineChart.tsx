@@ -233,7 +233,7 @@ function PublicationTimelineChartComponent({
 
         {/* 細線數據讀數條（鎖定最小高度，懸停切換年份不造成畫面跳動） */}
         <div
-          className="mb-4 flex min-h-[48px] flex-wrap items-center justify-between gap-2 border-y border-[var(--app-rule)]/75 py-2.5 text-sm"
+          className="mb-4 flex min-h-[48px] flex-wrap items-center justify-between gap-2 border-y border-[var(--app-rule)]/65 py-2.5 text-sm"
           aria-live="polite"
         >
           {inspectedBucket ? (

@@ -30,17 +30,20 @@ function RadialRankGaugeComponent({
         role="img"
         aria-label={`${label} #${universityRank}`}
       >
-        {/* 外圈細虛線紀念環 */}
-        <circle
-          cx="75"
-          cy="75"
-          r="66"
-          fill="none"
-          stroke={accentColor}
-          strokeOpacity="0.28"
-          strokeWidth="1.25"
-          strokeDasharray="3 4"
-        />
+        {/* 緩慢旋轉之外圈細虛線紀念軌道環與軌道微點 */}
+        <g className="animate-slow-orbit origin-[75px_75px]">
+          <circle
+            cx="75"
+            cy="75"
+            r="66"
+            fill="none"
+            stroke={accentColor}
+            strokeOpacity="0.34"
+            strokeWidth="1.25"
+            strokeDasharray="3 5"
+          />
+          <circle cx="75" cy="9" r="2.6" fill={accentColor} fillOpacity="0.88" />
+        </g>
         {/* 完整實線內環 */}
         <motion.circle
           cx="75"

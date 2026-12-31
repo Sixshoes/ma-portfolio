@@ -13,6 +13,7 @@ import {
   type FigureLightboxPayload,
 } from './FigureLightboxModal';
 import { EDITORIAL_EASE } from './EditorialMotion';
+import { MagneticWrapper, SpecularTiltCard } from './InteractiveMotion';
 
 type ScholarlyCertificatesPanelProps = {
   lang: 'en' | 'zh';
@@ -98,20 +99,20 @@ function ScholarlyCertificatesPanelComponent({
             const layoutId = `cert-plate-${cert.id}`;
 
             return (
-              <motion.article
-                key={cert.id}
-                initial={reduceMotion ? false : { opacity: 0.92, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.08 }}
-                transition={{
-                  duration: reduceMotion ? 0 : 0.42,
-                  delay: reduceMotion ? 0 : idx * 0.06,
-                  ease: EDITORIAL_EASE,
-                }}
-                className="flex flex-col border border-[var(--app-rule)] border-t-[3px] border-t-[#C88A2B] bg-[var(--app-surface-card)]"
-              >
-                {/* 典藏證書頁眉線：移除厚重實心黃塊，改為沉穩金線與高對比印刷體徽章 */}
-                <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 border-b border-[var(--app-rule)] px-5 py-3">
+              <SpecularTiltCard key={cert.id}>
+                <motion.article
+                  initial={reduceMotion ? false : { opacity: 0.92, y: 10 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.08 }}
+                  transition={{
+                    duration: reduceMotion ? 0 : 0.42,
+                    delay: reduceMotion ? 0 : idx * 0.06,
+                    ease: EDITORIAL_EASE,
+                  }}
+                  className="flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--app-rule)]/60 bg-[var(--app-surface-card)]/90"
+                >
+                {/* 典藏證書頁眉線：輕柔紙面分隔與高對比印刷體徽章 */}
+                <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 border-b border-[var(--app-rule)]/60 px-6 py-3.5">
                   <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-mono text-[11px] font-semibold tracking-tight text-[var(--app-ink)]">
                     <Award className="h-3.5 w-3.5 shrink-0 text-[#C88A2B]" aria-hidden />
                     {cert.program} · {cert.issuer} 2026
@@ -121,9 +122,10 @@ function ScholarlyCertificatesPanelComponent({
                   </span>
                 </div>
 
-                <div className="flex flex-1 flex-col gap-5 p-5 sm:p-6">
+                <div className="flex flex-1 flex-col gap-5 p-6">
                   {/* 證書標題與領域 */}
                   <div>
+                    <div aria-hidden="true" className="mb-2.5 h-[2px] w-10 bg-[#C88A2B]" />
                     <h4 className="font-editorial text-2xl font-semibold leading-tight text-[var(--app-ink)] sm:text-[1.75rem]">
                       {headline}
                     </h4>
@@ -135,7 +137,7 @@ function ScholarlyCertificatesPanelComponent({
                     </p>
                   </div>
 
-                  {/* 官方證書原圖框：銳利對位準星相紙裱框，完整呈現 842:595 比例不裁切 */}
+                  {/* 官方證書原圖框：柔和圓角相紙裱框，完整呈現 842:595 比例不裁切 */}
                   <div
                     role={imgFailed ? undefined : 'button'}
                     tabIndex={imgFailed ? undefined : 0}
@@ -147,11 +149,11 @@ function ScholarlyCertificatesPanelComponent({
                         openCertificateLightbox(cert);
                       }
                     }}
-                    className={`plate-corners group border border-[var(--app-rule)] bg-[var(--app-figure-mat)] p-2.5 transition-colors hover:border-[#C88A2B]/80 focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] ${
+                    className={`group relative overflow-hidden rounded-xl border border-[var(--app-rule)]/65 bg-[var(--app-figure-mat)] p-3 transition-colors hover:border-[#C88A2B]/80 focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] ${
                       imgFailed ? '' : 'cursor-zoom-in'
                     }`}
                   >
-                    <div className="relative aspect-[842/595] w-full overflow-hidden bg-[var(--app-figure-mat)]">
+                    <div className="relative aspect-[842/595] w-full overflow-hidden rounded-lg bg-[var(--app-figure-mat)]">
                       {imgFailed ? (
                         <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-4 text-center text-sm text-[var(--app-muted)]">
                           <ShieldCheck className="h-6 w-6 text-[#C88A2B]" aria-hidden />
@@ -181,20 +183,17 @@ function ScholarlyCertificatesPanelComponent({
                     </div>
 
                     {!imgFailed ? (
-                      <span className="pointer-events-none absolute bottom-3.5 right-3.5 z-10 inline-flex items-center gap-1 rounded-[3px] border border-[#1A1205]/15 bg-[#152820]/90 px-2.5 py-1 text-[11px] font-medium text-[#F4F1EA] backdrop-blur-sm transition-colors group-hover:bg-[#D99B32] group-hover:text-[#1A1205]">
+                      <span className="pointer-events-none absolute bottom-4 right-4 z-10 inline-flex items-center gap-1 rounded-lg border border-[#1A1205]/15 bg-[#152820]/90 px-2.5 py-1 text-[11px] font-medium text-[#F4F1EA] backdrop-blur-sm transition-colors group-hover:bg-[#D99B32] group-hover:text-[#1A1205]">
                         <ZoomIn className="h-3 w-3" aria-hidden />
                         {labels.inspectCert}
                       </span>
                     ) : null}
                   </div>
 
-                  {/* 四欄細線瑞士表格量化指標（去除巢狀灰底方框） */}
-                  <div className="grid grid-cols-2 gap-px border-y border-[var(--app-rule)] bg-[var(--app-rule)] sm:grid-cols-4">
+                  {/* 四欄開放式水平細線量化指標（保留橫向節奏，去除垂直格線牢籠） */}
+                  <div className="grid grid-cols-2 gap-y-4 border-y border-[var(--app-rule)]/65 py-3.5 sm:grid-cols-4 sm:gap-x-4">
                     {cert.metrics.map((metric) => (
-                      <div
-                        key={metric.labelEn}
-                        className="bg-[var(--app-surface-card)] px-3.5 py-3"
-                      >
+                      <div key={metric.labelEn} className="min-w-0">
                         <div className="text-xs leading-snug text-[var(--app-muted)]">
                           {isZh ? metric.labelZh : metric.labelEn}
                         </div>
@@ -223,20 +222,23 @@ function ScholarlyCertificatesPanelComponent({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <a
-                        href={cert.verifyUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[4px] bg-[var(--app-ink)] px-4 py-2 text-xs font-medium text-[var(--app-bg)] transition-colors hover:bg-[#D99B32] hover:text-[#1A1205]"
-                      >
-                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
-                        {labels.verifyOnline}
-                        <ExternalLink className="h-3 w-3 opacity-80" aria-hidden />
-                      </a>
+                      <MagneticWrapper strength={4}>
+                        <a
+                          href={cert.verifyUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[var(--app-ink)] px-4 py-2 text-xs font-medium text-[var(--app-bg)] transition-colors hover:bg-[#D99B32] hover:text-[#1A1205]"
+                        >
+                          <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
+                          {labels.verifyOnline}
+                          <ExternalLink className="h-3 w-3 opacity-80" aria-hidden />
+                        </a>
+                      </MagneticWrapper>
                     </div>
                   </div>
                 </div>
               </motion.article>
+              </SpecularTiltCard>
             );
           })}
         </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
+import { LayoutGroup, motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import {
   ArrowDown,
   ChevronLeft,
@@ -19,6 +19,8 @@ import { DomainDonutChart } from '@/app/components/DomainDonutChart';
 import { ChalkboardFallbackGraphic } from '@/app/components/ChalkboardFallbackGraphic';
 import { ChalkboardGallerySection } from '@/app/components/ChalkboardGallerySection';
 import { ThreePhysicsStageShell } from '@/app/components/ThreePhysicsStageShell';
+import { OpticalLatticeBackground } from '@/app/components/OpticalLatticeBackground';
+import { MagneticWrapper } from '@/app/components/InteractiveMotion';
 import {
   FigureLightboxModal,
   type FigureLightboxPayload,
@@ -106,6 +108,14 @@ function HeroStatsResearchSectionComponent({
   const [failedHeroIds, setFailedHeroIds] = useState<Record<string, boolean>>({});
   const [lightbox, setLightbox] = useState<FigureLightboxPayload | null>(null);
   const heroBoardImgRef = useRef<HTMLImageElement>(null);
+  const chalkBeamRef = useRef<HTMLDivElement>(null);
+  const hallSectionRef = useRef<HTMLElement>(null);
+
+  const { scrollYProgress: hallScroll } = useScroll({
+    target: hallSectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const hallParallaxY = useTransform(hallScroll, [0, 1], [-18, 18]);
 
   const safeSlideIdx = heroChalkboards.length > 0 ? heroSlideIdx % heroChalkboards.length : 0;
   const activeHeroBoard = heroChalkboards[safeSlideIdx];
@@ -136,13 +146,64 @@ function HeroStatsResearchSectionComponent({
     if (allPublications.length === 0) return null;
     return [...allPublications].sort((a, b) => b.citations - a.citations)[0] ?? null;
   }, [allPublications]);
-  const yearRangeLabel = useMemo(() => {
+  const { yearRangeLabel, careerSpanYears } = useMemo(() => {
     const validYears = allPublications
       .map((p) => p.year)
       .filter((y) => Number.isFinite(y) && y >= 1900 && y <= 2100);
-    if (validYears.length === 0) return '1993–2027';
-    return `${Math.min(...validYears)}–${Math.max(...validYears)}`;
+    if (validYears.length === 0) {
+      return { yearRangeLabel: '1993–2027', careerSpanYears: '34+' };
+    }
+    const minY = Math.min(...validYears);
+    const maxY = Math.max(...validYears);
+    return {
+      yearRangeLabel: `${minY}–${maxY}`,
+      careerSpanYears: `${Math.max(1, maxY - minY)}+`,
+    };
   }, [allPublications]);
+  const landmarkSharePct = useMemo(() => {
+    if (!landmarkPaper) return null;
+    const numTotal =
+      typeof totalCitations === 'number'
+        ? totalCitations
+        : Number(String(totalCitations).replace(/,/g, ''));
+    if (!Number.isFinite(numTotal) || numTotal <= 0) return null;
+    return Math.round((landmarkPaper.citations / numTotal) * 100);
+  }, [landmarkPaper, totalCitations]);
+  const activeStageDomain = domainStats[selectedStageIdx]?.domain ?? domainStats[0]?.domain;
+
+  const handleChalkMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (reduceMotion || !chalkBeamRef.current) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const px = Math.round(((e.clientX - rect.left) / rect.width) * 100);
+      const py = Math.round(((e.clientY - rect.top) / rect.height) * 100);
+      chalkBeamRef.current.style.setProperty('--cx', `${px}%`);
+      chalkBeamRef.current.style.setProperty('--cy', `${py}%`);
+      chalkBeamRef.current.style.opacity = '1';
+    },
+    [reduceMotion],
+  );
+
+  const handleChalkLeave = useCallback(() => {
+    if (chalkBeamRef.current) {
+      chalkBeamRef.current.style.opacity = '0';
+    }
+  }, []);
+
+  const handleRibbonDomainClick = useCallback((idx: number) => {
+    setSelectedStageIdx(idx);
+    const target = document.getElementById('physics-stage') ?? document.getElementById('research');
+    if (target) {
+      target.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'start' });
+    }
+  }, []);
+
+  const handleRibbonCertClick = useCallback(() => {
+    const target = document.getElementById('scholarly-certificates');
+    if (target) {
+      target.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'start' });
+    }
+  }, []);
 
   const scrollToSection = useCallback(
     (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
@@ -179,16 +240,26 @@ function HeroStatsResearchSectionComponent({
 
   return (
     <LayoutGroup id="hero-chalkboard-gallery">
-      {/* BAND 01 · 石灰岩等高線紙底 — 不對稱學術專書扉頁（左排印與核心數據帳本 ＋ 右講堂黑板圖版） */}
+      {/* BAND 01 · 石灰岩等高線紙底 — 互動六角晶格光場 ＋ 專書扉頁 ＋ 方程跑馬燈 */}
       <section
         id="top"
-        className="atlas-contour-bg relative pb-14 pt-28 md:pb-20 md:pt-32"
+        className="atlas-contour-bg relative overflow-x-clip pb-14 pt-28 md:pb-20 md:pt-32"
       >
-        <div className="mx-auto max-w-6xl px-6">
-          {/* 上層 12 欄不對稱主扉頁：左 6 欄名銜、操作與三欄指標帳本，右 6 欄無遮擋黑板圖版 */}
+        <OpticalLatticeBackground isMobile={isMobile} />
+
+        <div className="relative z-10 mx-auto max-w-6xl px-6">
+          {/* 上層 12 欄不對稱主扉頁：左 6 欄名銜、操作與四欄指標帳本，右 6 欄光影黑板圖版 */}
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch lg:gap-10">
-            <div className="flex flex-col justify-between lg:col-span-6">
-              <div>
+            <div className="relative flex flex-col justify-between lg:col-span-6">
+              {/* 海報級極淡襯底姓名浮水印，拉開前後景深 */}
+              <span
+                aria-hidden="true"
+                className="font-editorial pointer-events-none absolute -left-1 -top-7 z-0 select-none whitespace-nowrap text-5xl font-bold tracking-[0.06em] text-[var(--app-ink)]/[0.045] dark:text-[var(--app-ink)]/[0.065] sm:text-6xl lg:text-[4.65rem]"
+              >
+                YUAN-RON MA
+              </span>
+
+              <div className="relative z-10">
                 <h1 className="font-editorial text-[var(--app-ink)]">
                   <MaskedTextReveal
                     delay={0.06}
@@ -247,14 +318,16 @@ function HeroStatsResearchSectionComponent({
                   transition={{ duration: reduceMotion ? 0 : 0.5, delay: 0.22, ease: EDITORIAL_EASE }}
                   className="mt-6 flex flex-wrap items-center gap-3"
                 >
-                  <a
-                    href="#publications"
-                    onClick={(e) => scrollToSection(e, 'publications')}
-                    className={`${uiTokens.buttonPrimary} inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 text-base`}
-                  >
-                    {heroText.cta}
-                    <ArrowDown className="h-4 w-4" aria-hidden />
-                  </a>
+                  <MagneticWrapper strength={5}>
+                    <a
+                      href="#publications"
+                      onClick={(e) => scrollToSection(e, 'publications')}
+                      className={`${uiTokens.buttonPrimary} inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 text-base`}
+                    >
+                      {heroText.cta}
+                      <ArrowDown className="h-4 w-4" aria-hidden />
+                    </a>
+                  </MagneticWrapper>
                   <a
                     href={hasChalkboardGallery ? '#chalkboards' : '#research'}
                     onClick={(e) =>
@@ -273,15 +346,28 @@ function HeroStatsResearchSectionComponent({
                 </motion.div>
               </div>
 
-              {/* 跨全裝置首屏核心三指標細線帳本（桌機與行動端統一顯示） */}
-              <div className="mt-8 grid grid-cols-3 divide-x divide-[var(--app-rule)] border-y border-[var(--app-rule)] py-4">
+              {/* 跨全裝置首屏核心四指標細線帳本（新增真實統計之研究年資跨度） */}
+              <div className="relative z-10 mt-8 grid grid-cols-2 border-y border-[var(--app-rule)]/75 sm:grid-cols-4">
                 {[
                   { label: statsText.pubs, value: totalPubs },
                   { label: statsText.citations, value: totalCitations },
                   { label: statsText.hIndex, value: displayHIndex },
+                  {
+                    label: isZh ? '年研究歷程' : 'Years Active',
+                    value: careerSpanYears,
+                    title: yearRangeLabel,
+                  },
                 ].map((stat, i) => (
-                  <div key={stat.label} className="px-3 first:pl-0 last:pr-0">
-                    <div className="font-editorial text-2xl font-semibold text-[var(--app-ink)] sm:text-3xl [font-variant-numeric:tabular-nums]">
+                  <div
+                    key={stat.label}
+                    title={stat.title}
+                    className={`group/kpi relative px-3 py-4 transition-colors hover:bg-[var(--app-surface-card)]/45 ${
+                      i < 2 ? 'border-b border-[var(--app-rule)]/50 sm:border-b-0' : ''
+                    } ${i % 2 === 1 ? 'border-l border-[var(--app-rule)]/50' : ''} ${
+                      i === 2 ? 'sm:border-l sm:border-[var(--app-rule)]/50' : ''
+                    } ${i === 0 ? 'sm:pl-0' : ''} ${i === 3 ? 'sm:pr-0' : ''}`}
+                  >
+                    <div className="font-editorial text-2xl font-semibold text-[var(--app-ink)] sm:text-[1.75rem] [font-variant-numeric:tabular-nums]">
                       <RollingNumber
                         value={stat.value}
                         delay={0.22 + i * 0.05}
@@ -291,13 +377,21 @@ function HeroStatsResearchSectionComponent({
                     <div className="mt-1 text-xs text-[var(--app-muted)] sm:text-[13px]">
                       {stat.label}
                     </div>
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-[var(--app-accent)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/kpi:scale-x-100"
+                    />
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* 右 6 欄：馬副校長真實黑板推導圖版（零浮動徽章遮擋畫面，圖說與放大鈕整齊收入底條） */}
-            <div className="plate-corners-chalk group flex min-h-[340px] flex-col border border-[#2C4B3E] bg-[#1B3329] lg:col-span-6 lg:min-h-[430px]">
+            {/* 右 6 欄：馬副校長真實黑板推導畫廊框（附游標跟隨暖光投射效果） */}
+            <div
+              onPointerMove={handleChalkMove}
+              onPointerLeave={handleChalkLeave}
+              className="group relative flex min-h-[340px] flex-col overflow-hidden rounded-2xl bg-[#1B3329] shadow-[0_24px_56px_-28px_rgba(20,38,30,0.34)] ring-1 ring-[#2C4B3E]/45 lg:col-span-6 lg:min-h-[430px]"
+            >
               <div className="relative flex-1 overflow-hidden">
                 {!activeHeroBoard || heroBoardImgFailed ? (
                   <ChalkboardFallbackGraphic showPortraitHint />
@@ -338,6 +432,17 @@ function HeroStatsResearchSectionComponent({
                   </button>
                 )}
 
+                {/* 講堂投射燈游標暖光層（僅於滑鼠滑過時輕柔浮現） */}
+                <div
+                  ref={chalkBeamRef}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300"
+                  style={{
+                    background:
+                      'radial-gradient(320px circle at var(--cx, 50%) var(--cy, 50%), rgba(243,223,135,0.18), transparent 70%)',
+                  }}
+                />
+
                 {/* 若後台有多張首頁精選黑板照，左右切換鍵輕巧貼於兩側 */}
                 {heroChalkboards.length > 1 ? (
                   <div className="pointer-events-none absolute inset-x-3 top-1/2 flex -translate-y-1/2 items-center justify-between">
@@ -350,7 +455,7 @@ function HeroStatsResearchSectionComponent({
                         );
                       }}
                       aria-label={isZh ? '上一張黑板手稿' : 'Previous chalkboard'}
-                      className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-[3px] border border-[#F3DF87]/35 bg-[#152820]/85 text-[#F4F1EA] backdrop-blur-sm transition-colors hover:bg-[#F3DF87] hover:text-[#152820] sm:h-9 sm:w-9"
+                      className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-lg border border-[#F3DF87]/35 bg-[#152820]/85 text-[#F4F1EA] backdrop-blur-sm transition-colors hover:bg-[#F3DF87] hover:text-[#152820] sm:h-9 sm:w-9"
                     >
                       <ChevronLeft className="h-4 w-4" aria-hidden />
                     </button>
@@ -361,7 +466,7 @@ function HeroStatsResearchSectionComponent({
                         setHeroSlideIdx((prev) => (prev + 1) % heroChalkboards.length);
                       }}
                       aria-label={isZh ? '下一張黑板手稿' : 'Next chalkboard'}
-                      className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-[3px] border border-[#F3DF87]/35 bg-[#152820]/85 text-[#F4F1EA] backdrop-blur-sm transition-colors hover:bg-[#F3DF87] hover:text-[#152820] sm:h-9 sm:w-9"
+                      className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-lg border border-[#F3DF87]/35 bg-[#152820]/85 text-[#F4F1EA] backdrop-blur-sm transition-colors hover:bg-[#F3DF87] hover:text-[#152820] sm:h-9 sm:w-9"
                     >
                       <ChevronRight className="h-4 w-4" aria-hidden />
                     </button>
@@ -370,7 +475,7 @@ function HeroStatsResearchSectionComponent({
               </div>
 
               {/* 底部平齊檔案圖說條 */}
-              <div className="flex items-center justify-between gap-4 border-t border-[#2E5243] bg-[#152820] px-5 py-3.5">
+              <div className="flex items-center justify-between gap-4 border-t border-[#2E5243]/60 bg-[#152820] px-5 py-4">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                     <span className="font-mono text-[11px] font-medium tracking-[0.1em] text-[#BFD3C8]">
@@ -406,7 +511,7 @@ function HeroStatsResearchSectionComponent({
                       }}
                       aria-label={isZh ? '全螢幕檢視黑板原圖' : 'View chalkboard in full screen'}
                       title={isZh ? '放大檢視原圖' : 'Enlarge plate'}
-                      className="flex h-10 w-10 items-center justify-center rounded-[3px] border border-[#3B6251] bg-[#1B3329] text-[#F4F1EA] transition-colors hover:border-[#F3DF87] hover:bg-[#F3DF87] hover:text-[#152820] sm:h-8 sm:w-8"
+                      className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#3B6251]/80 bg-[#1B3329] text-[#F4F1EA] transition-colors hover:border-[#F3DF87] hover:bg-[#F3DF87] hover:text-[#152820] sm:h-8 sm:w-8"
                     >
                       <ZoomIn className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden />
                     </button>
@@ -416,13 +521,68 @@ function HeroStatsResearchSectionComponent({
             </div>
           </div>
 
-          {/* 下層滿寬細線編輯總帳（零浮動卡片：左 7 欄橫向環狀圖索引 ＋ 右 5 欄最高被引代表作） */}
-          <div className="mt-10 grid grid-cols-1 border-y border-[var(--app-rule)] lg:grid-cols-12 lg:divide-x lg:divide-[var(--app-rule)]">
+          {/* 互動式物理方程式與研究領域捲動飾帶（懸停暫停，點擊直達對應 3D 標本或證書） */}
+          <div className="equation-marquee mt-10 overflow-hidden border-y border-[var(--app-rule)]/70 bg-[var(--app-surface-card)]/45 py-3">
+            <div className="animate-marquee flex w-max items-center">
+              {[0, 1].map((dup) => (
+                <div
+                  key={dup}
+                  aria-hidden={dup === 1 ? true : undefined}
+                  className="flex shrink-0 items-center"
+                >
+                  {RESEARCH_DOMAINS.map((d, idx) => (
+                    <React.Fragment key={`${dup}-${d.id}`}>
+                      <button
+                        type="button"
+                        tabIndex={dup === 1 ? -1 : 0}
+                        onClick={() => handleRibbonDomainClick(idx)}
+                        className="inline-flex items-center gap-2 whitespace-nowrap px-4 py-0.5 text-xs transition-colors hover:text-[var(--app-accent)] sm:text-[13px]"
+                      >
+                        <span
+                          className="h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: d.color }}
+                          aria-hidden="true"
+                        />
+                        <span className="font-medium text-[var(--app-ink)]">
+                          {isZh ? d.labelZh : d.labelEn}
+                        </span>
+                        <span className="font-mono text-xs text-[var(--app-muted)]">
+                          {d.formulaTag}
+                        </span>
+                      </button>
+                      <span aria-hidden="true" className="select-none px-1 text-[10px] text-[#C88A2B]/70">
+                        ◆
+                      </span>
+                    </React.Fragment>
+                  ))}
+                  <button
+                    type="button"
+                    tabIndex={dup === 1 ? -1 : 0}
+                    onClick={handleRibbonCertClick}
+                    className="inline-flex items-center gap-2 whitespace-nowrap px-4 py-0.5 text-xs font-medium text-[#7A4B08] transition-colors hover:text-[var(--app-ink)] dark:text-[#F3DF87] sm:text-[13px]"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#C88A2B] dark:text-[#F3DF87]" aria-hidden />
+                    <span>
+                      {isZh
+                        ? 'Scholarly Index 2026 · 全球前 1% 頂尖學者 · 台灣第 1'
+                        : 'Scholarly Index 2026 · World Top 1% · Taiwan #1'}
+                    </span>
+                  </button>
+                  <span aria-hidden="true" className="select-none px-1 text-[10px] text-[#C88A2B]/70">
+                    ◆
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 下層開放式編輯展頁（取消外框與硬直分隔牆，保留領域清單橫線與充裕留白） */}
+          <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
             <motion.div
               initial={reduceMotion ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: reduceMotion ? 0 : 0.5, delay: 0.08, ease: EDITORIAL_EASE }}
-              className="py-7 lg:col-span-7 lg:pr-8"
+              className="lg:col-span-7"
             >
               <div className="mb-5 flex items-baseline justify-between gap-2">
                 <h2 className="font-editorial text-lg font-semibold text-[var(--app-ink)] sm:text-xl">
@@ -446,9 +606,10 @@ function HeroStatsResearchSectionComponent({
               initial={reduceMotion ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: reduceMotion ? 0 : 0.5, delay: 0.14, ease: EDITORIAL_EASE }}
-              className="flex flex-col justify-between border-t border-[var(--app-rule)] py-7 lg:col-span-5 lg:border-t-0 lg:pl-8"
+              className="flex flex-col justify-between border-t border-[var(--app-rule)]/65 pt-8 lg:col-span-5 lg:border-t-0 lg:pt-0"
             >
-              <div className="border-t-2 border-[#C88A2B] pt-4 lg:pt-3">
+              <div>
+                <div aria-hidden="true" className="mb-3 h-[2px] w-10 bg-[#C88A2B]" />
                 <div className="flex items-baseline justify-between gap-3">
                   <h3 className="font-editorial text-lg font-semibold text-[var(--app-ink)] sm:text-xl">
                     {isZh ? '最高被引巔峰代表作' : 'Landmark Cited Work'}
@@ -462,13 +623,20 @@ function HeroStatsResearchSectionComponent({
 
                 {landmarkPaper ? (
                   <div className="mt-4">
-                    <div className="flex items-baseline gap-2.5">
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                       <span className="font-editorial text-4xl font-bold tracking-tight text-[var(--app-ink)] [font-variant-numeric:tabular-nums]">
                         {landmarkPaper.citations.toLocaleString('en-US')}
                       </span>
                       <span className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[#8A560B] dark:text-[#F3DF87]">
                         {isZh ? '次引用' : 'CITATIONS'}
                       </span>
+                      {landmarkSharePct !== null ? (
+                        <span className="font-mono text-xs text-[var(--app-muted)] [font-variant-numeric:tabular-nums]">
+                          {isZh
+                            ? `· 佔全站引用 ${landmarkSharePct}%`
+                            : `· ${landmarkSharePct}% of total`}
+                        </span>
+                      ) : null}
                     </div>
 
                     <h4 className="mt-3 font-sans text-base font-semibold leading-[1.48] text-[var(--app-ink)] sm:text-[1.03rem]">
@@ -493,13 +661,13 @@ function HeroStatsResearchSectionComponent({
               </div>
 
               {landmarkPaper ? (
-                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2.5 border-t border-[var(--app-rule)]/80 pt-4">
+                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2.5 border-t border-[var(--app-rule)]/65 pt-4">
                   {landmarkPaper.doi ? (
                     <a
                       href={landmarkPaper.doi}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[4px] bg-[var(--app-ink)] px-4 py-2 text-sm font-medium text-[var(--app-bg)] transition-colors hover:bg-[#D99B32] hover:text-[#1A1205]"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[var(--app-ink)] px-4 py-2 text-sm font-medium text-[var(--app-bg)] transition-colors hover:bg-[#D99B32] hover:text-[#1A1205]"
                     >
                       {isZh ? '前往原文 DOI' : 'Read Landmark Paper'}
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden />
@@ -519,12 +687,36 @@ function HeroStatsResearchSectionComponent({
         </div>
       </section>
 
-      {/* BAND 02 · 滿版講堂深墨綠黑板橫幅 (#1B3329) — 僅於 ≥2 張手稿時顯示藝廊避免重複，否則直入 3D 展廳 */}
+      {/* BAND 02 · 滿版講堂深墨綠黑板橫幅 (#1B3329) — 隨領域切換電致變色氛圍光 ＋ 捲動微視差幾何 */}
       <section
+        ref={hallSectionRef}
         id={hasChalkboardGallery ? 'chalkboards' : 'research'}
-        className="chalkboard-hall-bg relative scroll-mt-16 border-y border-[#2C4E3F] py-20 text-[#F4F1EA] md:py-24"
+        className="chalkboard-hall-bg relative scroll-mt-16 overflow-hidden border-y border-[#2C4E3F] py-20 text-[#F4F1EA] md:py-24"
       >
-        <div className="mx-auto max-w-6xl px-6">
+        {/* 隨選定領域平滑變化的電致變色氛圍光暈 */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 transition-all duration-700"
+          style={{
+            background: `radial-gradient(ellipse 55% 48% at 72% 48%, ${activeStageDomain?.chalkColor ?? '#F3DF87'}1F, transparent 70%)`,
+          }}
+        />
+
+        {/* 極淡布洛赫球與晶軸幾何粉筆背景（隨捲動產生細微景深視差） */}
+        <motion.svg
+          aria-hidden="true"
+          viewBox="0 0 600 400"
+          style={reduceMotion ? undefined : { y: hallParallaxY }}
+          className="pointer-events-none absolute -right-24 top-6 h-[380px] w-[540px] opacity-[0.11] will-change-transform"
+        >
+          <circle cx="380" cy="200" r="150" fill="none" stroke="#F3DF87" strokeWidth="1" strokeDasharray="4 7" />
+          <ellipse cx="380" cy="200" rx="150" ry="52" fill="none" stroke="#A7C4B8" strokeWidth="0.9" />
+          <ellipse cx="380" cy="200" rx="68" ry="150" fill="none" stroke="#A7C4B8" strokeWidth="0.8" />
+          <line x1="380" y1="24" x2="380" y2="376" stroke="#F3DF87" strokeWidth="0.7" />
+          <line x1="205" y1="200" x2="555" y2="200" stroke="#A7C4B8" strokeWidth="0.7" />
+        </motion.svg>
+
+        <div className="relative z-10 mx-auto max-w-6xl px-6">
           {hasChalkboardGallery ? (
             <>
               <ChalkboardGallerySection
