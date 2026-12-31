@@ -6,11 +6,14 @@ import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebas
 import {
   AlertTriangle,
   BarChart3,
+  BookOpen,
   CheckCircle2,
+  ChevronDown,
   CloudDownload,
   Download,
   ExternalLink,
   ImageOff,
+  Images,
   Loader2,
   LogIn,
   LogOut,
@@ -22,7 +25,10 @@ import {
   Star,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
+import { useTheme } from '@/app/ThemeContext';
+import { ElectrochromicToggle } from '@/app/components/ElectrochromicToggle';
 import {
   computeHIndex,
   getPublicationKey,
@@ -48,6 +54,45 @@ type DataLoadState = 'idle' | 'loading' | 'loaded' | 'error';
 
 const PAGE_SIZE = 25;
 
+const SECTION_META: Record<AdminSectionTab, { heading: string; subtitle: string }> = {
+  publications: {
+    heading: '論文著作目錄',
+    subtitle: '管理期刊著作、單篇圖解摘要與即時引用統計',
+  },
+  chalkboards: {
+    heading: '親筆黑板手稿',
+    subtitle: '維護講堂推導照片、公式註解與首頁輪播排序',
+  },
+  analytics: {
+    heading: '全站流量監測',
+    subtitle: '檢視每日造訪趨勢、訪客國家來源與閱讀裝置分佈',
+  },
+};
+
+function ArchivalSeal({ className = 'h-6 w-6' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <polygon
+        points="12,2.5 20.2,7.25 20.2,16.75 12,21.5 3.8,16.75 3.8,7.25"
+        stroke="currentColor"
+        strokeWidth="1.25"
+      />
+      <polygon
+        points="12,6.5 16.8,9.25 16.8,14.75 12,17.5 7.2,14.75 7.2,9.25"
+        stroke="currentColor"
+        strokeWidth="1"
+        strokeOpacity="0.65"
+      />
+      <circle cx="12" cy="12" r="1.4" fill="currentColor" />
+    </svg>
+  );
+}
+
 function createClientUuid(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
@@ -57,6 +102,8 @@ function createClientUuid(): string {
 
 export function AdminDashboard() {
   const configured = isFirebaseConfigured();
+  const { theme, toggleTheme } = useTheme();
+  const isDark = theme === 'dark';
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(!configured);
   const [adminStatus, setAdminStatus] = useState<'idle' | 'checking' | 'allowed' | 'denied'>('idle');
@@ -524,40 +571,63 @@ export function AdminDashboard() {
     });
   }, [items, filter, search, sort]);
 
+  const handleThemeToggle = useCallback(
+    (e: React.MouseEvent<HTMLButtonElement>) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      toggleTheme({
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + rect.height / 2,
+      });
+    },
+    [toggleTheme],
+  );
+
   const totalPages = Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
-  const pageItems = filteredItems.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const pageStart = (safePage - 1) * PAGE_SIZE;
+  const pageItems = filteredItems.slice(pageStart, pageStart + PAGE_SIZE);
+  const rangeStart = filteredItems.length === 0 ? 0 : pageStart + 1;
+  const rangeEnd = Math.min(filteredItems.length, pageStart + pageItems.length);
+  const currentMeta = SECTION_META[sectionTab];
 
   // 狀態 1：尚未設定 Firebase 環境變數
   if (!configured) {
     return (
-      <div className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center px-6 py-16">
-        <div className="w-full rounded-lg border border-[#DCE2E8] bg-white p-8 shadow-sm">
-          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-lg border border-[#0F4C81]/25 bg-[#EBF2F8] text-[#0F4C81]">
+      <div className="relative mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center px-6 pb-12 pt-20 sm:py-16">
+        <div className="fixed right-4 top-4 z-20 sm:right-5 sm:top-5">
+          <ElectrochromicToggle isDark={isDark} lang="zh" onToggle={handleThemeToggle} />
+        </div>
+        <div className="w-full rounded-xl border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] p-8 shadow-[0_18px_50px_-24px_rgba(16,27,34,0.22)]">
+          <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--admin-brass-border)] bg-[var(--admin-brass-bg)] text-[var(--admin-brass)]">
             <AlertTriangle className="h-5 w-5" />
           </div>
-          <h1 className="mb-3 text-xl font-semibold text-[#11161C]">
+          <h1 className="font-editorial mb-3 text-2xl font-semibold text-[var(--admin-ink)]">
             Firebase 尚未設定環境變數
           </h1>
-          <p className="mb-5 text-sm leading-relaxed text-[#475569]">
-            目前官網仍正常使用 B 站備援資料運作。請依專案根目錄的{' '}
-            <code className="rounded bg-[#EEF1F5] px-1.5 py-0.5 text-[#0F4C81]">FIREBASE_SETUP.md</code>{' '}
-            步驟，於 <code className="rounded bg-[#EEF1F5] px-1.5 py-0.5 text-[#0F4C81]">.env.local</code> 與 Vercel
-            填入以下環境變數後重新整理：
+          <p className="mb-5 text-sm leading-relaxed text-[var(--admin-body)]">
+            目前官網仍正常使用備援資料運作。請依專案根目錄的{' '}
+            <code className="rounded bg-[var(--admin-subtle)] px-1.5 py-0.5 text-[var(--admin-accent)]">
+              FIREBASE_SETUP.md
+            </code>{' '}
+            步驟，於{' '}
+            <code className="rounded bg-[var(--admin-subtle)] px-1.5 py-0.5 text-[var(--admin-accent)]">
+              .env.local
+            </code>{' '}
+            與 Vercel 填入下列環境變數後重新整理：
           </p>
-          <ul className="mb-6 space-y-1.5 rounded-md border border-[#DCE2E8] bg-[#F6F7F8] p-4 font-mono text-xs text-[#2B3642]">
+          <ul className="mb-6 space-y-1.5 rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-subtle)] p-4 font-mono text-xs text-[var(--admin-body)]">
             <li>NEXT_PUBLIC_FIREBASE_API_KEY</li>
             <li>NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN</li>
             <li>NEXT_PUBLIC_FIREBASE_PROJECT_ID</li>
             <li>NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET</li>
             <li>NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID</li>
             <li>NEXT_PUBLIC_FIREBASE_APP_ID</li>
-            <li>ADMIN_EMAILS（純伺服器端變數）</li>
-            <li>ELSEVIER_API_KEY（選填，伺服器端自動抓摘要圖）</li>
+            <li>ADMIN_EMAILS</li>
+            <li>ELSEVIER_API_KEY</li>
           </ul>
           <Link
             href="/"
-            className="inline-flex items-center gap-2 rounded-md border border-[#C5CFD8] bg-white px-4 py-2 text-sm font-medium text-[#11161C] transition-colors hover:border-[#0F4C81] hover:text-[#0F4C81]"
+            className="inline-flex items-center gap-2 rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-surface)] px-4 py-2 text-sm font-medium text-[var(--admin-ink)] transition-colors hover:border-[var(--admin-accent)] hover:text-[var(--admin-accent)]"
           >
             返回正式官網
             <ExternalLink className="h-4 w-4" />
@@ -570,45 +640,117 @@ export function AdminDashboard() {
   // 載入 Auth 狀態中
   if (!authReady) {
     return (
-      <div className="flex min-h-screen items-center justify-center gap-3 text-[#5A6775]">
-        <Loader2 className="h-5 w-5 animate-spin text-[#0F4C81]" />
-        正在確認登入狀態...
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6">
+        <ArchivalSeal className="h-9 w-9 text-[var(--admin-accent)] opacity-80" />
+        <div className="flex items-center gap-2.5 text-sm text-[var(--admin-muted)]">
+          <Loader2 className="h-4 w-4 animate-spin text-[var(--admin-accent)]" />
+          正在確認登入狀態...
+        </div>
       </div>
     );
   }
 
-  // 狀態 2：未登入
+  // 狀態 2：未登入（雙欄建築典藏登入冊）
   if (!user) {
     return (
-      <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-6">
-        <div className="w-full rounded-lg border border-[#DCE2E8] bg-white p-8 text-center shadow-sm">
-          <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-lg border border-[#0F4C81]/25 bg-[#EBF2F8] text-[#0F4C81]">
-            <LogIn className="h-5 w-5" />
-          </div>
-          <h1 className="mb-2 text-xl font-semibold text-[#11161C]">著作管理後台</h1>
-          <p className="mb-7 text-sm text-[#5A6775]">
-            請使用已授權的管理者 Google 帳號登入，即可管理論文清單、抓取或抽取圖解摘要並即時更新官網。
-          </p>
-          {toast ? (
-            <div className="mb-5 rounded-md border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-700">
-              {toast.text}
+      <div className="relative flex min-h-screen flex-col items-center justify-center px-4 pb-10 pt-20 sm:px-6 sm:py-12">
+        <div className="fixed right-4 top-4 z-20 flex items-center gap-2 sm:right-5 sm:top-5">
+          <ElectrochromicToggle isDark={isDark} lang="zh" onToggle={handleThemeToggle} />
+        </div>
+
+        <div className="grid w-full max-w-4xl grid-cols-1 overflow-hidden rounded-xl border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] shadow-[0_22px_60px_-28px_rgba(16,27,34,0.34)] lg:grid-cols-12">
+          {/* 左側：黑板講堂質感典藏封面 */}
+          <div className="chalkboard-hall-bg relative flex flex-col justify-between overflow-hidden p-8 text-[#F4F1E8] sm:p-10 lg:col-span-5">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 320 360"
+              fill="none"
+              className="pointer-events-none absolute -right-12 -top-8 h-[400px] w-[360px] opacity-[0.13]"
+            >
+              <g stroke="#F3DF87" strokeWidth="0.7">
+                <polygon points="160,24 220,58 220,126 160,160 100,126 100,58" />
+                <polygon points="220,126 280,160 280,228 220,262 160,228 160,160" />
+                <polygon points="100,126 160,160 160,228 100,262 40,228 40,160" />
+                <polygon points="160,228 220,262 220,330 160,364 100,330 100,262" />
+                <line x1="160" y1="0" x2="160" y2="360" strokeDasharray="3 5" />
+                <line x1="0" y1="160" x2="320" y2="160" strokeDasharray="3 5" />
+              </g>
+            </svg>
+
+            <div className="relative z-10">
+              <div className="mb-6 flex h-11 w-11 items-center justify-center rounded-lg border border-[#F3DF87]/35 bg-[#13261F]/70 text-[#F3DF87]">
+                <ArchivalSeal className="h-6 w-6" />
+              </div>
+              <div className="font-editorial text-2xl font-semibold tracking-tight text-[#FAF6EA]">
+                馬遠榮副校長
+              </div>
+              <div className="mt-1 font-serif text-sm text-[#D7E3DC]">
+                Prof. Yuan-Ron Ma
+              </div>
+              <div className="mt-8 h-px w-12 bg-[#F3DF87]/45" />
+              <ul className="mt-6 space-y-3 text-sm text-[#E4EDE7]">
+                <li className="flex items-center gap-2.5">
+                  <BookOpen className="h-4 w-4 shrink-0 text-[#F3DF87]" />
+                  <span>著作目錄與圖解摘要管理</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <Images className="h-4 w-4 shrink-0 text-[#F3DF87]" />
+                  <span>講堂親筆黑板手稿典藏</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <BarChart3 className="h-4 w-4 shrink-0 text-[#F3DF87]" />
+                  <span>全站隱私友善流量監測</span>
+                </li>
+              </ul>
             </div>
-          ) : null}
-          <button
-            type="button"
-            disabled={busyAction === 'auth'}
-            onClick={handleSignIn}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#0F4C81] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0B3A63] disabled:opacity-50"
-          >
-            {busyAction === 'auth' ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}
-            使用 Google 帳號登入
-          </button>
-          <Link
-            href="/"
-            className="mt-4 inline-block text-xs text-[#5A6775] transition-colors hover:text-[#0F4C81]"
-          >
-            ← 返回正式官網
-          </Link>
+
+            <div className="relative z-10 mt-10 border-t border-[#F3DF87]/20 pt-4 text-xs leading-relaxed text-[#B9CEC3]">
+              Fo Guang University · National Dong Hwa University
+            </div>
+          </div>
+
+          {/* 右側：管理員驗證登入區 */}
+          <div className="flex flex-col justify-center p-8 sm:p-10 lg:col-span-7">
+            <h1 className="font-editorial text-2xl font-semibold text-[var(--admin-ink)] sm:text-[1.75rem]">
+              登入典藏管理後台
+            </h1>
+            <p className="mt-3 max-w-lg text-sm leading-relaxed text-[var(--admin-muted)]">
+              請使用已授權的管理者 Google 帳號完成驗證，即可即時編輯論文目錄、維護黑板手稿相簿與檢視全站流量報表。
+            </p>
+
+            {toast ? (
+              <div className="mt-5 flex items-center gap-2 rounded-lg border border-[var(--admin-danger-border)] bg-[var(--admin-danger-bg)] px-4 py-2.5 text-xs text-[var(--admin-danger)]">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span>{toast.text}</span>
+              </div>
+            ) : null}
+
+            <div className="mt-7 space-y-4">
+              <button
+                type="button"
+                disabled={busyAction === 'auth'}
+                onClick={handleSignIn}
+                className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg bg-[var(--admin-accent)] px-5 text-sm font-semibold text-[var(--admin-accent-fg)] transition-colors hover:bg-[var(--admin-accent-hover)] disabled:cursor-not-allowed disabled:opacity-55"
+              >
+                {busyAction === 'auth' ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <LogIn className="h-4 w-4" />
+                )}
+                使用 Google 帳號登入
+              </button>
+
+              <div className="flex items-center justify-between border-t border-[var(--admin-rule)] pt-4 text-xs text-[var(--admin-muted)]">
+                <Link
+                  href="/"
+                  className="inline-flex items-center gap-1.5 transition-colors hover:text-[var(--admin-accent)]"
+                >
+                  ← 返回正式官網
+                </Link>
+                <span>僅限授權管理員存取</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -617,9 +759,12 @@ export function AdminDashboard() {
   // 狀態 3：向伺服器端驗證管理員資格中
   if (adminStatus === 'idle' || adminStatus === 'checking') {
     return (
-      <div className="flex min-h-screen items-center justify-center gap-3 text-[#5A6775]">
-        <Loader2 className="h-5 w-5 animate-spin text-[#0F4C81]" />
-        正在向伺服器驗證管理員權限...
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6">
+        <ArchivalSeal className="h-9 w-9 text-[var(--admin-accent)] opacity-80" />
+        <div className="flex items-center gap-2.5 text-sm text-[var(--admin-muted)]">
+          <Loader2 className="h-4 w-4 animate-spin text-[var(--admin-accent)]" />
+          正在向伺服器驗證管理員權限...
+        </div>
       </div>
     );
   }
@@ -627,17 +772,24 @@ export function AdminDashboard() {
   // 狀態 4：已登入但非白名單帳號或驗證失敗
   if (adminStatus !== 'allowed') {
     return (
-      <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-6">
-        <div className="w-full rounded-lg border border-red-200 bg-white p-8 text-center shadow-sm">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600">
+      <div className="relative mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-6 pb-10 pt-20 sm:py-0">
+        <div className="fixed right-4 top-4 z-20 sm:right-5 sm:top-5">
+          <ElectrochromicToggle isDark={isDark} lang="zh" onToggle={handleThemeToggle} />
+        </div>
+        <div className="w-full rounded-xl border border-[var(--admin-danger-border)] bg-[var(--admin-surface-raised)] p-8 text-center shadow-[0_18px_50px_-24px_rgba(16,27,34,0.22)]">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-lg border border-[var(--admin-danger-border)] bg-[var(--admin-danger-bg)] text-[var(--admin-danger)]">
             <ShieldAlert className="h-6 w-6" />
           </div>
-          <h1 className="mb-2 text-xl font-semibold text-[#11161C]">無管理權限</h1>
-          <p className="mb-3 text-sm text-[#475569]">
-            目前登入帳號 <span className="font-mono font-medium text-[#11161C]">{user.email}</span> 無法通過伺服器端管理員驗證。
+          <h1 className="font-editorial mb-2 text-2xl font-semibold text-[var(--admin-ink)]">
+            無管理權限
+          </h1>
+          <p className="mb-4 text-sm leading-relaxed text-[var(--admin-body)]">
+            目前登入帳號{' '}
+            <span className="font-mono font-medium text-[var(--admin-ink)]">{user.email}</span>{' '}
+            無法通過伺服器端管理員驗證。
           </p>
           {adminDenyReason ? (
-            <p className="mb-6 rounded-md border border-[#DCE2E8] bg-[#F6F7F8] px-3 py-2 font-mono text-xs text-[#5A6775]">
+            <p className="mb-6 rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-subtle)] px-3 py-2 font-mono text-xs text-[var(--admin-muted)]">
               {adminDenyReason}
             </p>
           ) : null}
@@ -645,7 +797,7 @@ export function AdminDashboard() {
             <button
               type="button"
               onClick={() => void verifyServerAdmin(user)}
-              className="inline-flex items-center gap-2 rounded-md border border-[#C5CFD8] bg-white px-4 py-2 text-sm text-[#11161C] hover:border-[#0F4C81] hover:text-[#0F4C81]"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-surface)] px-4 py-2 text-sm font-medium text-[var(--admin-ink)] transition-colors hover:border-[var(--admin-accent)] hover:text-[var(--admin-accent)]"
             >
               <RefreshCw className="h-4 w-4" />
               重新驗證
@@ -653,7 +805,7 @@ export function AdminDashboard() {
             <button
               type="button"
               onClick={handleSignOut}
-              className="inline-flex items-center gap-2 rounded-md border border-[#C5CFD8] bg-white px-4 py-2 text-sm text-[#11161C] hover:border-red-300 hover:text-red-600"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-surface)] px-4 py-2 text-sm font-medium text-[var(--admin-ink)] transition-colors hover:border-[var(--admin-danger-border)] hover:text-[var(--admin-danger)]"
             >
               <LogOut className="h-4 w-4" />
               切換其他帳號
@@ -664,454 +816,684 @@ export function AdminDashboard() {
     );
   }
 
-  // 狀態 5：管理後台主介面
+  // 狀態 5：管理後台主介面（桌面左側典藏導覽欄 + 手機頂部列 + 右側工作區）
+  const navItems: Array<{
+    key: AdminSectionTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: string;
+    hasDot?: boolean;
+  }> = [
+    {
+      key: 'publications',
+      label: '著作目錄',
+      icon: BookOpen,
+      badge: loadState === 'loaded' ? String(items.length) : '—',
+    },
+    {
+      key: 'chalkboards',
+      label: '黑板手稿',
+      icon: Images,
+      hasDot: chalkboardsDirty,
+    },
+    {
+      key: 'analytics',
+      label: '流量監測',
+      icon: BarChart3,
+    },
+  ];
+
   return (
-    <div className="mx-auto max-w-7xl px-6 py-8 md:py-10">
-      <header className="mb-8 flex flex-col gap-4 border-b border-[#DCE2E8] pb-6 md:flex-row md:items-center md:justify-between">
+    <div className="min-h-screen lg:flex">
+      {/* 桌面版左側典藏導覽欄 */}
+      <aside className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col justify-between border-r border-[var(--admin-rule)] bg-[var(--admin-rail)] px-4 py-6 lg:flex">
         <div>
-          <div className="font-mono text-xs font-medium uppercase tracking-[0.16em] text-[#0F4C81]">
-            Firebase CMS · Firestore + Storage
-          </div>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#11161C] md:text-3xl">
-            馬遠榮副校長 著作管理後台
-          </h1>
-          <p className="mt-1 text-xs text-[#5A6775]">
-            登入帳號：<span className="font-mono text-[#11161C]">{user.email}</span>
-            {bundle?.updatedAt ? (
-              <>
-                {' '}
-                · 最後發布：
-                <span className="font-mono text-[#2B3642]">
-                  {new Date(bundle.updatedAt).toLocaleString('zh-TW')}
-                </span>
-              </>
-            ) : null}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#C5CFD8] bg-white px-3.5 py-2 text-xs font-medium text-[#11161C] transition-colors hover:border-[#0F4C81] hover:text-[#0F4C81]"
-          >
-            查看正式官網
-            <ExternalLink className="h-3.5 w-3.5" />
-          </Link>
-          <button
-            type="button"
-            disabled={busyAction !== null}
-            onClick={handleManualRevalidate}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#C5CFD8] bg-white px-3.5 py-2 text-xs font-medium text-[#11161C] transition-colors hover:border-[#0F4C81] hover:text-[#0F4C81] disabled:opacity-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${busyAction === 'revalidating' ? 'animate-spin' : ''}`} />
-            刷新官網快取
-          </button>
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#DCE2E8] bg-white px-3.5 py-2 text-xs text-[#5A6775] transition-colors hover:border-red-300 hover:text-red-600"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            登出
-          </button>
-        </div>
-      </header>
-
-      {toast ? (
-        <div
-          role="status"
-          className={`mb-6 flex items-center gap-2.5 rounded-xl border px-4 py-3 text-sm ${
-            toast.type === 'ok'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-              : 'border-red-200 bg-red-50 text-red-700'
-          }`}
-        >
-          {toast.type === 'ok' ? (
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-          ) : (
-            <AlertTriangle className="h-4 w-4 shrink-0" />
-          )}
-          <span>{toast.text}</span>
-        </div>
-      ) : null}
-
-      {/* 後台主功能頁籤：論文著作管理 ⇄ 親筆黑板手稿相簿 */}
-      <div className="mb-6 flex flex-wrap items-center gap-2 border-b border-[#DCE2E8] pb-4">
-        <button
-          type="button"
-          onClick={() => handleSwitchSectionTab('publications')}
-          className={`rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
-            sectionTab === 'publications'
-              ? 'bg-[#0F4C81] text-white'
-              : 'border border-[#DCE2E8] bg-white text-[#5A6775] hover:border-[#0F4C81] hover:text-[#0F4C81]'
-          }`}
-        >
-          論文著作管理（{loadState === 'loaded' ? items.length : '—'}）
-        </button>
-        <button
-          type="button"
-          onClick={() => handleSwitchSectionTab('chalkboards')}
-          className={`rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
-            sectionTab === 'chalkboards'
-              ? 'bg-[#1B3329] text-[#F3DF87]'
-              : 'border border-[#DCE2E8] bg-white text-[#5A6775] hover:border-[#1B3329] hover:text-[#1B3329]'
-          }`}
-        >
-          黑板手稿相簿（Chalkboards）
-        </button>
-        <button
-          type="button"
-          onClick={() => handleSwitchSectionTab('analytics')}
-          className={`inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
-            sectionTab === 'analytics'
-              ? 'bg-[#0F4C81] text-white'
-              : 'border border-[#DCE2E8] bg-white text-[#5A6775] hover:border-[#0F4C81] hover:text-[#0F4C81]'
-          }`}
-        >
-          <BarChart3 className="h-4 w-4" />
-          流量監測（Analytics）
-        </button>
-      </div>
-
-      {sectionTab === 'chalkboards' ? (
-        <ChalkboardManagerTab
-          user={user}
-          onTriggerRevalidate={triggerRevalidate}
-          onToast={showToast}
-          onDirtyChange={setChalkboardsDirty}
-        />
-      ) : sectionTab === 'analytics' ? (
-        <TrafficAnalyticsTab onToast={showToast} />
-      ) : (
-        <>
-          {/* 統計總覽 */}
-      <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {[
-          { label: '總論文數', value: items.length.toLocaleString('en-US'), accent: false },
-          { label: '總引用次數', value: totalCitations.toLocaleString('en-US'), accent: false },
-          { label: '即時 H-Index', value: String(hIndex), accent: true },
-          { label: '無摘要圖篇數', value: String(missingCoverCount), accent: false },
-        ].map((card) => (
-          <div
-            key={card.label}
-            className="rounded-lg border border-[#DCE2E8] bg-white px-5 py-4"
-          >
-            <div className="font-mono text-xs text-[#5A6775]">{card.label}</div>
-            <div
-              className={`mt-1.5 font-mono text-3xl font-semibold [font-variant-numeric:tabular-nums] ${
-                card.accent ? 'text-[#0F4C81]' : 'text-[#11161C]'
-              }`}
-            >
-              {card.value}
+          <div className="flex items-center gap-3 border-b border-[var(--admin-rule)] px-2 pb-5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] text-[var(--admin-accent)]">
+              <ArchivalSeal className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="font-editorial truncate text-base font-semibold leading-tight text-[var(--admin-ink)]">
+                馬遠榮副校長
+              </div>
+              <div className="mt-0.5 truncate text-xs text-[var(--admin-muted)]">
+                典藏管理工作台
+              </div>
             </div>
           </div>
-        ))}
-      </div>
 
-      {/* 讀取失敗阻斷警示（防止於空狀態下寫入覆蓋整個集合） */}
-      {loadState === 'error' ? (
-        <div className="mb-8 rounded-lg border border-red-200 bg-red-50 p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h2 className="mb-1.5 flex items-center gap-2 text-base font-semibold text-red-800">
-                <AlertTriangle className="h-4 w-4 shrink-0" />
-                Firestore 資料讀取失敗，已暫時鎖定寫入以保護既有資料
-              </h2>
-              <p className="font-mono text-xs text-red-700">{loadError}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => void fetchFirestoreData()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              重試讀取
-            </button>
-          </div>
+          <nav aria-label="後台功能導覽" className="mt-5 space-y-1.5">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = sectionTab === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => handleSwitchSectionTab(item.key)}
+                  className={`flex w-full cursor-pointer items-center justify-between rounded-lg border px-3.5 py-2.5 text-sm transition-colors ${
+                    isActive
+                      ? 'border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] font-semibold text-[var(--admin-ink)] shadow-[0_1px_2px_rgba(20,23,26,0.06)]'
+                      : 'border-transparent font-medium text-[var(--admin-muted)] hover:bg-[var(--admin-surface)]/70 hover:text-[var(--admin-ink)]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${
+                        isActive ? 'text-[var(--admin-accent)]' : 'text-[var(--admin-muted)]'
+                      }`}
+                    />
+                    <span>{item.label}</span>
+                  </span>
+                  {item.badge !== undefined ? (
+                    <span className="font-mono text-xs text-[var(--admin-muted)] [font-variant-numeric:tabular-nums]">
+                      {item.badge}
+                    </span>
+                  ) : item.hasDot ? (
+                    <span
+                      title="有尚未發布的變更"
+                      className="h-2 w-2 rounded-full bg-[var(--admin-brass)]"
+                    />
+                  ) : null}
+                </button>
+              );
+            })}
+          </nav>
         </div>
-      ) : null}
 
-      {/* 首次啟用導引 */}
-      {loadState === 'loaded' && items.length === 0 ? (
-        <div className="mb-8 rounded-lg border border-[#0F4C81]/30 bg-[#EBF2F8] p-6">
-          <h2 className="mb-2 text-lg font-semibold text-[#11161C]">
-            Firestore 尚未建立論文資料 — 一鍵匯入資料
-          </h2>
-          <p className="mb-4 max-w-2xl text-sm leading-relaxed text-[#2B3642]">
-            點擊下方按鈕即可自動抓取現有論文清單並寫入 Firebase Firestore（單一彙總文件，全站讀取極省額度），或匯入清洗後的本機 JSON。
-          </p>
-          <div className="flex flex-wrap gap-3">
+        <div className="space-y-3 border-t border-[var(--admin-rule)] pt-4">
+          <div className="space-y-1.5">
+            <Link
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex w-full items-center justify-between rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] px-3 py-2 text-xs font-medium text-[var(--admin-ink)] transition-colors hover:border-[var(--admin-accent)] hover:text-[var(--admin-accent)]"
+            >
+              <span>查看正式官網</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
             <button
               type="button"
               disabled={busyAction !== null}
-              onClick={handleImportFromPortal}
-              className="inline-flex items-center gap-2 rounded-md bg-[#0F4C81] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0B3A63] disabled:opacity-50"
+              onClick={handleManualRevalidate}
+              className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-surface)] px-3 py-2 text-xs font-medium text-[var(--admin-body)] transition-colors hover:border-[var(--admin-accent)] hover:text-[var(--admin-accent)] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {busyAction === 'importing' ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <CloudDownload className="h-4 w-4" />
-              )}
-              一鍵從 B 站匯入現有論文
-            </button>
-            <button
-              type="button"
-              disabled={busyAction !== null}
-              onClick={() => fileImportRef.current?.click()}
-              className="inline-flex items-center gap-2 rounded-md border border-[#C5CFD8] bg-white px-4 py-2.5 text-sm font-medium text-[#11161C] hover:border-[#0F4C81] hover:text-[#0F4C81]"
-            >
-              <Upload className="h-4 w-4" />
-              從本機上傳 JSON
+              <span>刷新官網快取</span>
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${busyAction === 'revalidating' ? 'animate-spin' : ''}`}
+              />
             </button>
           </div>
-        </div>
-      ) : null}
 
-      {/* 操作列與篩選 */}
-      <div className="mb-6 flex flex-col gap-4 rounded-lg border border-[#DCE2E8] bg-white p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={loadState !== 'loaded' || busyAction !== null}
-              onClick={() => setEditorTarget({ open: true, pub: null })}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#0F4C81] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0B3A63] disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              <Plus className="h-4 w-4" />
-              新增論文
-            </button>
+          {bundle?.updatedAt ? (
+            <div className="px-1 font-mono text-[11px] leading-relaxed text-[var(--admin-muted)] [font-variant-numeric:tabular-nums]">
+              最後發布 {new Date(bundle.updatedAt).toLocaleString('zh-TW')}
+            </div>
+          ) : null}
 
-            <input
-              ref={fileImportRef}
-              type="file"
-              accept="application/json,.json"
-              className="hidden"
-              onChange={(e) => {
-                void handleImportLocalJson(e.target.files?.[0]);
-                e.target.value = '';
-              }}
-            />
-            <button
-              type="button"
-              disabled={loadState !== 'loaded' || busyAction !== null}
-              onClick={() => fileImportRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#C5CFD8] bg-white px-3.5 py-2 text-xs font-medium text-[#2B3642] hover:border-[#0F4C81] hover:text-[#0F4C81] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <Upload className="h-3.5 w-3.5" />
-              匯入 JSON
-            </button>
-            <button
-              type="button"
-              disabled={loadState !== 'loaded' || items.length === 0 || busyAction !== null}
-              onClick={() => void handleSyncMetadata()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#0F4C81]/35 bg-[#EBF2F8] px-3.5 py-2 text-xs font-medium text-[#0F4C81] transition-colors hover:bg-[#0F4C81] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {busyAction === 'syncing' ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <RefreshCw className="h-3.5 w-3.5" />
-              )}
-              比對更新引用與作者（Crossref / OpenAlex）
-            </button>
-            <button
-              type="button"
-              disabled={loadState !== 'loaded' || items.length === 0}
-              onClick={handleExportJson}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#C5CFD8] bg-white px-3.5 py-2 text-xs font-medium text-[#2B3642] hover:border-[#0F4C81] hover:text-[#0F4C81] disabled:opacity-40"
-            >
-              <Download className="h-3.5 w-3.5" />
-              匯出備份 JSON
-            </button>
-            {loadState === 'loaded' && items.length > 0 ? (
+          <div className="flex items-center justify-between gap-2 border-t border-[var(--admin-rule)] pt-3">
+            <div className="min-w-0">
+              <div
+                className="truncate font-mono text-[11px] text-[var(--admin-ink)]"
+                title={user.email ?? undefined}
+              >
+                {user.email}
+              </div>
               <button
                 type="button"
-                disabled={busyAction !== null}
-                onClick={handleImportFromPortal}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#DCE2E8] bg-[#F6F7F8] px-3.5 py-2 text-xs text-[#5A6775] hover:border-[#94A3B8] hover:text-[#11161C] disabled:opacity-40"
+                onClick={handleSignOut}
+                className="mt-1 inline-flex cursor-pointer items-center gap-1 text-xs text-[var(--admin-muted)] transition-colors hover:text-[var(--admin-danger)]"
               >
-                <CloudDownload className="h-3.5 w-3.5" />
-                從 B 站重同步
+                <LogOut className="h-3.5 w-3.5" />
+                登出帳號
               </button>
-            ) : null}
-          </div>
-
-          <div className="relative w-full sm:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="搜尋標題、期刊、年份、DOI..."
-              className="w-full rounded-md border border-[#DCE2E8] bg-[#F6F7F8] py-2 pl-9 pr-3 text-sm text-[#11161C] placeholder:text-[#94A3B8] focus:border-[#0F4C81] focus:bg-white focus:outline-none"
-            />
+            </div>
+            <ElectrochromicToggle isDark={isDark} lang="zh" onToggle={handleThemeToggle} />
           </div>
         </div>
+      </aside>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EEF1F5] pt-3">
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                ['all', `全部 (${items.length})`],
-                ['starred', '通訊作者'],
-                ['highCited', '高引用 (≥50)'],
-                ['missingCover', `無摘要圖 (${missingCoverCount})`],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => {
-                  setFilter(key);
-                  setPage(1);
-                }}
-                className={`rounded-md border px-3 py-1 font-mono text-xs transition-colors ${
-                  filter === key
-                    ? 'border-[#0F4C81] bg-[#EBF2F8] font-semibold text-[#0F4C81]'
-                    : 'border-[#DCE2E8] bg-[#F6F7F8] text-[#5A6775] hover:border-[#94A3B8] hover:text-[#11161C]'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-3">
-            <select
-              value={sort}
-              onChange={(e) => setSort(e.target.value as AdminSort)}
-              aria-label="排序方式"
-              className="rounded-md border border-[#DCE2E8] bg-[#F6F7F8] px-3 py-1.5 font-mono text-xs text-[#11161C] focus:border-[#0F4C81] focus:outline-none"
-            >
-              <option value="newest">最新年份優先</option>
-              <option value="citations">引用次數高到低</option>
-              <option value="title">標題 A–Z</option>
-            </select>
-            <span className="font-mono text-xs text-[#5A6775]">
-              符合 {filteredItems.length} 篇
+      {/* 手機與平板頂部導覽列 */}
+      <div className="sticky top-0 z-30 border-b border-[var(--admin-rule)] bg-[var(--admin-rail)]/95 backdrop-blur-md lg:hidden">
+        <div className="flex items-center justify-between gap-2 px-4 py-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] text-[var(--admin-accent)]">
+              <ArchivalSeal className="h-4 w-4" />
+            </div>
+            <span className="font-editorial truncate text-base font-semibold text-[var(--admin-ink)]">
+              馬遠榮副校長
             </span>
           </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Link
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="查看正式官網"
+              title="查看正式官網"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] text-[var(--admin-ink)] transition-colors hover:border-[var(--admin-accent)] hover:text-[var(--admin-accent)]"
+            >
+              <ExternalLink className="h-4 w-4" />
+            </Link>
+            <button
+              type="button"
+              disabled={busyAction !== null}
+              onClick={handleManualRevalidate}
+              aria-label="刷新官網快取"
+              title="刷新官網快取"
+              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] text-[var(--admin-ink)] transition-colors hover:border-[var(--admin-accent)] hover:text-[var(--admin-accent)] disabled:opacity-50"
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${busyAction === 'revalidating' ? 'animate-spin' : ''}`}
+              />
+            </button>
+            <ElectrochromicToggle isDark={isDark} lang="zh" onToggle={handleThemeToggle} />
+            <button
+              type="button"
+              onClick={handleSignOut}
+              aria-label="登出帳號"
+              title="登出帳號"
+              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] text-[var(--admin-muted)] transition-colors hover:border-[var(--admin-danger-border)] hover:text-[var(--admin-danger)]"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
         </div>
-      </div>
 
-      {/* 論文清單 */}
-      {loadState === 'idle' || loadState === 'loading' ? (
-        <div className="flex items-center justify-center gap-2 py-20 text-[#5A6775]">
-          <Loader2 className="h-5 w-5 animate-spin text-[#0F4C81]" />
-          正在讀取 Firestore 資料...
-        </div>
-      ) : loadState === 'error' ? null : (
-        <div className="divide-y divide-[#DCE2E8] overflow-hidden rounded-lg border border-[#DCE2E8] bg-white">
-          {pageItems.map((pub, idx) => {
-            const key = getPublicationKey(pub, idx);
-            const thumb = pub.cover_url?.trim() || '';
+        <nav
+          aria-label="後台功能分頁"
+          className="flex items-center gap-1 overflow-x-auto border-t border-[var(--admin-rule)]/70 px-4"
+        >
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = sectionTab === item.key;
             return (
-              <div
-                key={key}
-                className="flex flex-col gap-4 p-4 transition-colors hover:bg-[#FAFBFC] sm:flex-row sm:items-center"
+              <button
+                key={item.key}
+                type="button"
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => handleSwitchSectionTab(item.key)}
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm transition-colors ${
+                  isActive
+                    ? 'border-[var(--admin-accent)] font-semibold text-[var(--admin-ink)]'
+                    : 'border-transparent font-medium text-[var(--admin-muted)] hover:text-[var(--admin-ink)]'
+                }`}
               >
-                <div className="flex h-14 w-24 shrink-0 items-center justify-center overflow-hidden rounded border border-[#DCE2E8] bg-[#F6F7F8]">
-                  {thumb ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={thumb}
-                      alt=""
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-contain bg-white p-1"
-                    />
-                  ) : (
-                    <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#94A3B8]">
-                      <ImageOff className="h-3.5 w-3.5" /> 純文字
-                    </span>
-                  )}
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <div className="mb-1 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="rounded bg-[#EBF2F8] px-2 py-0.5 font-mono font-semibold text-[#0F4C81]">
-                      {pub.year || '-'}
-                    </span>
-                    {pub.is_star === '是' ? (
-                      <span className="inline-flex items-center gap-1 font-medium text-[#0F4C81]">
-                        <Star className="h-3 w-3 fill-[#0F4C81] text-[#0F4C81]" />
-                        通訊作者
-                      </span>
-                    ) : null}
-                    <span className="font-mono text-[#2B3642]">引用：{pub.citations}</span>
-                    <span className="truncate text-[#5A6775]">· {pub.journal}</span>
-                  </div>
-                  <h3 className="line-clamp-2 text-sm font-medium text-[#11161C]">{pub.title}</h3>
-                </div>
-
-                <div className="flex shrink-0 items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={loadState !== 'loaded' || busyAction !== null}
-                    onClick={() => setEditorTarget({ open: true, pub })}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#C5CFD8] bg-white px-3 py-1.5 text-xs font-medium text-[#11161C] transition-colors hover:border-[#0F4C81] hover:text-[#0F4C81] disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                    編輯
-                  </button>
-                  <button
-                    type="button"
-                    disabled={loadState !== 'loaded' || busyAction !== null}
-                    onClick={() => handleDeleteOne(pub)}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#DCE2E8] bg-white px-3 py-1.5 text-xs text-[#5A6775] transition-colors hover:border-red-300 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    刪除
-                  </button>
-                </div>
-              </div>
+                <Icon className="h-4 w-4" />
+                <span>{item.label}</span>
+                {item.hasDot ? (
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--admin-brass)]" />
+                ) : null}
+              </button>
             );
           })}
-        </div>
-      )}
+        </nav>
+      </div>
 
-      {/* 分頁控制 */}
-      {totalPages > 1 ? (
-        <div className="mt-8 flex items-center justify-center gap-3 font-mono text-xs">
-          <button
-            type="button"
-            disabled={safePage <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="rounded-md border border-[#C5CFD8] bg-white px-4 py-2 text-[#11161C] hover:border-[#0F4C81] disabled:opacity-40"
-          >
-            上一頁
-          </button>
-          <span className="text-[#5A6775]">
-            第 {safePage} / {totalPages} 頁
-          </span>
-          <button
-            type="button"
-            disabled={safePage >= totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className="rounded-md border border-[#C5CFD8] bg-white px-4 py-2 text-[#11161C] hover:border-[#0F4C81] disabled:opacity-40"
-          >
-            下一頁
-          </button>
-        </div>
-      ) : null}
+      {/* 右側主工作區 */}
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:px-10 lg:py-9">
+        <div className="mx-auto max-w-6xl">
+          <header className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--admin-rule)] pb-5">
+            <div>
+              <h1 className="font-editorial text-2xl font-semibold text-[var(--admin-ink)] sm:text-[1.75rem]">
+                {currentMeta.heading}
+              </h1>
+              <p className="mt-1 text-sm text-[var(--admin-muted)]">{currentMeta.subtitle}</p>
+            </div>
+            {sectionTab === 'publications' ? (
+              <button
+                type="button"
+                disabled={loadState !== 'loaded' || busyAction !== null}
+                onClick={() => setEditorTarget({ open: true, pub: null })}
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--admin-accent)] px-4 text-sm font-semibold text-[var(--admin-accent-fg)] transition-colors hover:bg-[var(--admin-accent-hover)] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <Plus className="h-4 w-4" />
+                新增論文
+              </button>
+            ) : null}
+          </header>
 
-      {/* 新增／編輯論文視窗 */}
-      {editorTarget.open ? (
-        <PublicationEditorModal
-          key={editorTarget.pub ? getPublicationKey(editorTarget.pub) : 'new'}
-          initial={editorTarget.pub}
-          isSaving={busyAction === 'saving'}
-          getIdToken={getIdToken}
-          onClose={() => setEditorTarget({ open: false, pub: null })}
-          onSave={handleSaveOne}
-        />
-      ) : null}
-        </>
-      )}
+          {toast ? (
+            <div
+              role="status"
+              className={`mb-6 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
+                toast.type === 'ok'
+                  ? 'border-[var(--admin-ok-border)] bg-[var(--admin-ok-bg)] text-[var(--admin-ok)]'
+                  : 'border-[var(--admin-danger-border)] bg-[var(--admin-danger-bg)] text-[var(--admin-danger)]'
+              }`}
+            >
+              <span className="flex items-center gap-2.5">
+                {toast.type === 'ok' ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                ) : (
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                )}
+                <span>{toast.text}</span>
+              </span>
+              <button
+                type="button"
+                aria-label="關閉訊息"
+                onClick={() => setToast(null)}
+                className="cursor-pointer rounded-md p-1 opacity-75 transition-opacity hover:opacity-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ) : null}
+
+          {sectionTab === 'chalkboards' ? (
+            <ChalkboardManagerTab
+              user={user}
+              onTriggerRevalidate={triggerRevalidate}
+              onToast={showToast}
+              onDirtyChange={setChalkboardsDirty}
+            />
+          ) : sectionTab === 'analytics' ? (
+            <TrafficAnalyticsTab onToast={showToast} />
+          ) : (
+            <>
+              {/* 統一細線四欄典藏指標帶 */}
+              <div className="mb-6 grid grid-cols-2 divide-y divide-[var(--admin-rule)] overflow-hidden rounded-xl border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+                {[
+                  {
+                    label: '總論文數',
+                    value: loadState === 'loaded' ? items.length.toLocaleString('en-US') : '—',
+                    tone: 'default' as const,
+                  },
+                  {
+                    label: '總引用次數',
+                    value: loadState === 'loaded' ? totalCitations.toLocaleString('en-US') : '—',
+                    tone: 'default' as const,
+                  },
+                  {
+                    label: '即時 H-Index',
+                    value: loadState === 'loaded' ? String(hIndex) : '—',
+                    tone: 'accent' as const,
+                  },
+                  {
+                    label: '無摘要圖篇數',
+                    value: loadState === 'loaded' ? String(missingCoverCount) : '—',
+                    tone: missingCoverCount > 0 ? ('brass' as const) : ('default' as const),
+                  },
+                ].map((metric) => (
+                  <div key={metric.label} className="px-5 py-4">
+                    <div className="text-xs text-[var(--admin-muted)]">{metric.label}</div>
+                    <div
+                      className={`mt-1.5 font-mono text-2xl font-semibold [font-variant-numeric:tabular-nums] sm:text-[1.75rem] ${
+                        metric.tone === 'accent'
+                          ? 'text-[var(--admin-accent)]'
+                          : metric.tone === 'brass'
+                            ? 'text-[var(--admin-brass)]'
+                            : 'text-[var(--admin-ink)]'
+                      }`}
+                    >
+                      {metric.value}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* 讀取失敗阻斷警示 */}
+              {loadState === 'error' ? (
+                <div className="mb-6 rounded-xl border border-[var(--admin-danger-border)] bg-[var(--admin-danger-bg)] p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                      <h2 className="mb-1.5 flex items-center gap-2 text-base font-semibold text-[var(--admin-danger)]">
+                        <AlertTriangle className="h-4 w-4 shrink-0" />
+                        Firestore 資料讀取失敗，已暫時鎖定寫入以保護既有資料
+                      </h2>
+                      <p className="font-mono text-xs text-[var(--admin-danger)]/90">{loadError}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void fetchFirestoreData()}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--admin-danger-border)] bg-[var(--admin-surface-raised)] px-4 py-2 text-xs font-semibold text-[var(--admin-danger)] transition-colors hover:opacity-90"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      重試讀取
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              {/* 首次啟用導引 */}
+              {loadState === 'loaded' && items.length === 0 ? (
+                <div className="mb-6 rounded-xl border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] p-6">
+                  <h2 className="font-editorial mb-2 text-xl font-semibold text-[var(--admin-ink)]">
+                    尚未建立 Firestore 論文資料
+                  </h2>
+                  <p className="mb-5 max-w-2xl text-sm leading-relaxed text-[var(--admin-body)]">
+                    點擊下方按鈕即可自動抓取現有論文清單並寫入 Firestore 單一彙總文件，或從本機上傳清洗後的 JSON 檔案。
+                  </p>
+                  <div className="flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      disabled={busyAction !== null}
+                      onClick={handleImportFromPortal}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[var(--admin-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--admin-accent-fg)] transition-colors hover:bg-[var(--admin-accent-hover)] disabled:opacity-50"
+                    >
+                      {busyAction === 'importing' ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <CloudDownload className="h-4 w-4" />
+                      )}
+                      從研究入口匯入論文
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyAction !== null}
+                      onClick={() => fileImportRef.current?.click()}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-surface)] px-4 py-2.5 text-sm font-medium text-[var(--admin-ink)] transition-colors hover:border-[var(--admin-accent)] hover:text-[var(--admin-accent)]"
+                    >
+                      <Upload className="h-4 w-4" />
+                      從本機上傳 JSON
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              {/* 搜尋篩選與資料工具整合列 */}
+              <div className="mb-5 rounded-xl border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)]">
+                <div className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="relative w-full lg:max-w-md">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--admin-muted)]" />
+                    <input
+                      type="search"
+                      value={search}
+                      onChange={(e) => {
+                        setSearch(e.target.value);
+                        setPage(1);
+                      }}
+                      placeholder="搜尋標題、期刊、年份或 DOI..."
+                      className="w-full rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-subtle)] py-2 pl-9 pr-9 text-sm text-[var(--admin-ink)] placeholder:text-[var(--admin-muted)]/80 focus:border-[var(--admin-accent)] focus:bg-[var(--admin-surface-raised)] focus:outline-none"
+                    />
+                    {search ? (
+                      <button
+                        type="button"
+                        aria-label="清除搜尋"
+                        onClick={() => {
+                          setSearch('');
+                          setPage(1);
+                        }}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded p-0.5 text-[var(--admin-muted)] transition-colors hover:text-[var(--admin-ink)]"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    ) : null}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(
+                      [
+                        ['all', '全部'],
+                        ['starred', '通訊作者'],
+                        ['highCited', '高引用 ≥50'],
+                        ['missingCover', `無摘要圖 ${missingCoverCount}`],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-pressed={filter === key}
+                        onClick={() => {
+                          setFilter(key);
+                          setPage(1);
+                        }}
+                        className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                          filter === key
+                            ? 'border-[var(--admin-accent)] bg-[var(--admin-accent-soft)] font-semibold text-[var(--admin-accent)]'
+                            : 'border-[var(--admin-rule)] bg-transparent text-[var(--admin-muted)] hover:border-[var(--admin-accent)]/50 hover:text-[var(--admin-ink)]'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+
+                    <div className="relative">
+                      <select
+                        value={sort}
+                        onChange={(e) => setSort(e.target.value as AdminSort)}
+                        aria-label="排序方式"
+                        className="custom-select cursor-pointer rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-subtle)] py-1.5 pl-3 pr-8 text-xs font-medium text-[var(--admin-ink)] focus:border-[var(--admin-accent)] focus:outline-none"
+                      >
+                        <option value="newest">最新年份優先</option>
+                        <option value="citations">引用次數高到低</option>
+                        <option value="title">標題 A–Z</option>
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--admin-muted)]" />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-[var(--admin-rule)] bg-[var(--admin-surface)] px-4 py-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      ref={fileImportRef}
+                      type="file"
+                      accept="application/json,.json"
+                      className="hidden"
+                      onChange={(e) => {
+                        void handleImportLocalJson(e.target.files?.[0]);
+                        e.target.value = '';
+                      }}
+                    />
+                    <button
+                      type="button"
+                      disabled={loadState !== 'loaded' || items.length === 0 || busyAction !== null}
+                      onClick={() => void handleSyncMetadata()}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--admin-brass-border)] bg-[var(--admin-brass-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--admin-brass)] transition-colors hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {busyAction === 'syncing' ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <RefreshCw className="h-3.5 w-3.5" />
+                      )}
+                      同步引用與作者
+                    </button>
+                    <button
+                      type="button"
+                      disabled={loadState !== 'loaded' || busyAction !== null}
+                      onClick={() => fileImportRef.current?.click()}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--admin-body)] transition-colors hover:border-[var(--admin-accent)] hover:text-[var(--admin-accent)] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      匯入 JSON
+                    </button>
+                    <button
+                      type="button"
+                      disabled={loadState !== 'loaded' || items.length === 0}
+                      onClick={handleExportJson}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--admin-body)] transition-colors hover:border-[var(--admin-accent)] hover:text-[var(--admin-accent)] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      匯出備份
+                    </button>
+                    {loadState === 'loaded' && items.length > 0 ? (
+                      <button
+                        type="button"
+                        disabled={busyAction !== null}
+                        onClick={handleImportFromPortal}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1.5 text-xs text-[var(--admin-muted)] transition-colors hover:border-[var(--admin-rule)] hover:text-[var(--admin-ink)] disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <CloudDownload className="h-3.5 w-3.5" />
+                        從備援重同步
+                      </button>
+                    ) : null}
+                  </div>
+                  <span className="font-mono text-xs text-[var(--admin-muted)] [font-variant-numeric:tabular-nums]">
+                    符合 {filteredItems.length} 篇
+                  </span>
+                </div>
+              </div>
+
+              {/* 論文清單與骨架載入態 */}
+              {loadState === 'idle' || loadState === 'loading' ? (
+                <div
+                  aria-label="正在讀取論文資料"
+                  className="divide-y divide-[var(--admin-rule)] overflow-hidden rounded-xl border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)]"
+                >
+                  {Array.from({ length: 6 }).map((_, idx) => (
+                    <div key={idx} className="flex animate-pulse items-center gap-4 p-4">
+                      <div className="h-14 w-24 shrink-0 rounded-lg bg-[var(--admin-subtle)]" />
+                      <div className="min-w-0 flex-1 space-y-2.5">
+                        <div className="flex gap-2">
+                          <div className="h-4 w-12 rounded bg-[var(--admin-subtle)]" />
+                          <div className="h-4 w-24 rounded bg-[var(--admin-subtle)]" />
+                        </div>
+                        <div className="h-4 w-4/5 rounded bg-[var(--admin-subtle)]" />
+                      </div>
+                      <div className="hidden gap-2 sm:flex">
+                        <div className="h-8 w-16 rounded-lg bg-[var(--admin-subtle)]" />
+                        <div className="h-8 w-16 rounded-lg bg-[var(--admin-subtle)]" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : loadState === 'error' ? null : filteredItems.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-[var(--admin-rule)] bg-[var(--admin-surface)] px-6 py-14 text-center">
+                  <Search className="mx-auto mb-3 h-6 w-6 text-[var(--admin-muted)]" />
+                  <p className="text-sm font-medium text-[var(--admin-ink)]">
+                    找不到符合目前條件的論文
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--admin-muted)]">
+                    請調整關鍵字或切換篩選條件後再試一次。
+                  </p>
+                  {(search || filter !== 'all') ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearch('');
+                        setFilter('all');
+                        setPage(1);
+                      }}
+                      className="mt-4 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] px-3.5 py-2 text-xs font-medium text-[var(--admin-ink)] transition-colors hover:border-[var(--admin-accent)] hover:text-[var(--admin-accent)]"
+                    >
+                      重設篩選條件
+                    </button>
+                  ) : null}
+                </div>
+              ) : (
+                <div className="divide-y divide-[var(--admin-rule)] overflow-hidden rounded-xl border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)]">
+                  {pageItems.map((pub, idx) => {
+                    const key = getPublicationKey(pub, idx);
+                    const thumb = pub.cover_url?.trim() || '';
+                    return (
+                      <article
+                        key={key}
+                        className="flex flex-col gap-4 p-4 transition-colors hover:bg-[var(--admin-surface)] sm:flex-row sm:items-center"
+                      >
+                        <div className="flex h-14 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[var(--admin-rule)] bg-[var(--app-figure-mat)]">
+                          {thumb ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={thumb}
+                              alt=""
+                              loading="lazy"
+                              referrerPolicy="no-referrer"
+                              className="editorial-figure-img h-full w-full object-contain p-1"
+                            />
+                          ) : (
+                            <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#6B7077]">
+                              <ImageOff className="h-3.5 w-3.5" /> 純文字
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="mb-1 flex flex-wrap items-center gap-2 text-xs">
+                            <span className="rounded-md bg-[var(--admin-accent-soft)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--admin-accent)] [font-variant-numeric:tabular-nums]">
+                              {pub.year || '-'}
+                            </span>
+                            {pub.is_star === '是' ? (
+                              <span className="inline-flex items-center gap-1 font-medium text-[var(--admin-brass)]">
+                                <Star className="h-3 w-3 fill-current" />
+                                通訊作者
+                              </span>
+                            ) : null}
+                            <span className="font-mono text-[var(--admin-body)] [font-variant-numeric:tabular-nums]">
+                              引用 {pub.citations}
+                            </span>
+                            <span className="font-journal-italic truncate text-[var(--admin-muted)]">
+                              · {pub.journal}
+                            </span>
+                          </div>
+                          <h3 className="line-clamp-2 text-sm font-medium leading-snug text-[var(--admin-ink)]">
+                            {pub.title}
+                          </h3>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={loadState !== 'loaded' || busyAction !== null}
+                            onClick={() => setEditorTarget({ open: true, pub })}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--admin-ink)] transition-colors hover:border-[var(--admin-accent)] hover:text-[var(--admin-accent)] disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            編輯
+                          </button>
+                          <button
+                            type="button"
+                            disabled={loadState !== 'loaded' || busyAction !== null}
+                            onClick={() => handleDeleteOne(pub)}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--admin-rule)] bg-transparent px-3 py-1.5 text-xs text-[var(--admin-muted)] transition-colors hover:border-[var(--admin-danger-border)] hover:bg-[var(--admin-danger-bg)] hover:text-[var(--admin-danger)] disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            刪除
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* 分頁控制 */}
+              {totalPages > 1 ? (
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 font-mono text-xs text-[var(--admin-muted)] [font-variant-numeric:tabular-nums]">
+                  <span>
+                    第 {rangeStart}–{rangeEnd} 篇，共 {filteredItems.length} 篇
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={safePage <= 1}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      className="cursor-pointer rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] px-3.5 py-2 text-[var(--admin-ink)] transition-colors hover:border-[var(--admin-accent)] hover:text-[var(--admin-accent)] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      上一頁
+                    </button>
+                    <span className="px-2">
+                      {safePage} / {totalPages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={safePage >= totalPages}
+                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                      className="cursor-pointer rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] px-3.5 py-2 text-[var(--admin-ink)] transition-colors hover:border-[var(--admin-accent)] hover:text-[var(--admin-accent)] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      下一頁
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              {/* 新增／編輯論文視窗 */}
+              {editorTarget.open ? (
+                <PublicationEditorModal
+                  key={editorTarget.pub ? getPublicationKey(editorTarget.pub) : 'new'}
+                  initial={editorTarget.pub}
+                  isSaving={busyAction === 'saving'}
+                  getIdToken={getIdToken}
+                  onClose={() => setEditorTarget({ open: false, pub: null })}
+                  onSave={handleSaveOne}
+                />
+              ) : null}
+            </>
+          )}
+        </div>
+      </main>
     </div>
   );
 }

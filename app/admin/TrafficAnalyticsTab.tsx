@@ -33,8 +33,8 @@ const DEVICE_META: Record<
   DeviceBucket,
   { icon: React.ComponentType<{ className?: string }>; color: string }
 > = {
-  desktop: { icon: Monitor, color: '#0F4C81' },
-  mobile: { icon: Smartphone, color: '#2E6F5E' },
+  desktop: { icon: Monitor, color: 'var(--admin-accent)' },
+  mobile: { icon: Smartphone, color: 'var(--admin-emerald-bar)' },
   tablet: { icon: Tablet, color: '#C88A2B' },
 };
 
@@ -131,12 +131,12 @@ export function TrafficAnalyticsTab({ onToast }: TrafficAnalyticsTabProps) {
   return (
     <div className="space-y-6">
       {/* 控制列：時間區間、重新整理、測試造訪與 Vercel 官方儀表板 */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DCE2E8] bg-white px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] px-4 py-3.5">
         <div className="flex flex-wrap items-center gap-3">
           <div
             role="group"
             aria-label="選擇流量統計時間區間"
-            className="inline-flex rounded-lg border border-[#DCE2E8] bg-[#F6F7F8] p-0.5"
+            className="inline-flex rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-subtle)] p-0.5"
           >
             {([7, 30, 90] as const).map((days) => (
               <button
@@ -147,10 +147,10 @@ export function TrafficAnalyticsTab({ onToast }: TrafficAnalyticsTabProps) {
                   setHoveredIdx(null);
                   setRangeDays(days);
                 }}
-                className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`cursor-pointer rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   rangeDays === days
-                    ? 'bg-[#0F4C81] text-white'
-                    : 'text-[#475569] hover:text-[#11161C]'
+                    ? 'bg-[var(--admin-accent)] text-[var(--admin-accent-fg)]'
+                    : 'text-[var(--admin-muted)] hover:text-[var(--admin-ink)]'
                 }`}
               >
                 近 {days} 天
@@ -159,7 +159,7 @@ export function TrafficAnalyticsTab({ onToast }: TrafficAnalyticsTabProps) {
           </div>
 
           {lastSyncedAt ? (
-            <span className="font-mono text-xs text-[#5A6775] [font-variant-numeric:tabular-nums]">
+            <span className="font-mono text-xs text-[var(--admin-muted)] [font-variant-numeric:tabular-nums]">
               最後更新 {lastSyncedAt}
             </span>
           ) : null}
@@ -170,7 +170,7 @@ export function TrafficAnalyticsTab({ onToast }: TrafficAnalyticsTabProps) {
             type="button"
             disabled={isSendingTest}
             onClick={() => void handleSendTestVisit()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#C88A2B]/50 bg-[#FFF9ED] px-3.5 py-2 text-xs font-semibold text-[#7A4B08] transition-colors hover:border-[#C88A2B] hover:bg-[#FDF0D4] disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--admin-brass-border)] bg-[var(--admin-brass-bg)] px-3.5 py-2 text-xs font-semibold text-[var(--admin-brass)] transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isSendingTest ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -184,7 +184,7 @@ export function TrafficAnalyticsTab({ onToast }: TrafficAnalyticsTabProps) {
             type="button"
             disabled={loadState === 'loading'}
             onClick={() => void fetchTraffic()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#C5CFD8] bg-white px-3.5 py-2 text-xs font-medium text-[#11161C] transition-colors hover:border-[#0F4C81] hover:text-[#0F4C81] disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-surface)] px-3.5 py-2 text-xs font-medium text-[var(--admin-ink)] transition-colors hover:border-[var(--admin-accent)] hover:text-[var(--admin-accent)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loadState === 'loading' ? 'animate-spin' : ''}`} />
             重新整理
@@ -194,9 +194,9 @@ export function TrafficAnalyticsTab({ onToast }: TrafficAnalyticsTabProps) {
             href={VERCEL_ANALYTICS_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#11161C] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0F4C81]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--admin-ink)] px-3.5 py-2 text-xs font-semibold text-[var(--admin-canvas)] transition-opacity hover:opacity-90"
           >
-            Vercel 官方分析後台
+            Vercel 官方分析
             <ExternalLink className="h-3.5 w-3.5" />
           </a>
         </div>
@@ -204,29 +204,29 @@ export function TrafficAnalyticsTab({ onToast }: TrafficAnalyticsTabProps) {
 
       {/* 狀態：Firestore 安全規則尚未發布導引 */}
       {loadState === 'rules_pending' ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-6">
+        <div className="rounded-xl border border-[var(--admin-brass-border)] bg-[var(--admin-brass-bg)] p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-3xl space-y-2">
-              <h2 className="flex items-center gap-2 text-base font-semibold text-amber-900">
-                <ShieldAlert className="h-5 w-5 shrink-0 text-amber-700" />
+              <h2 className="font-editorial flex items-center gap-2 text-lg font-semibold text-[var(--admin-ink)]">
+                <ShieldAlert className="h-5 w-5 shrink-0 text-[var(--admin-brass)]" />
                 尚須發布最新版 firestore.rules 以啟用站內報表
               </h2>
-              <p className="text-sm leading-relaxed text-amber-800">
+              <p className="text-sm leading-relaxed text-[var(--admin-body)]">
                 {errorMessage}
               </p>
-              <ol className="list-decimal space-y-1 pl-5 text-sm text-amber-900">
+              <ol className="list-decimal space-y-1 pl-5 text-sm text-[var(--admin-body)]">
                 <li>開啟 Firebase Console 進入 Firestore Database 的 Rules 分頁。</li>
                 <li>貼入本專案根目錄更新後的 firestore.rules 並按「發布」。</li>
-                <li>回到此處點擊「重新檢查」或「送出測試造訪」即可看見即時數據。</li>
+                <li>確認 isAdmin 清單內包含目前登入的管理者信箱。</li>
               </ol>
-              <p className="text-xs text-amber-800">
+              <p className="text-xs text-[var(--admin-muted)]">
                 同時 Vercel Web Analytics 與 Speed Insights 已部署完成，無須等待規則發布即可在 Vercel 官方分析後台累積資料。
               </p>
             </div>
             <button
               type="button"
               onClick={() => void fetchTraffic()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-amber-300 bg-white px-4 py-2 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-100"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--admin-brass-border)] bg-[var(--admin-surface-raised)] px-4 py-2 text-xs font-semibold text-[var(--admin-ink)] transition-colors hover:border-[var(--admin-accent)] hover:text-[var(--admin-accent)]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               重新檢查
@@ -236,27 +236,27 @@ export function TrafficAnalyticsTab({ onToast }: TrafficAnalyticsTabProps) {
       ) : null}
 
       {loadState === 'error' ? (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+        <div className="rounded-xl border border-[var(--admin-danger-border)] bg-[var(--admin-danger-bg)] p-5 text-sm text-[var(--admin-danger)]">
           讀取流量資料失敗：{errorMessage}
         </div>
       ) : null}
 
-      {/* 四欄核心流量指標 */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-xl border border-[#DCE2E8] bg-white px-5 py-4">
-          <div className="text-xs font-medium text-[#5A6775]">
+      {/* 統一細線四欄流量指標帶 */}
+      <div className="grid grid-cols-2 divide-y divide-[var(--admin-rule)] overflow-hidden rounded-xl border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+        <div className="px-5 py-4">
+          <div className="text-xs text-[var(--admin-muted)]">
             近 {rangeDays} 天總瀏覽人次
           </div>
-          <div className="mt-1.5 flex items-baseline gap-2.5">
-            <span className="font-mono text-3xl font-semibold text-[#11161C] [font-variant-numeric:tabular-nums]">
+          <div className="mt-1.5 flex flex-wrap items-baseline gap-2.5">
+            <span className="font-mono text-2xl font-semibold text-[var(--admin-ink)] [font-variant-numeric:tabular-nums] sm:text-[1.75rem]">
               {loadState === 'loading' ? '—' : summary.totalPageviews.toLocaleString('en-US')}
             </span>
             {loadState === 'loaded' && summary.deltaPct !== null ? (
               <span
                 className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold [font-variant-numeric:tabular-nums] ${
                   summary.deltaPct >= 0
-                    ? 'bg-emerald-50 text-emerald-700'
-                    : 'bg-red-50 text-red-700'
+                    ? 'bg-[var(--admin-ok-bg)] text-[var(--admin-ok)]'
+                    : 'bg-[var(--admin-danger-bg)] text-[var(--admin-danger)]'
                 }`}
               >
                 {summary.deltaPct >= 0 ? (
@@ -270,33 +270,33 @@ export function TrafficAnalyticsTab({ onToast }: TrafficAnalyticsTabProps) {
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#DCE2E8] bg-white px-5 py-4">
-          <div className="text-xs font-medium text-[#5A6775]">
+        <div className="px-5 py-4">
+          <div className="text-xs text-[var(--admin-muted)]">
             近 {rangeDays} 天獨立訪客
           </div>
-          <div className="mt-1.5 font-mono text-3xl font-semibold text-[#0F4C81] [font-variant-numeric:tabular-nums]">
+          <div className="mt-1.5 font-mono text-2xl font-semibold text-[var(--admin-accent)] [font-variant-numeric:tabular-nums] sm:text-[1.75rem]">
             {loadState === 'loading' ? '—' : summary.totalVisitors.toLocaleString('en-US')}
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#DCE2E8] bg-white px-5 py-4">
-          <div className="text-xs font-medium text-[#5A6775]">今日造訪人次</div>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="font-mono text-3xl font-semibold text-[#11161C] [font-variant-numeric:tabular-nums]">
+        <div className="px-5 py-4">
+          <div className="text-xs text-[var(--admin-muted)]">今日造訪人次</div>
+          <div className="mt-1.5 flex flex-wrap items-baseline gap-2">
+            <span className="font-mono text-2xl font-semibold text-[var(--admin-ink)] [font-variant-numeric:tabular-nums] sm:text-[1.75rem]">
               {loadState === 'loading' ? '—' : summary.todayPageviews.toLocaleString('en-US')}
             </span>
             {loadState === 'loaded' ? (
-              <span className="font-mono text-xs text-[#5A6775] [font-variant-numeric:tabular-nums]">
+              <span className="font-mono text-xs text-[var(--admin-muted)] [font-variant-numeric:tabular-nums]">
                 訪客 {summary.todayVisitors}
               </span>
             ) : null}
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#DCE2E8] bg-white px-5 py-4">
-          <div className="text-xs font-medium text-[#5A6775]">主要來源國與海外佔比</div>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="truncate text-2xl font-semibold text-[#1B3329]">
+        <div className="px-5 py-4">
+          <div className="text-xs text-[var(--admin-muted)]">主要來源國與海外佔比</div>
+          <div className="mt-1.5 flex flex-wrap items-baseline gap-2">
+            <span className="font-editorial truncate text-xl font-semibold text-[var(--admin-ink)] sm:text-2xl">
               {loadState === 'loading'
                 ? '—'
                 : summary.topCountry
@@ -304,7 +304,7 @@ export function TrafficAnalyticsTab({ onToast }: TrafficAnalyticsTabProps) {
                   : '尚無資料'}
             </span>
             {loadState === 'loaded' && summary.totalPageviews > 0 ? (
-              <span className="shrink-0 font-mono text-xs text-[#5A6775] [font-variant-numeric:tabular-nums]">
+              <span className="shrink-0 font-mono text-xs text-[var(--admin-muted)] [font-variant-numeric:tabular-nums]">
                 海外 {summary.internationalPct}%
               </span>
             ) : null}
@@ -313,89 +313,115 @@ export function TrafficAnalyticsTab({ onToast }: TrafficAnalyticsTabProps) {
       </div>
 
       {/* 每日瀏覽與獨立訪客趨勢長條圖 */}
-      <div className="rounded-xl border border-[#DCE2E8] bg-white p-5 sm:p-6">
+      <div className="rounded-xl border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] p-5 sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-[#11161C]">
+            <h2 className="font-editorial text-lg font-semibold text-[var(--admin-ink)]">
               每日造訪趨勢
             </h2>
-            <p className="mt-0.5 text-xs text-[#5A6775]">
+            <p className="mt-0.5 text-xs text-[var(--admin-muted)]">
               {hoveredPoint
                 ? `${hoveredPoint.date} · 瀏覽人次 ${hoveredPoint.pageviews} · 獨立訪客 ${hoveredPoint.visitors}`
                 : '滑過或聚焦長條可查看當日瀏覽人次與獨立訪客，以台灣時區計算'}
             </p>
           </div>
-          <div className="flex items-center gap-4 text-xs text-[#475569]">
+          <div className="flex items-center gap-4 text-xs text-[var(--admin-body)]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-[#B8CFE2]" />
+              <span
+                className="h-2.5 w-2.5 rounded-sm"
+                style={{ backgroundColor: 'color-mix(in srgb, var(--admin-accent) 34%, transparent)' }}
+              />
               瀏覽人次
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-[#0F4C81]" />
+              <span className="h-2.5 w-2.5 rounded-sm bg-[var(--admin-accent)]" />
               獨立訪客
             </span>
           </div>
         </div>
 
         {loadState === 'loaded' && summary.totalPageviews === 0 ? (
-          <div className="flex h-48 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-4 text-center">
-            <Globe2 className="h-6 w-6 text-[#64748B]" />
-            <p className="text-sm font-medium text-[#334155]">
+          <div className="flex h-48 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[var(--admin-rule)] bg-[var(--admin-surface)] px-4 text-center">
+            <Globe2 className="h-6 w-6 text-[var(--admin-muted)]" />
+            <p className="text-sm font-medium text-[var(--admin-ink)]">
               目前尚未收到第一方造訪紀錄
             </p>
-            <p className="text-xs text-[#64748B]">
-              正式站上線後會自動統計每位真實訪客，也可以先按右上角「送出測試造訪」確認管線運作正常。
+            <p className="text-xs text-[var(--admin-muted)]">
+              正式站上線後會自動統計真實訪客，也可以按右上角「送出測試造訪」確認管線運作正常。
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto pb-1">
-            <div
-              className="flex h-52 items-end gap-[3px] border-b border-[#DCE2E8] pt-4"
-              style={{ minWidth: rangeDays === 90 ? '680px' : '100%' }}
-              role="img"
-              aria-label={`近 ${rangeDays} 天每日瀏覽人次與獨立訪客長條圖`}
-            >
-              {summary.dailySeries.map((pt, idx) => {
-                const pvHeightPct =
-                  pt.pageviews > 0 ? Math.max(4, Math.round((pt.pageviews / maxDailyPv) * 100)) : 0;
-                const uvHeightPct =
-                  pt.visitors > 0 ? Math.max(4, Math.round((pt.visitors / maxDailyPv) * 100)) : 0;
-                const isHovered = hoveredIdx === idx;
-                return (
-                  <button
-                    key={pt.date}
-                    type="button"
-                    onMouseEnter={() => setHoveredIdx(idx)}
-                    onMouseLeave={() => setHoveredIdx(null)}
-                    onFocus={() => setHoveredIdx(idx)}
-                    onBlur={() => setHoveredIdx(null)}
-                    aria-label={`${pt.date}：瀏覽 ${pt.pageviews} 次，獨立訪客 ${pt.visitors} 人`}
-                    className={`group relative flex h-full flex-1 items-end justify-center rounded-t-sm transition-colors focus-visible:outline-2 focus-visible:outline-[#0F4C81] ${
-                      isHovered ? 'bg-[#0F4C81]/[0.06]' : 'hover:bg-[#0F4C81]/[0.04]'
-                    }`}
+            <div className="relative" style={{ minWidth: rangeDays === 90 ? '680px' : '100%' }}>
+              {/* 水平基準格線與最大值刻度 */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-4 h-48 flex flex-col justify-between"
+              >
+                {[100, 75, 50, 25].map((pct) => (
+                  <div
+                    key={pct}
+                    className="relative border-t border-dashed border-[var(--admin-rule)]/80"
                   >
-                    {pvHeightPct > 0 ? (
-                      <span
-                        className="relative flex w-[78%] max-w-[34px] items-end justify-center rounded-t-sm bg-[#B8CFE2] transition-colors group-hover:bg-[#93B8D8]"
-                        style={{ height: `${pvHeightPct}%` }}
-                      >
-                        {uvHeightPct > 0 ? (
-                          <span
-                            className="w-full rounded-t-sm bg-[#0F4C81]"
-                            style={{
-                              height: `${Math.min(100, Math.round((pt.visitors / Math.max(1, pt.pageviews)) * 100))}%`,
-                            }}
-                          />
-                        ) : null}
+                    {pct === 100 ? (
+                      <span className="absolute -top-4 left-0 font-mono text-[10px] text-[var(--admin-muted)] [font-variant-numeric:tabular-nums]">
+                        {maxDailyPv}
                       </span>
-                    ) : (
-                      <span className="h-[2px] w-[78%] max-w-[34px] rounded-full bg-[#E2E8F0]" />
-                    )}
-                  </button>
-                );
-              })}
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+
+              <div
+                className="relative z-10 flex h-52 items-end gap-[3px] border-b border-[var(--admin-rule)] pt-4"
+                role="img"
+                aria-label={`近 ${rangeDays} 天每日瀏覽人次與獨立訪客長條圖`}
+              >
+                {summary.dailySeries.map((pt, idx) => {
+                  const pvHeightPct =
+                    pt.pageviews > 0 ? Math.max(4, Math.round((pt.pageviews / maxDailyPv) * 100)) : 0;
+                  const uvHeightPct =
+                    pt.visitors > 0 ? Math.max(4, Math.round((pt.visitors / maxDailyPv) * 100)) : 0;
+                  const isHovered = hoveredIdx === idx;
+                  return (
+                    <button
+                      key={pt.date}
+                      type="button"
+                      onMouseEnter={() => setHoveredIdx(idx)}
+                      onMouseLeave={() => setHoveredIdx(null)}
+                      onFocus={() => setHoveredIdx(idx)}
+                      onBlur={() => setHoveredIdx(null)}
+                      aria-label={`${pt.date}：瀏覽 ${pt.pageviews} 次，獨立訪客 ${pt.visitors} 人`}
+                      className={`group relative flex h-full flex-1 cursor-pointer items-end justify-center rounded-t-sm transition-colors focus-visible:outline-2 focus-visible:outline-[var(--admin-accent)] ${
+                        isHovered ? 'bg-[var(--admin-accent-soft)]' : 'hover:bg-[var(--admin-accent-soft)]'
+                      }`}
+                    >
+                      {pvHeightPct > 0 ? (
+                        <span
+                          className="relative flex w-[78%] max-w-[34px] items-end justify-center rounded-t-sm transition-colors"
+                          style={{
+                            height: `${pvHeightPct}%`,
+                            backgroundColor: 'color-mix(in srgb, var(--admin-accent) 34%, transparent)',
+                          }}
+                        >
+                          {uvHeightPct > 0 ? (
+                            <span
+                              className="w-full rounded-t-sm bg-[var(--admin-accent)]"
+                              style={{
+                                height: `${Math.min(100, Math.round((pt.visitors / Math.max(1, pt.pageviews)) * 100))}%`,
+                              }}
+                            />
+                          ) : null}
+                        </span>
+                      ) : (
+                        <span className="h-[2px] w-[78%] max-w-[34px] rounded-full bg-[var(--admin-rule)]" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div className="mt-2 flex items-center justify-between font-mono text-[11px] text-[#5A6775] [font-variant-numeric:tabular-nums]">
+            <div className="mt-2 flex items-center justify-between font-mono text-[11px] text-[var(--admin-muted)] [font-variant-numeric:tabular-nums]">
               <span>{summary.dailySeries[0]?.shortLabel ?? ''}</span>
               <span>
                 {summary.dailySeries[Math.floor(summary.dailySeries.length / 2)]?.shortLabel ?? ''}
@@ -406,33 +432,33 @@ export function TrafficAnalyticsTab({ onToast }: TrafficAnalyticsTabProps) {
         )}
       </div>
 
-      {/* 三欄細分報表：國家／地區、來源網域、裝置類型 */}
+      {/* 三欄細分報表：國家與地區、來源網域、裝置類型 */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {/* 國家與地區 */}
-        <section className="rounded-xl border border-[#DCE2E8] bg-white p-5">
-          <h3 className="mb-4 text-sm font-semibold text-[#11161C]">
+        <section className="rounded-xl border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] p-5">
+          <h3 className="font-editorial mb-4 text-base font-semibold text-[var(--admin-ink)]">
             國家與地區分佈
           </h3>
           {summary.countries.length === 0 ? (
-            <p className="py-8 text-center text-xs text-[#64748B]">尚無國家來源紀錄</p>
+            <p className="py-8 text-center text-xs text-[var(--admin-muted)]">尚無國家來源紀錄</p>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-3.5">
               {summary.countries.map((item) => (
-                <div key={item.key} className="space-y-1">
+                <div key={item.key} className="space-y-1.5">
                   <div className="flex items-baseline justify-between gap-2 text-xs">
-                    <span className="flex min-w-0 items-center gap-2 font-medium text-[#1E293B]">
-                      <span className="shrink-0 rounded bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#475569]">
+                    <span className="flex min-w-0 items-center gap-2 font-medium text-[var(--admin-ink)]">
+                      <span className="shrink-0 rounded-md bg-[var(--admin-subtle)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--admin-muted)]">
                         {item.code === 'UNKNOWN' ? 'LOC' : item.code}
                       </span>
                       <span className="truncate">{item.label}</span>
                     </span>
-                    <span className="shrink-0 font-mono text-[#475569] [font-variant-numeric:tabular-nums]">
+                    <span className="shrink-0 font-mono text-[var(--admin-muted)] [font-variant-numeric:tabular-nums]">
                       {item.count} · {item.pct}%
                     </span>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EEF2F6]">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--admin-subtle)]">
                     <div
-                      className="h-full rounded-full bg-[#0F4C81]"
+                      className="h-full rounded-full bg-[var(--admin-accent)]"
                       style={{ width: `${Math.max(3, Math.min(100, item.pct))}%` }}
                     />
                   </div>
@@ -443,30 +469,30 @@ export function TrafficAnalyticsTab({ onToast }: TrafficAnalyticsTabProps) {
         </section>
 
         {/* 來源網域 */}
-        <section className="rounded-xl border border-[#DCE2E8] bg-white p-5">
-          <h3 className="mb-4 text-sm font-semibold text-[#11161C]">
+        <section className="rounded-xl border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] p-5">
+          <h3 className="font-editorial mb-4 text-base font-semibold text-[var(--admin-ink)]">
             來源網域分佈
           </h3>
           {summary.referrers.length === 0 ? (
-            <p className="py-8 text-center text-xs text-[#64748B]">尚無來源網域紀錄</p>
+            <p className="py-8 text-center text-xs text-[var(--admin-muted)]">尚無來源網域紀錄</p>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-3.5">
               {summary.referrers.map((item) => (
-                <div key={item.key} className="space-y-1">
+                <div key={item.key} className="space-y-1.5">
                   <div className="flex items-baseline justify-between gap-2 text-xs">
                     <span
-                      className="truncate font-medium text-[#1E293B]"
+                      className="truncate font-medium text-[var(--admin-ink)]"
                       title={item.label}
                     >
                       {item.label}
                     </span>
-                    <span className="shrink-0 font-mono text-[#475569] [font-variant-numeric:tabular-nums]">
+                    <span className="shrink-0 font-mono text-[var(--admin-muted)] [font-variant-numeric:tabular-nums]">
                       {item.count} · {item.pct}%
                     </span>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EEF2F6]">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--admin-subtle)]">
                     <div
-                      className="h-full rounded-full bg-[#2E6F5E]"
+                      className="h-full rounded-full bg-[var(--admin-emerald-bar)]"
                       style={{ width: `${Math.max(3, Math.min(100, item.pct))}%` }}
                     />
                   </div>
@@ -477,15 +503,15 @@ export function TrafficAnalyticsTab({ onToast }: TrafficAnalyticsTabProps) {
         </section>
 
         {/* 裝置類型 */}
-        <section className="rounded-xl border border-[#DCE2E8] bg-white p-5">
-          <h3 className="mb-4 text-sm font-semibold text-[#11161C]">
+        <section className="rounded-xl border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] p-5">
+          <h3 className="font-editorial mb-4 text-base font-semibold text-[var(--admin-ink)]">
             裝置類型分佈
           </h3>
           {deviceTotal === 0 ? (
-            <p className="py-8 text-center text-xs text-[#64748B]">尚無裝置分佈紀錄</p>
+            <p className="py-8 text-center text-xs text-[var(--admin-muted)]">尚無裝置分佈紀錄</p>
           ) : (
             <div className="space-y-4">
-              <div className="flex h-3 w-full overflow-hidden rounded-full bg-[#EEF2F6]">
+              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[var(--admin-subtle)]">
                 {summary.devices.map((d) =>
                   d.count > 0 ? (
                     <div
@@ -500,7 +526,7 @@ export function TrafficAnalyticsTab({ onToast }: TrafficAnalyticsTabProps) {
                 )}
               </div>
 
-              <div className="divide-y divide-[#EEF2F6]">
+              <div className="divide-y divide-[var(--admin-rule)]">
                 {summary.devices.map((d) => {
                   const Icon = DEVICE_META[d.key].icon;
                   return (
@@ -508,16 +534,16 @@ export function TrafficAnalyticsTab({ onToast }: TrafficAnalyticsTabProps) {
                       key={d.key}
                       className="flex items-center justify-between py-2.5 text-sm"
                     >
-                      <span className="flex items-center gap-2.5 font-medium text-[#1E293B]">
+                      <span className="flex items-center gap-2.5 font-medium text-[var(--admin-ink)]">
                         <span
                           className="h-2.5 w-2.5 rounded-full"
                           style={{ backgroundColor: DEVICE_META[d.key].color }}
                         />
-                        <Icon className="h-4 w-4 text-[#5A6775]" />
+                        <Icon className="h-4 w-4 text-[var(--admin-muted)]" />
                         {d.label}
                       </span>
-                      <span className="font-mono text-xs text-[#475569] [font-variant-numeric:tabular-nums]">
-                        <strong className="text-[#11161C]">{d.count}</strong> · {d.pct}%
+                      <span className="font-mono text-xs text-[var(--admin-muted)] [font-variant-numeric:tabular-nums]">
+                        <strong className="text-[var(--admin-ink)]">{d.count}</strong> · {d.pct}%
                       </span>
                     </div>
                   );
@@ -528,9 +554,9 @@ export function TrafficAnalyticsTab({ onToast }: TrafficAnalyticsTabProps) {
         </section>
       </div>
 
-      {/* 隱私與雙軌說明 */}
-      <p className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-xs leading-relaxed text-[#475569]">
-        隱私說明：本報表與 Vercel Web Analytics 均不寫入 Cookie、不追蹤個人身分、也不保存訪客 IP 位址，且已自動過濾搜尋引擎爬蟲與後台管理路徑。國家欄位由 Vercel 邊緣節點自動提供；本機測試時會顯示為「未識別或本機」。
+      {/* 隱私說明 */}
+      <p className="rounded-xl border border-[var(--admin-rule)] bg-[var(--admin-surface)] px-4 py-3 text-xs leading-relaxed text-[var(--admin-muted)]">
+        隱私說明：本報表與 Vercel Web Analytics 均不寫入 Cookie、不追蹤個人身分、也不保存訪客 IP 位址，且已自動過濾搜尋引擎爬蟲與後台管理路徑。國家欄位由 Vercel 邊緣節點自動提供，本機測試會顯示為未識別或本機。
       </p>
     </div>
   );

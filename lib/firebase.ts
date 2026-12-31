@@ -13,6 +13,7 @@ import {
   orderBy,
   query,
   setDoc,
+  where,
   type Firestore,
 } from 'firebase/firestore';
 import {
@@ -29,7 +30,11 @@ import {
   PUBLICATIONS_DOC_ID,
   STORAGE_CHALKBOARDS_PREFIX,
 } from '@/lib/constants';
-import type { DailyTrafficDoc, DeviceBucket } from '@/lib/analytics';
+import {
+  buildLastNDaysKeys,
+  type DailyTrafficDoc,
+  type DeviceBucket,
+} from '@/lib/analytics';
 import {
   normalizeChalkboardsFromJson,
   type ChalkboardItem,
@@ -466,10 +471,13 @@ function normalizeNumberMap(raw: unknown): Record<string, number> {
  */
 export async function loadAnalyticsDailyFromFirestore(maxDays = 180): Promise<DailyTrafficDoc[]> {
   const { db } = getFirebaseServices();
+  const clampedDays = Math.max(7, Math.min(365, Math.floor(maxDays)));
+  const cutoffDateKey = buildLastNDaysKeys(clampedDays)[0] ?? '2020-01-01';
   const q = query(
     collection(db, ANALYTICS_DAILY_COLLECTION),
-    orderBy(documentId(), 'desc'),
-    limit(Math.max(7, Math.min(365, Math.floor(maxDays)))),
+    where(documentId(), '>=', cutoffDateKey),
+    orderBy(documentId(), 'asc'),
+    limit(clampedDays + 2),
   );
   const snap = await getDocs(q);
 

@@ -465,17 +465,17 @@ export function PublicationEditorModal({
       role="dialog"
       aria-modal="true"
       aria-label={initial ? '編輯論文' : '新增論文'}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#11161C]/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1015]/70 p-4 backdrop-blur-xs"
       onClick={() => {
         if (!isBusy) onClose();
       }}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-[#DCE2E8] bg-white shadow-2xl"
+        className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-[#DCE2E8] px-6 py-4">
-          <h2 className="text-lg font-semibold text-[#11161C]">
+        <div className="flex items-center justify-between border-b border-[var(--admin-rule)] px-6 py-4">
+          <h2 className="font-editorial text-xl font-semibold text-[var(--admin-ink)]">
             {initial ? '編輯論文資料' : '新增論文'}
           </h2>
           <button
@@ -483,7 +483,7 @@ export function PublicationEditorModal({
             disabled={isBusy}
             onClick={onClose}
             aria-label="關閉視窗"
-            className="rounded-md p-1.5 text-[#5A6775] transition-colors hover:bg-[#F6F7F8] hover:text-[#11161C] disabled:cursor-not-allowed disabled:opacity-40"
+            className="cursor-pointer rounded-lg p-1.5 text-[var(--admin-muted)] transition-colors hover:bg-[var(--admin-subtle)] hover:text-[var(--admin-ink)] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <X className="h-5 w-5" />
           </button>
@@ -492,18 +492,18 @@ export function PublicationEditorModal({
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
             {error ? (
-              <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              <div className="rounded-lg border border-[var(--admin-danger-border)] bg-[var(--admin-danger-bg)] px-4 py-3 text-sm text-[var(--admin-danger)]">
                 {error}
               </div>
             ) : null}
             {notice ? (
-              <div className="rounded-md border border-[#0F4C81]/25 bg-[#EBF2F8] px-4 py-2.5 text-xs text-[#0F4C81]">
+              <div className="rounded-lg border border-[var(--admin-accent)]/30 bg-[var(--admin-accent-soft)] px-4 py-2.5 text-xs text-[var(--admin-accent)]">
                 {notice}
               </div>
             ) : null}
 
             <div>
-              <label className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-[#5A6775]">
+              <label className="mb-1.5 block text-xs font-medium text-[var(--admin-muted)]">
                 論文標題 *
               </label>
               <input
@@ -512,13 +512,13 @@ export function PublicationEditorModal({
                 value={draft.title}
                 onChange={(e) => setDraft((p) => ({ ...p, title: e.target.value }))}
                 placeholder="例如：Alloy engineering of PbS1-xSex nanostructures..."
-                className="w-full rounded-md border border-[#DCE2E8] bg-[#F6F7F8] px-3.5 py-2.5 text-sm text-[#11161C] placeholder:text-[#94A3B8] focus:border-[#0F4C81] focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-subtle)] px-3.5 py-2.5 text-sm text-[var(--admin-ink)] placeholder:text-[var(--admin-muted)]/75 focus:border-[var(--admin-accent)] focus:bg-[var(--admin-surface-raised)] focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
-                <label className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-[#5A6775]">
+                <label className="mb-1.5 block text-xs font-medium text-[var(--admin-muted)]">
                   發表年份 *
                 </label>
                 <input
@@ -530,11 +530,11 @@ export function PublicationEditorModal({
                   onChange={(e) =>
                     setDraft((p) => ({ ...p, year: Number.parseInt(e.target.value, 10) || 0 }))
                   }
-                  className="w-full rounded-md border border-[#DCE2E8] bg-[#F6F7F8] px-3.5 py-2.5 font-mono text-sm text-[#11161C] focus:border-[#0F4C81] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-subtle)] px-3.5 py-2.5 font-mono text-sm text-[var(--admin-ink)] focus:border-[var(--admin-accent)] focus:bg-[var(--admin-surface-raised)] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-[#5A6775]">
+                <label className="mb-1.5 block text-xs font-medium text-[var(--admin-muted)]">
                   引用次數
                 </label>
                 <input
@@ -547,7 +547,7 @@ export function PublicationEditorModal({
                       citations: Math.max(0, Number.parseInt(e.target.value, 10) || 0),
                     }))
                   }
-                  className="w-full rounded-md border border-[#DCE2E8] bg-[#F6F7F8] px-3.5 py-2.5 font-mono text-sm text-[#11161C] focus:border-[#0F4C81] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-subtle)] px-3.5 py-2.5 font-mono text-sm text-[var(--admin-ink)] focus:border-[var(--admin-accent)] focus:bg-[var(--admin-surface-raised)] focus:outline-none"
                 />
               </div>
               <div className="flex items-end">
@@ -556,25 +556,25 @@ export function PublicationEditorModal({
                   onClick={() =>
                     setDraft((p) => ({ ...p, is_star: p.is_star === '是' ? '否' : '是' }))
                   }
-                  className={`flex w-full items-center justify-center gap-2 rounded-md border px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                  className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border px-3.5 py-2.5 text-sm font-medium transition-colors ${
                     draft.is_star === '是'
-                      ? 'border-[#0F4C81] bg-[#EBF2F8] text-[#0F4C81]'
-                      : 'border-[#DCE2E8] bg-[#F6F7F8] text-[#2B3642] hover:border-[#94A3B8]'
+                      ? 'border-[var(--admin-brass-border)] bg-[var(--admin-brass-bg)] text-[var(--admin-brass)]'
+                      : 'border-[var(--admin-rule)] bg-[var(--admin-subtle)] text-[var(--admin-body)] hover:border-[var(--admin-accent)]'
                   }`}
                 >
                   <Star
                     className={`h-4 w-4 ${
-                      draft.is_star === '是' ? 'fill-[#0F4C81] text-[#0F4C81]' : 'text-[#64748B]'
+                      draft.is_star === '是' ? 'fill-current' : 'text-[var(--admin-muted)]'
                     }`}
                   />
-                  {draft.is_star === '是' ? '通訊作者（*）' : '共同作者'}
+                  {draft.is_star === '是' ? '通訊作者' : '共同作者'}
                 </button>
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-[#5A6775]">
+                <label className="mb-1.5 block text-xs font-medium text-[var(--admin-muted)]">
                   發表期刊 *
                 </label>
                 <input
@@ -583,32 +583,32 @@ export function PublicationEditorModal({
                   value={draft.journal}
                   onChange={(e) => setDraft((p) => ({ ...p, journal: e.target.value }))}
                   placeholder="例如：Advanced Functional Materials"
-                  className="w-full rounded-md border border-[#DCE2E8] bg-[#F6F7F8] px-3.5 py-2.5 text-sm text-[#11161C] placeholder:text-[#94A3B8] focus:border-[#0F4C81] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-subtle)] px-3.5 py-2.5 text-sm text-[var(--admin-ink)] placeholder:text-[var(--admin-muted)]/75 focus:border-[var(--admin-accent)] focus:bg-[var(--admin-surface-raised)] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-[#5A6775]">
-                  DOI / 文獻連結
+                <label className="mb-1.5 block text-xs font-medium text-[var(--admin-muted)]">
+                  DOI 或文獻連結
                 </label>
                 <input
                   type="url"
                   value={draft.doi}
                   onChange={(e) => setDraft((p) => ({ ...p, doi: e.target.value }))}
                   placeholder="https://doi.org/10.xxxx/..."
-                  className="w-full rounded-md border border-[#DCE2E8] bg-[#F6F7F8] px-3.5 py-2.5 font-mono text-sm text-[#11161C] placeholder:text-[#94A3B8] focus:border-[#0F4C81] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-subtle)] px-3.5 py-2.5 font-mono text-sm text-[var(--admin-ink)] placeholder:text-[var(--admin-muted)]/75 focus:border-[var(--admin-accent)] focus:bg-[var(--admin-surface-raised)] focus:outline-none"
                 />
               </div>
             </div>
 
-            {/* 單篇專屬圖解摘要（雙軌取圖：軌道 A DOI API + 軌道 B PDF 抽圖 + 手動上傳） */}
-            <div className="space-y-4 rounded-lg border border-[#DCE2E8] bg-[#F6F7F8] p-4">
+            {/* 單篇專屬圖解摘要 */}
+            <div className="space-y-4 rounded-xl border border-[var(--admin-rule)] bg-[var(--admin-surface)] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="font-mono text-xs font-semibold uppercase tracking-wider text-[#0F4C81]">
-                    單篇圖解摘要（Graphical Abstract）
+                  <div className="text-sm font-semibold text-[var(--admin-ink)]">
+                    單篇圖解摘要
                   </div>
-                  <p className="mt-0.5 text-xs text-[#5A6775]">
-                    僅在有單篇專屬摘要圖時前台才展開圖片欄；留空則自動以全寬緊湊純文字書目呈現。
+                  <p className="mt-0.5 text-xs text-[var(--admin-muted)]">
+                    僅在有專屬摘要圖時前台才展開圖片欄；留空則自動以全寬純文字書目呈現。
                   </p>
                 </div>
                 {draft.cover_url ? (
@@ -616,7 +616,7 @@ export function PublicationEditorModal({
                     type="button"
                     disabled={isBusy}
                     onClick={() => setDraft((p) => ({ ...p, cover_url: '', file_img: '' }))}
-                    className="inline-flex items-center gap-1 rounded border border-[#DCE2E8] bg-white px-2.5 py-1 text-xs text-[#5A6775] hover:border-red-300 hover:text-red-600 disabled:opacity-45"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] px-2.5 py-1.5 text-xs text-[var(--admin-muted)] transition-colors hover:border-[var(--admin-danger-border)] hover:text-[var(--admin-danger)] disabled:opacity-45"
                   >
                     <Trash2 className="h-3 w-3" /> 清除圖片
                   </button>
@@ -629,14 +629,14 @@ export function PublicationEditorModal({
                   type="button"
                   disabled={isBusy || !draft.doi.trim()}
                   onClick={() => void handleAutoFetchByDoi()}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#0F4C81] bg-[#0F4C81] px-3.5 py-2 font-mono text-xs font-medium text-white transition-colors hover:bg-[#0B3A63] disabled:cursor-not-allowed disabled:opacity-45"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--admin-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--admin-accent-fg)] transition-colors hover:bg-[var(--admin-accent-hover)] disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   {isFetchingDoi ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
                     <Sparkles className="h-3.5 w-3.5" />
                   )}
-                  軌道 A：依 DOI 自動抓圖（Elsevier / 公開 API）
+                  依 DOI 自動抓圖
                 </button>
 
                 <input
@@ -654,18 +654,18 @@ export function PublicationEditorModal({
                   type="button"
                   disabled={!storageReady || isBusy}
                   onClick={() => pdfInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#0F4C81]/40 bg-white px-3.5 py-2 font-mono text-xs font-medium text-[#0F4C81] transition-colors hover:bg-[#EBF2F8] disabled:cursor-not-allowed disabled:opacity-45"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] px-3.5 py-2 text-xs font-medium text-[var(--admin-ink)] transition-colors hover:border-[var(--admin-accent)] hover:text-[var(--admin-accent)] disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   {isParsingPdf ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
                     <FileText className="h-3.5 w-3.5" />
                   )}
-                  軌道 B：選擇／拖入 PDF 抽圖
+                  從論文 PDF 抽圖
                 </button>
               </div>
 
-              {/* 預覽框（同時支援拖曳圖片或拖曳 PDF 檔案） */}
+              {/* 預覽框 */}
               <div
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
@@ -679,7 +679,7 @@ export function PublicationEditorModal({
                     void handleImageUpload(file);
                   }
                 }}
-                className="relative flex aspect-[16/9] max-h-56 w-full items-center justify-center overflow-hidden rounded-md border border-dashed border-[#C5CFD8] bg-white"
+                className="relative flex aspect-[16/9] max-h-56 w-full items-center justify-center overflow-hidden rounded-lg border border-dashed border-[var(--admin-rule)] bg-[var(--app-figure-mat)]"
               >
                 {safePreviewUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -687,30 +687,30 @@ export function PublicationEditorModal({
                     src={safePreviewUrl}
                     alt="Graphical Abstract 預覽"
                     referrerPolicy="no-referrer"
-                    className="h-full w-full object-contain p-2"
+                    className="editorial-figure-img h-full w-full object-contain p-2"
                   />
                 ) : (
-                  <div className="flex flex-col items-center gap-1.5 px-4 text-center text-xs text-[#64748B]">
-                    <ImagePlus className="h-6 w-6 text-[#94A3B8]" />
-                    <span>拖曳「圖片截圖」或「論文 PDF」至此處，或點上方自動抓圖</span>
+                  <div className="flex flex-col items-center gap-1.5 px-4 text-center text-xs text-[#5F646B]">
+                    <ImagePlus className="h-6 w-6 text-[#6F747C]" />
+                    <span>拖曳圖片截圖或論文 PDF 至此處，或點擊上方自動抓圖</span>
                   </div>
                 )}
                 {isUploading || isFetchingDoi ? (
-                  <div className="absolute inset-0 flex items-center justify-center gap-2 bg-white/90 text-xs font-medium text-[#0F4C81]">
+                  <div className="absolute inset-0 flex items-center justify-center gap-2 bg-[var(--admin-surface-raised)]/90 text-xs font-medium text-[var(--admin-accent)]">
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    {isFetchingDoi ? '正在查詢出版社並經 sharp 驗證轉存...' : '正在壓縮轉 WebP 並上傳 Storage...'}
+                    {isFetchingDoi ? '正在查詢出版社並驗證轉存...' : '正在壓縮轉 WebP 並上傳 Storage...'}
                   </div>
                 ) : null}
               </div>
 
               {/* PDF 第 1–2 頁互動框選裁切區 */}
               {activePdfPage ? (
-                <div className="space-y-3 rounded-md border border-[#0F4C81]/30 bg-white p-3.5">
+                <div className="space-y-3 rounded-lg border border-[var(--admin-accent)]/35 bg-[var(--admin-surface-raised)] p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <Crop className="h-4 w-4 text-[#0F4C81]" />
-                      <span className="text-xs font-semibold text-[#11161C]">
-                        PDF 預覽抽圖（在頁面拖曳框選圖解摘要）
+                      <Crop className="h-4 w-4 text-[var(--admin-accent)]" />
+                      <span className="text-xs font-semibold text-[var(--admin-ink)]">
+                        在 PDF 預覽頁拖曳框選圖解摘要
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -722,10 +722,10 @@ export function PublicationEditorModal({
                             setActivePdfPageIdx(idx);
                             setCropBox(null);
                           }}
-                          className={`rounded border px-2.5 py-1 font-mono text-xs ${
+                          className={`cursor-pointer rounded-md border px-2.5 py-1 font-mono text-xs ${
                             idx === activePdfPageIdx
-                              ? 'border-[#0F4C81] bg-[#0F4C81] text-white'
-                              : 'border-[#DCE2E8] bg-[#F6F7F8] text-[#5A6775]'
+                              ? 'border-[var(--admin-accent)] bg-[var(--admin-accent)] text-[var(--admin-accent-fg)]'
+                              : 'border-[var(--admin-rule)] bg-[var(--admin-subtle)] text-[var(--admin-muted)]'
                           }`}
                         >
                           第 {p.pageNumber} 頁
@@ -737,9 +737,9 @@ export function PublicationEditorModal({
                           setPdfPages([]);
                           setCropBox(null);
                         }}
-                        className="rounded border border-[#DCE2E8] px-2 py-1 text-xs text-[#5A6775] hover:text-[#11161C]"
+                        className="cursor-pointer rounded-md border border-[var(--admin-rule)] px-2 py-1 text-xs text-[var(--admin-muted)] hover:text-[var(--admin-ink)]"
                       >
-                        關閉 PDF
+                        關閉
                       </button>
                     </div>
                   </div>
@@ -749,7 +749,7 @@ export function PublicationEditorModal({
                     onPointerMove={handleCropPointerMove}
                     onPointerUp={handleCropPointerUp}
                     onPointerCancel={handleCropPointerUp}
-                    className="relative mx-auto max-h-[380px] w-fit cursor-crosshair select-none overflow-hidden rounded border border-[#DCE2E8] bg-[#EEF1F5]"
+                    className="relative mx-auto max-h-[380px] w-fit cursor-crosshair select-none overflow-hidden rounded-md border border-[var(--admin-rule)] bg-[var(--admin-subtle)]"
                     style={{ touchAction: 'none' }}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -768,7 +768,7 @@ export function PublicationEditorModal({
                           width: `${normalizedCrop.w * 100}%`,
                           height: `${normalizedCrop.h * 100}%`,
                         }}
-                        className="pointer-events-none absolute border-2 border-[#0F4C81] bg-[#0F4C81]/15"
+                        className="pointer-events-none absolute border-2 border-[var(--admin-accent)] bg-[var(--admin-accent-soft)]"
                       />
                     ) : null}
                   </div>
@@ -778,7 +778,7 @@ export function PublicationEditorModal({
                       type="button"
                       disabled={isBusy}
                       onClick={() => void handleExtractPdfRegion(true)}
-                      className="rounded-md border border-[#DCE2E8] bg-[#F6F7F8] px-3 py-1.5 font-mono text-xs text-[#2B3642] hover:border-[#0F4C81] hover:text-[#0F4C81] disabled:cursor-not-allowed disabled:opacity-45"
+                      className="cursor-pointer rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--admin-ink)] hover:border-[var(--admin-accent)] hover:text-[var(--admin-accent)] disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       整頁擷取上傳
                     </button>
@@ -786,10 +786,10 @@ export function PublicationEditorModal({
                       type="button"
                       disabled={isBusy || !hasValidCrop}
                       onClick={() => void handleExtractPdfRegion(false)}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-[#0F4C81] px-3.5 py-1.5 font-mono text-xs font-medium text-white hover:bg-[#0B3A63] disabled:cursor-not-allowed disabled:opacity-45"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--admin-accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--admin-accent-fg)] hover:bg-[var(--admin-accent-hover)] disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       <Crop className="h-3.5 w-3.5" />
-                      裁切框選區並上傳 WebP
+                      裁切並上傳 WebP
                     </button>
                   </div>
                 </div>
@@ -800,8 +800,8 @@ export function PublicationEditorModal({
                   type="url"
                   value={draft.cover_url}
                   onChange={(e) => setDraft((p) => ({ ...p, cover_url: e.target.value }))}
-                  placeholder="自家 Firebase Storage 圖片網址（建議使用上方自動抓圖或上傳）..."
-                  className="min-w-0 flex-1 rounded-md border border-[#DCE2E8] bg-white px-3 py-1.5 font-mono text-xs text-[#11161C] placeholder:text-[#94A3B8] focus:border-[#0F4C81] focus:outline-none"
+                  placeholder="自家 Firebase Storage 圖片網址..."
+                  className="min-w-0 flex-1 rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-subtle)] px-3 py-1.5 font-mono text-xs text-[var(--admin-ink)] placeholder:text-[var(--admin-muted)]/75 focus:border-[var(--admin-accent)] focus:bg-[var(--admin-surface-raised)] focus:outline-none"
                 />
                 <input
                   ref={coverInputRef}
@@ -820,10 +820,10 @@ export function PublicationEditorModal({
                   onClick={() => coverInputRef.current?.click()}
                   title={
                     storageReady
-                      ? '上傳圖片到 Firebase Storage（自動轉 WebP）'
+                      ? '上傳圖片到 Firebase Storage'
                       : '尚未設定 Storage Bucket'
                   }
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#C5CFD8] bg-white px-3 py-1.5 font-mono text-xs font-medium text-[#11161C] transition-colors hover:border-[#0F4C81] hover:text-[#0F4C81] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] px-3 py-1.5 text-xs font-medium text-[var(--admin-ink)] transition-colors hover:border-[var(--admin-accent)] hover:text-[var(--admin-accent)] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Upload className="h-3.5 w-3.5" />
                   上傳圖片
@@ -832,65 +832,69 @@ export function PublicationEditorModal({
             </div>
 
             {/* 選填深度導讀欄位 */}
-            <div className="space-y-4 rounded-lg border border-[#DCE2E8] bg-[#FAFBFC] p-4">
-              <div className="font-mono text-xs font-semibold uppercase tracking-wider text-[#0F4C81]">
-                選填：深度導讀欄位（填入即自動顯示於官網書目）
+            <div className="space-y-4 rounded-xl border border-[var(--admin-rule)] bg-[var(--admin-surface)] p-4">
+              <div className="text-sm font-semibold text-[var(--admin-ink)]">
+                深度導讀選填欄位
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-[#5A6775]">
-                  作者名單（以英文逗號分隔，含 Yuan-Ron Ma 或 馬遠榮 將自動高亮）
+                <label className="mb-1.5 block text-xs font-medium text-[var(--admin-muted)]">
+                  作者名單，以英文逗號分隔，含 Yuan-Ron Ma 或馬遠榮將自動高亮
                 </label>
                 <input
                   type="text"
                   value={draft.authors ?? ''}
                   onChange={(e) => setDraft((p) => ({ ...p, authors: e.target.value }))}
                   placeholder="例如：Yuan-Ron Ma*, A. B. Author, C. D. Author"
-                  className="w-full rounded-md border border-[#DCE2E8] bg-white px-3.5 py-2 text-sm text-[#11161C] placeholder:text-[#94A3B8] focus:border-[#0F4C81] focus:outline-none"
+                  className="w-full rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-subtle)] px-3.5 py-2 text-sm text-[var(--admin-ink)] placeholder:text-[var(--admin-muted)]/75 focus:border-[var(--admin-accent)] focus:bg-[var(--admin-surface-raised)] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-[#5A6775]">
-                  研究亮點列點（多句請以 <code className="rounded bg-[#EEF1F5] px-1 text-[#0F4C81]">|</code> 分隔）
+                <label className="mb-1.5 block text-xs font-medium text-[var(--admin-muted)]">
+                  研究亮點列點，多句請以{' '}
+                  <code className="rounded bg-[var(--admin-surface-raised)] px-1.5 py-0.5 text-[var(--admin-accent)]">
+                    |
+                  </code>{' '}
+                  分隔
                 </label>
                 <input
                   type="text"
                   value={draft.takeaway ?? ''}
                   onChange={(e) => setDraft((p) => ({ ...p, takeaway: e.target.value }))}
                   placeholder="例如：室溫下高靈敏度偵測 H2S | 建立異質接面感測機制"
-                  className="w-full rounded-md border border-[#DCE2E8] bg-white px-3.5 py-2 text-sm text-[#11161C] placeholder:text-[#94A3B8] focus:border-[#0F4C81] focus:outline-none"
+                  className="w-full rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-subtle)] px-3.5 py-2 text-sm text-[var(--admin-ink)] placeholder:text-[var(--admin-muted)]/75 focus:border-[var(--admin-accent)] focus:bg-[var(--admin-surface-raised)] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-[#5A6775]">
-                  摘要／白話導讀（可於官網展開閱讀）
+                <label className="mb-1.5 block text-xs font-medium text-[var(--admin-muted)]">
+                  摘要或白話導讀
                 </label>
                 <textarea
                   rows={3}
                   value={draft.abstract_excerpt ?? ''}
                   onChange={(e) => setDraft((p) => ({ ...p, abstract_excerpt: e.target.value }))}
                   placeholder="簡述研究核心發現與應用價值..."
-                  className="w-full rounded-md border border-[#DCE2E8] bg-white px-3.5 py-2 text-sm text-[#11161C] placeholder:text-[#94A3B8] focus:border-[#0F4C81] focus:outline-none"
+                  className="w-full rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-subtle)] px-3.5 py-2 text-sm text-[var(--admin-ink)] placeholder:text-[var(--admin-muted)]/75 focus:border-[var(--admin-accent)] focus:bg-[var(--admin-surface-raised)] focus:outline-none"
                 />
               </div>
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-3 border-t border-[#DCE2E8] bg-[#F6F7F8] px-6 py-4">
+          <div className="flex items-center justify-end gap-3 border-t border-[var(--admin-rule)] bg-[var(--admin-surface)] px-6 py-4">
             <button
               type="button"
               disabled={isBusy}
               onClick={onClose}
-              className="rounded-md border border-[#C5CFD8] bg-white px-4 py-2 text-sm font-medium text-[#2B3642] transition-colors hover:border-[#0F4C81] hover:text-[#0F4C81] disabled:cursor-not-allowed disabled:opacity-45"
+              className="cursor-pointer rounded-lg border border-[var(--admin-rule)] bg-[var(--admin-surface-raised)] px-4 py-2 text-sm font-medium text-[var(--admin-ink)] transition-colors hover:border-[var(--admin-accent)] hover:text-[var(--admin-accent)] disabled:cursor-not-allowed disabled:opacity-45"
             >
               取消
             </button>
             <button
               type="submit"
               disabled={isBusy}
-              className="inline-flex items-center gap-2 rounded-md bg-[#0F4C81] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0B3A63] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[var(--admin-accent)] px-5 py-2 text-sm font-semibold text-[var(--admin-accent-fg)] transition-colors hover:bg-[var(--admin-accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              儲存並即時發布至官網
+              儲存並發布官網
             </button>
           </div>
         </form>
