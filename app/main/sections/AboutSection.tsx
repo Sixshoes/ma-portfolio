@@ -196,7 +196,7 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
   return (
     <section
       id="about"
-      className="relative scroll-mt-16 overflow-hidden bg-[var(--band-about-right)] pb-24 pt-20 md:pb-28 md:pt-24"
+      className="relative scroll-mt-16 overflow-hidden bg-[var(--band-about-bg)] pb-24 pt-12 md:pb-28 md:pt-16"
     >
       <SectionArchitecturalBackdrop variant="about" />
 

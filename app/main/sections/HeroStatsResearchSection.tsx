@@ -20,6 +20,7 @@ import { ChalkboardFallbackGraphic } from '@/app/components/ChalkboardFallbackGr
 import { ChalkboardGallerySection } from '@/app/components/ChalkboardGallerySection';
 import { ThreePhysicsStageShell } from '@/app/components/ThreePhysicsStageShell';
 import { ResearchHallBackdrop } from '@/app/components/ResearchHallBackdrop';
+import { SectionInterlockSeam } from '@/app/components/SectionArchitecturalBackdrop';
 import { OpticalLatticeBackground } from '@/app/components/OpticalLatticeBackground';
 import { MagneticWrapper } from '@/app/components/InteractiveMotion';
 import {
@@ -688,7 +689,7 @@ function HeroStatsResearchSectionComponent({
       {/* BAND 02 · 滿版講堂深色展廳 — 隨五大領域與晝夜主題平滑變化的低干擾氛圍背景與超細線物理藍圖 */}
       <section
         id={hasChalkboardGallery ? 'chalkboards' : 'research'}
-        className="relative scroll-mt-16 overflow-hidden border-y border-white/12 bg-[#0D161B] py-20 text-[#F4F1EA] md:py-24"
+        className="relative scroll-mt-16 overflow-hidden border-t border-white/12 bg-[#0D161B] pb-24 pt-20 text-[#F4F1EA] md:pb-28 md:pt-24"
       >
         <ResearchHallBackdrop
           domainIndex={selectedStageIdx}
@@ -743,6 +744,7 @@ function HeroStatsResearchSectionComponent({
             </div>
           </div>
         </div>
+        <SectionInterlockSeam variant="research-to-pubs" />
       </section>
 
       <FigureLightboxModal

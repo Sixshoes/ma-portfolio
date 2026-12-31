@@ -10,214 +10,110 @@ type SeamVariant =
   | 'about-to-impact'
   | 'impact-to-contact';
 
-const IMPACT_GRID_LIGHT =
-  'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2740%27 height=%2740%27 viewBox=%270 0 40 40%27%3E%3Cpath d=%27M40 0 H0 V40%27 fill=%27none%27 stroke=%27%231B4965%27 stroke-opacity=%270.06%27 stroke-width=%271%27/%3E%3Cpath d=%27M0 0 H4 M0 0 V4%27 fill=%27none%27 stroke=%27%231B4965%27 stroke-opacity=%270.14%27 stroke-width=%271%27/%3E%3C/svg%3E")';
+type WaveConfig = {
+  fillVar: string;
+  fillPath: string;
+  brassPath: string;
+  slatePath: string;
+};
 
-const IMPACT_GRID_DARK =
-  'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2740%27 height=%2740%27 viewBox=%270 0 40 40%27%3E%3Cpath d=%27M40 0 H0 V40%27 fill=%27none%27 stroke=%27%237FA2C7%27 stroke-opacity=%270.07%27 stroke-width=%271%27/%3E%3Cpath d=%27M0 0 H4 M0 0 V4%27 fill=%27none%27 stroke=%27%237FA2C7%27 stroke-opacity=%270.16%27 stroke-width=%271%27/%3E%3C/svg%3E")';
+const WAVE_CONFIGS: Record<SeamVariant, WaveConfig> = {
+  // 低左 → 右中優雅揚起 → 右緣平穩收束，完整銜接五大研究展廳與論文目錄
+  'research-to-pubs': {
+    fillVar: 'var(--band-pubs-bg)',
+    fillPath:
+      'M0,62 C260,84 520,24 840,22 C1110,20 1280,58 1440,48 L1440,88 L0,88 Z',
+    brassPath:
+      'M0,62 C260,84 520,24 840,22 C1110,20 1280,58 1440,48',
+    slatePath:
+      'M0,54 C280,76 540,14 860,15 C1120,16 1290,50 1440,40',
+  },
+  // 反向柔和 S 曲線，從純淨書目過渡至暖礦石學術歷程
+  'pubs-to-about': {
+    fillVar: 'var(--band-about-bg)',
+    fillPath:
+      'M0,28 C310,12 600,66 940,66 C1180,66 1320,42 1440,36 L1440,88 L0,88 Z',
+    brassPath:
+      'M0,28 C310,12 600,66 940,66 C1180,66 1320,42 1440,36',
+    slatePath:
+      'M0,36 C300,20 590,74 930,73 C1175,72 1315,50 1440,44',
+  },
+  // 中央柔和隆起弧線，自暖砂岩過渡至冷霧普魯士藍學術影響力
+  'about-to-impact': {
+    fillVar: 'var(--band-impact-bg)',
+    fillPath:
+      'M0,60 C290,78 520,24 800,24 C1080,24 1260,64 1440,54 L1440,88 L0,88 Z',
+    brassPath:
+      'M0,60 C290,78 520,24 800,24 C1080,24 1260,64 1440,54',
+    slatePath:
+      'M0,52 C290,70 520,16 800,17 C1085,18 1260,56 1440,46',
+  },
+  // 黃昏地平線大弧度曲線，收束至深普魯士黑曜石聯絡頁尾
+  'impact-to-contact': {
+    fillVar: 'var(--band-contact-bg)',
+    fillPath:
+      'M0,30 C240,18 430,66 700,66 C980,66 1180,20 1440,22 L1440,88 L0,88 Z',
+    brassPath:
+      'M0,30 C240,18 430,66 700,66 C980,66 1180,20 1440,22',
+    slatePath:
+      'M0,22 C245,10 435,58 705,58 C985,58 1185,13 1440,15',
+  },
+};
 
-function RegistrationCross({
-  className,
-  style,
-  color,
-}: {
-  className?: string;
-  style?: React.CSSProperties;
-  color: string;
-}) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 11 11"
-      className={className}
-      style={style}
-      fill="none"
-    >
-      <path d="M5.5 0 V11 M0 5.5 H11" stroke={color} strokeWidth="1" />
-    </svg>
-  );
-}
-
-/** 區塊與區塊之間的建築階梯咬合接縫：以連續色塊肩部、細線與黃銅刻度建立視覺脈絡 */
+/** 滿版流線型貝茲 S 曲線接縫：消除硬切水平線與區塊割裂感，讓全頁底色如流體般自然銜接 */
 function SectionInterlockSeamComponent({ variant }: { variant: SeamVariant }) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
+  const cfg = WAVE_CONFIGS[variant];
+  const isTwilight = variant === 'impact-to-contact';
+  const isDarkTop = variant === 'research-to-pubs';
 
-  const ruleColor = isDark ? 'rgba(127, 162, 199, 0.25)' : 'rgba(27, 73, 101, 0.22)';
-  const slateBar = isDark ? '#7FA2C7' : '#1B4965';
-  const brass = isDark ? '#F3DF87' : '#C88A2B';
+  const brassStroke = isDark || isTwilight || isDarkTop ? '#F3DF87' : '#C88A2B';
+  const slateStroke = isDark || isTwilight || isDarkTop ? '#8CB6D9' : '#1B4965';
+  const brassOpacity = isTwilight ? 0.85 : isDarkTop ? 0.72 : isDark ? 0.56 : 0.62;
+  const slateOpacity = isTwilight ? 0.5 : isDarkTop ? 0.44 : isDark ? 0.36 : 0.34;
 
-  if (variant === 'research-to-pubs') {
-    return (
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-[2] h-6"
-        style={{ contain: 'layout paint style' }}
-      >
-        <div
-          className="absolute inset-x-0 top-0 h-px"
-          style={{ backgroundColor: ruleColor }}
-        />
-        <div
-          className="absolute left-0 top-0 h-[3px] w-[55%] lg:w-[calc(50%-176px)]"
-          style={{ backgroundColor: slateBar, opacity: isDark ? 0.58 : 0.72 }}
-        />
-        <div
-          className="absolute top-0 h-[3px] w-16 left-[55%] lg:left-[calc(50%-176px)]"
-          style={{ backgroundColor: brass }}
-        />
-        <RegistrationCross
-          className="hidden xl:block absolute top-[7px] h-[11px] w-[11px] -translate-x-1/2"
-          style={{ left: 'calc(50% - 576px)', opacity: isDark ? 0.45 : 0.38 }}
-          color={slateBar}
-        />
-        <RegistrationCross
-          className="hidden xl:block absolute top-[7px] h-[11px] w-[11px] -translate-x-1/2"
-          style={{ left: 'calc(50% + 576px)', opacity: isDark ? 0.45 : 0.38 }}
-          color={slateBar}
-        />
-      </div>
-    );
-  }
-
-  if (variant === 'pubs-to-about') {
-    return (
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-7"
-        style={{ contain: 'layout paint style' }}
-      >
-        <div
-          className="absolute inset-x-0 bottom-0 h-px"
-          style={{ backgroundColor: ruleColor }}
-        />
-        {/* 桌面版：斜切砂岩左肩，精準咬合下方 #about 左欄建築色塊 */}
-        <div className="hidden lg:block">
-          <div
-            className="absolute bottom-0 left-0 h-[28px] w-[calc(50%-176px)]"
-            style={{
-              backgroundColor: 'var(--band-about-left)',
-              clipPath: 'polygon(0 0, calc(100% - 28px) 0, 100% 100%, 0 100%)',
-            }}
-          />
-          <div
-            className="absolute left-0 top-0 h-px w-[calc(50%-204px)]"
-            style={{ backgroundColor: ruleColor }}
-          />
-          <div
-            className="absolute top-0 h-[2px] w-10"
-            style={{
-              left: 'calc(50% - 244px)',
-              backgroundColor: brass,
-            }}
-          />
-        </div>
-        {/* 手機與平板：左側階梯色條 */}
-        <div
-          className="absolute bottom-0 left-0 h-3 w-[55%] lg:hidden"
-          style={{
-            backgroundColor: 'var(--band-about-left)',
-            borderTop: `1px solid ${ruleColor}`,
-          }}
-        />
-      </div>
-    );
-  }
-
-  if (variant === 'about-to-impact') {
-    return (
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-8"
-        style={{ contain: 'layout paint style' }}
-      >
-        {/* 桌面版：斜切霧藍右肩，精準咬合下方 #impact 右側色塊 */}
-        <div className="hidden lg:block">
-          <div
-            className="absolute bottom-0 right-0 h-[32px]"
-            style={{
-              left: 'calc(50% + 48px)',
-              backgroundColor: 'var(--band-impact-block)',
-              clipPath: 'polygon(30px 0, 100% 0, 100% 100%, 0 100%)',
-            }}
-          />
-          <div
-            className="absolute right-0 top-0 h-px"
-            style={{
-              left: 'calc(50% + 78px)',
-              backgroundColor: ruleColor,
-            }}
-          />
-          <div
-            className="absolute top-0 h-[2px] w-12"
-            style={{
-              left: 'calc(50% + 78px)',
-              backgroundColor: brass,
-            }}
-          />
-        </div>
-        {/* 手機與平板：右側階梯色條 */}
-        <div
-          className="absolute bottom-0 right-0 h-3 w-[55%] lg:hidden"
-          style={{
-            backgroundColor: 'var(--band-impact-block)',
-            borderTop: `1px solid ${ruleColor}`,
-          }}
-        />
-      </div>
-    );
-  }
-
-  // impact-to-contact
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-9"
+      className="pointer-events-none absolute -bottom-px inset-x-0 z-[5] h-12 w-full sm:h-16 md:h-[76px]"
       style={{ contain: 'layout paint style' }}
     >
-      {/* 桌面版：斜切深普魯士左肩，搭配黃銅收邊咬合頁尾聯絡區塊 */}
-      <div className="hidden lg:block">
-        <div
-          className="absolute bottom-0 left-0 h-[36px] w-[calc(50%-88px)]"
-          style={{
-            backgroundColor: 'var(--band-contact-block)',
-            clipPath: 'polygon(0 0, calc(100% - 34px) 0, 100% 100%, 0 100%)',
-          }}
+      <svg
+        viewBox="0 0 1440 88"
+        preserveAspectRatio="none"
+        fill="none"
+        className="block h-full w-full"
+      >
+        <path d={cfg.fillPath} style={{ fill: cfg.fillVar }} />
+        <path
+          d={cfg.slatePath}
+          stroke={slateStroke}
+          strokeOpacity={slateOpacity}
+          strokeWidth="0.9"
+          vectorEffect="non-scaling-stroke"
         />
-        <div
-          className="absolute left-0 top-0 h-[1.5px] w-[calc(50%-122px)]"
-          style={{ backgroundColor: brass, opacity: isDark ? 0.85 : 0.92 }}
+        <path
+          d={cfg.brassPath}
+          stroke={brassStroke}
+          strokeOpacity={brassOpacity}
+          strokeWidth="1.25"
+          vectorEffect="non-scaling-stroke"
         />
-        <div
-          className="absolute bottom-0 right-0 h-[8px]"
-          style={{
-            left: 'calc(50% - 88px)',
-            backgroundColor: 'var(--band-contact-bg)',
-          }}
-        />
-      </div>
-      {/* 手機與平板：俐落全寬斜切暗色過渡 */}
-      <div
-        className="absolute inset-x-0 bottom-0 h-4 lg:hidden"
-        style={{
-          backgroundColor: 'var(--band-contact-bg)',
-          clipPath: 'polygon(0 35%, 56% 0, 100% 45%, 100% 100%, 0 100%)',
-          borderTop: `1px solid ${brass}`,
-        }}
-      />
+      </svg>
     </div>
   );
 }
 
 export const SectionInterlockSeam = memo(SectionInterlockSeamComponent);
 
-/** 專書連續建築底層：為論文以下各區塊提供專屬色塊、製圖細線與外框基準軸，同時維持論文閱讀區純淨 */
+/** 連續統一底色搭配柔光流線絲帶背景：取消垂直分割牆，兼顧流線美感與高閱讀對比 */
 function SectionArchitecturalBackdropComponent({ variant }: { variant: BackdropVariant }) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
-  const datumRule = isDark ? 'rgba(127, 162, 199, 0.16)' : 'rgba(27, 73, 101, 0.16)';
-  const outerRail = isDark ? 'rgba(127, 162, 199, 0.16)' : 'rgba(27, 73, 101, 0.14)';
+  const slate = isDark ? '#8CB6D9' : '#1B4965';
+  const brass = isDark ? '#F3DF87' : '#C88A2B';
 
   if (variant === 'publications') {
     return (
@@ -226,34 +122,29 @@ function SectionArchitecturalBackdropComponent({ variant }: { variant: BackdropV
         className="pointer-events-none absolute inset-0 overflow-hidden"
         style={{ contain: 'layout paint style' }}
       >
-        {/* 僅於寬螢幕內容區 max-w-6xl 之外的左右裝訂邊色塊，確保中央書目區零視覺干擾 */}
+        {/* 僅於標題區上緣保留柔和氛圍與右上三道流線，確保中央論文閱讀區純淨無雜訊 */}
         <div
-          className="hidden xl:block absolute inset-y-0 left-0"
-          style={{
-            width: 'calc(50% - 576px)',
-            backgroundColor: 'var(--band-pubs-margin)',
-            borderRight: '1px solid var(--band-pubs-rule)',
-          }}
-        />
-        <div
-          className="hidden xl:block absolute inset-y-0 right-0"
-          style={{
-            width: 'calc(50% - 576px)',
-            backgroundColor: 'var(--band-pubs-margin)',
-            borderLeft: '1px solid var(--band-pubs-rule)',
-          }}
-        />
-        {/* 頁首低對比氛圍暈染，向下平滑淡出至純紙面 */}
-        <div
-          className="absolute inset-x-0 top-0 h-[230px]"
+          className="absolute inset-x-0 top-0 h-[220px]"
           style={{
             backgroundImage: isDark
-              ? 'linear-gradient(118deg, rgba(127, 162, 199, 0.09) 0%, rgba(127, 162, 199, 0.02) 48%, rgba(243, 223, 135, 0.04) 100%)'
-              : 'linear-gradient(118deg, rgba(27, 73, 101, 0.07) 0%, rgba(27, 73, 101, 0.015) 48%, rgba(200, 138, 43, 0.05) 100%)',
+              ? 'radial-gradient(ellipse 68% 90% at 88% 0%, rgba(127, 162, 199, 0.11), transparent 72%), radial-gradient(ellipse 46% 70% at 14% 12%, rgba(243, 223, 135, 0.05), transparent 72%)'
+              : 'radial-gradient(ellipse 68% 90% at 88% 0%, rgba(27, 73, 101, 0.075), transparent 72%), radial-gradient(ellipse 46% 70% at 14% 12%, rgba(200, 138, 43, 0.055), transparent 72%)',
             maskImage: 'linear-gradient(to bottom, black 55%, transparent 100%)',
             WebkitMaskImage: 'linear-gradient(to bottom, black 55%, transparent 100%)',
           }}
         />
+        <svg
+          viewBox="0 0 1440 240"
+          preserveAspectRatio="xMidYMin slice"
+          fill="none"
+          className={`absolute inset-x-0 top-0 h-[220px] w-full ${
+            isDark ? 'opacity-[0.16]' : 'opacity-[0.13]'
+          }`}
+        >
+          <path d="M560,210 C820,165 1040,42 1440,56" stroke={slate} strokeWidth="1.2" />
+          <path d="M640,224 C890,178 1090,64 1440,78" stroke={brass} strokeWidth="1.0" />
+          <path d="M740,236 C960,192 1150,88 1440,104" stroke={slate} strokeWidth="0.85" strokeDasharray="4 6" />
+        </svg>
       </div>
     );
   }
@@ -265,58 +156,29 @@ function SectionArchitecturalBackdropComponent({ variant }: { variant: BackdropV
         className="pointer-events-none absolute inset-0 overflow-hidden"
         style={{ contain: 'layout paint style' }}
       >
-        {/* 桌面版：左側暖砂岩建築直柱色塊與垂直晶柱溝槽細線 */}
+        {/* 統一暖砂岩底色上的有機柔光暈，無硬邊分割線 */}
         <div
-          className="hidden lg:block absolute inset-y-0 left-0"
-          style={{
-            width: 'calc(50% - 176px)',
-            backgroundColor: 'var(--band-about-left)',
-            backgroundImage: isDark
-              ? 'repeating-linear-gradient(90deg, rgba(127, 162, 199, 0.06) 0 1px, transparent 1px 44px)'
-              : 'repeating-linear-gradient(90deg, rgba(27, 73, 101, 0.055) 0 1px, transparent 1px 44px)',
-            borderRight: `1px solid ${datumRule}`,
-          }}
-        />
-        {/* 手機與平板：上方暖砂岩頁帶 */}
-        <div
-          className="lg:hidden absolute inset-x-0 top-0 h-[360px]"
-          style={{
-            backgroundColor: 'var(--band-about-left)',
-            backgroundImage: isDark
-              ? 'repeating-linear-gradient(90deg, rgba(127, 162, 199, 0.05) 0 1px, transparent 1px 40px)'
-              : 'repeating-linear-gradient(90deg, rgba(27, 73, 101, 0.045) 0 1px, transparent 1px 40px)',
-            borderBottom: `1px solid ${datumRule}`,
-          }}
-        />
-        {/* 右上普魯士藍與古銅微光角隅 */}
-        <div
-          className="absolute right-0 top-0 h-[360px] w-[420px]"
+          className="absolute inset-0"
           style={{
             backgroundImage: isDark
-              ? 'radial-gradient(ellipse 80% 75% at 88% 12%, rgba(127, 162, 199, 0.12), transparent 68%), radial-gradient(ellipse 50% 45% at 74% 38%, rgba(243, 223, 135, 0.06), transparent 72%)'
-              : 'radial-gradient(ellipse 80% 75% at 88% 12%, rgba(27, 73, 101, 0.09), transparent 68%), radial-gradient(ellipse 50% 45% at 74% 38%, rgba(200, 138, 43, 0.07), transparent 72%)',
+              ? 'radial-gradient(ellipse 60% 52% at 12% 16%, rgba(243, 223, 135, 0.075), transparent 70%), radial-gradient(ellipse 62% 58% at 90% 82%, rgba(127, 162, 199, 0.1), transparent 72%)'
+              : 'radial-gradient(ellipse 60% 52% at 12% 16%, rgba(200, 138, 43, 0.085), transparent 70%), radial-gradient(ellipse 62% 58% at 90% 82%, rgba(27, 73, 101, 0.08), transparent 72%)',
           }}
         />
-        {/* 右側與論文區對齊之連續外框基準線 */}
-        <div
-          className="hidden xl:block absolute inset-y-0"
-          style={{
-            left: 'calc(50% + 576px)',
-            borderLeft: `1px solid ${outerRail}`,
-          }}
-        />
-        {/* 右上精緻六角晶體對稱製圖紋樣 */}
+        {/* 五道如絲綢般斜向貫穿的流線絲帶，串起職涯時間軸與榮譽區塊 */}
         <svg
-          viewBox="0 0 360 360"
-          className={`absolute -right-20 top-8 h-[320px] w-[320px] ${
-            isDark ? 'text-[#8CB6D9] opacity-[0.13]' : 'text-[#1B4965] opacity-[0.11]'
+          viewBox="0 0 1440 900"
+          preserveAspectRatio="xMidYMid slice"
+          fill="none"
+          className={`absolute inset-0 h-full w-full ${
+            isDark ? 'opacity-[0.18]' : 'opacity-[0.16]'
           }`}
         >
-          <circle cx="180" cy="180" r="144" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="3 6" />
-          <polygon points="180,45 297,112 297,248 180,315 63,248 63,112" fill="none" stroke="currentColor" strokeWidth="1" />
-          <polygon points="180,82 265,131 265,229 180,278 95,229 95,131" fill="none" stroke={isDark ? '#F3DF87' : '#C88A2B'} strokeWidth="0.9" />
-          <circle cx="180" cy="180" r="46" fill="none" stroke="currentColor" strokeWidth="0.9" />
-          <line x1="180" y1="20" x2="180" y2="340" stroke="currentColor" strokeWidth="0.6" strokeDasharray="2 6" />
+          <path d="M-80,140 C260,90 480,360 760,420 C1040,480 1240,680 1520,760" stroke={slate} strokeWidth="1.25" />
+          <path d="M-80,185 C280,135 500,400 780,460 C1060,520 1260,720 1520,805" stroke={brass} strokeWidth="1.15" />
+          <path d="M-80,230 C300,180 520,440 800,500 C1080,560 1280,760 1520,850" stroke={slate} strokeWidth="0.95" />
+          <path d="M-80,275 C320,225 540,480 820,540 C1100,600 1300,800 1520,895" stroke={slate} strokeWidth="0.8" strokeOpacity="0.7" />
+          <path d="M-80,320 C340,270 560,520 840,580 C1120,640 1320,840 1520,940" stroke={brass} strokeWidth="0.8" strokeOpacity="0.65" strokeDasharray="5 7" />
         </svg>
       </div>
     );
@@ -329,115 +191,64 @@ function SectionArchitecturalBackdropComponent({ variant }: { variant: BackdropV
         className="pointer-events-none absolute inset-0 overflow-hidden"
         style={{ contain: 'layout paint style' }}
       >
-        {/* 桌面版：右側抬升之冷霧普魯士藍建築色塊 */}
-        <div
-          className="hidden lg:block absolute inset-y-0 right-0"
-          style={{
-            left: 'calc(50% + 48px)',
-            backgroundColor: 'var(--band-impact-block)',
-            borderLeft: `1px solid ${isDark ? 'rgba(127, 162, 199, 0.18)' : 'rgba(27, 73, 101, 0.16)'}`,
-          }}
-        />
-        {/* 全幅極細 40×40 工程準星方格磁磚（邊緣清晰、中央閱讀處柔和退讓） */}
+        {/* 冷霧普魯士藍與暖香檳柔光池，取代生硬的直線分欄 */}
         <div
           className="absolute inset-0"
           style={{
-            backgroundImage: isDark ? IMPACT_GRID_DARK : IMPACT_GRID_LIGHT,
-            backgroundSize: '40px 40px',
-            backgroundRepeat: 'repeat',
-            maskImage:
-              'radial-gradient(ellipse 85% 70% at 50% 58%, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.92) 78%, rgba(0,0,0,1) 100%)',
-            WebkitMaskImage:
-              'radial-gradient(ellipse 85% 70% at 50% 58%, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.92) 78%, rgba(0,0,0,1) 100%)',
-          }}
-        />
-        {/* 左上冷灰藍微光暈 */}
-        <div
-          className="absolute left-0 top-0 h-[360px] w-[520px]"
-          style={{
             backgroundImage: isDark
-              ? 'radial-gradient(ellipse 75% 70% at 18% 12%, rgba(127, 162, 199, 0.11), transparent 72%)'
-              : 'radial-gradient(ellipse 75% 70% at 18% 12%, rgba(27, 73, 101, 0.08), transparent 72%)',
+              ? 'radial-gradient(ellipse 58% 55% at 86% 18%, rgba(127, 162, 199, 0.14), transparent 72%), radial-gradient(ellipse 52% 52% at 12% 84%, rgba(243, 223, 135, 0.07), transparent 72%)'
+              : 'radial-gradient(ellipse 58% 55% at 86% 18%, rgba(27, 73, 101, 0.1), transparent 72%), radial-gradient(ellipse 52% 52% at 12% 84%, rgba(200, 138, 43, 0.08), transparent 72%)',
           }}
         />
-        {/* 左側與論文區對齊之連續外框基準線 */}
-        <div
-          className="hidden xl:block absolute inset-y-0"
-          style={{
-            left: 'calc(50% - 576px)',
-            borderRight: `1px solid ${outerRail}`,
-          }}
-        />
-        {/* 右上雙軌道量角羅盤線稿 */}
+        {/* 雙組諧波干涉流線，呼應光學與量子波動主題 */}
         <svg
-          viewBox="0 0 340 340"
-          className={`absolute -right-20 top-8 h-[300px] w-[300px] ${
-            isDark ? 'text-[#8CB6D9] opacity-[0.18]' : 'text-[#1B4965] opacity-[0.14]'
+          viewBox="0 0 1440 900"
+          preserveAspectRatio="xMidYMid slice"
+          fill="none"
+          className={`absolute inset-0 h-full w-full ${
+            isDark ? 'opacity-[0.20]' : 'opacity-[0.17]'
           }`}
         >
-          <circle cx="170" cy="170" r="138" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="4 8" />
-          <circle cx="170" cy="170" r="98" fill="none" stroke={isDark ? '#F3DF87' : '#C88A2B'} strokeWidth="1" />
-          <circle cx="170" cy="170" r="56" fill="none" stroke="currentColor" strokeWidth="0.7" />
-          <line x1="170" y1="16" x2="170" y2="324" stroke="currentColor" strokeWidth="0.6" strokeDasharray="2 6" />
-          <line x1="16" y1="170" x2="324" y2="170" stroke="currentColor" strokeWidth="0.6" strokeDasharray="2 6" />
-          <circle cx="170" cy="32" r="3.5" fill={isDark ? '#F3DF87' : '#C88A2B'} />
+          {/* 右上流線組 */}
+          <path d="M520,-20 C760,90 960,260 1200,240 C1340,228 1420,160 1520,130" stroke={slate} strokeWidth="1.25" />
+          <path d="M580,-20 C810,120 1000,295 1230,275 C1360,264 1435,202 1520,174" stroke={brass} strokeWidth="1.15" />
+          <path d="M640,-20 C860,150 1040,330 1260,310 C1380,298 1450,244 1520,218" stroke={slate} strokeWidth="0.9" strokeDasharray="4 6" />
+          {/* 左下流線組 */}
+          <path d="M-80,580 C180,540 380,690 640,760 C860,820 1020,860 1160,920" stroke={slate} strokeWidth="1.2" />
+          <path d="M-80,630 C170,590 370,740 630,810 C840,866 990,896 1110,940" stroke={brass} strokeWidth="1.05" />
+          <path d="M-80,680 C160,640 360,790 620,860 C800,908 930,930 1040,960" stroke={slate} strokeWidth="0.85" strokeOpacity="0.7" />
         </svg>
       </div>
     );
   }
 
-  // contact — 深普魯士黑曜石版本頁尾
+  // contact — 深普魯士黑曜石絲絨暮光與五道金藍地平線流線
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 overflow-hidden"
       style={{ contain: 'layout paint style' }}
     >
-      {/* 桌面版：左側建築版本色塊搭配斜向細黃銅剖面線 */}
       <div
-        className="hidden lg:block absolute inset-y-0 left-0"
-        style={{
-          width: 'calc(50% - 88px)',
-          backgroundColor: 'var(--band-contact-block)',
-          backgroundImage: [
-            'radial-gradient(ellipse 80% 60% at 22% 18%, rgba(243, 223, 135, 0.08), transparent 70%)',
-            'repeating-linear-gradient(-38deg, rgba(243, 223, 135, 0.048) 0 1px, transparent 1px 34px)',
-          ].join(', '),
-          borderRight: '1px solid rgba(255, 255, 255, 0.12)',
-        }}
-      />
-      {/* 手機與平板：上方微光斜線質感 */}
-      <div
-        className="lg:hidden absolute inset-x-0 top-0 h-[340px]"
+        className="absolute inset-0"
         style={{
           backgroundImage: [
-            'radial-gradient(ellipse 75% 65% at 20% 10%, rgba(243, 223, 135, 0.08), transparent 70%)',
-            'repeating-linear-gradient(-38deg, rgba(243, 223, 135, 0.042) 0 1px, transparent 1px 34px)',
+            'radial-gradient(ellipse 56% 62% at 18% 28%, rgba(243, 223, 135, 0.095), transparent 70%)',
+            'radial-gradient(ellipse 58% 58% at 88% 76%, rgba(140, 182, 217, 0.12), transparent 72%)',
           ].join(', '),
         }}
       />
-      {/* 右下雙校區經緯座標同心經緯弧 */}
       <svg
-        viewBox="0 0 380 340"
+        viewBox="0 0 1440 720"
+        preserveAspectRatio="xMidYMid slice"
         fill="none"
-        className="absolute -bottom-16 -right-12 h-[320px] w-[360px] opacity-[0.13]"
+        className="absolute inset-0 h-full w-full opacity-[0.16]"
       >
-        <circle cx="290" cy="250" r="92" stroke="#9BC1DC" strokeWidth="1" strokeDasharray="3 6" />
-        <circle cx="290" cy="250" r="146" stroke="#9BC1DC" strokeWidth="0.9" />
-        <circle cx="290" cy="250" r="204" stroke="#F3DF87" strokeWidth="0.9" strokeDasharray="5 8" />
-        <line x1="290" y1="30" x2="290" y2="340" stroke="#9BC1DC" strokeWidth="0.7" />
-        <line x1="70" y1="250" x2="380" y2="250" stroke="#9BC1DC" strokeWidth="0.7" />
-        <circle cx="242" cy="192" r="3" fill="#F3DF87" />
-        <text
-          x="104"
-          y="242"
-          fill="#F3DF87"
-          fontFamily="JetBrains Mono, monospace"
-          fontSize="10"
-          letterSpacing="0.08em"
-        >
-          24.81°N · 121.72°E
-        </text>
+        <path d="M-80,90 C280,140 520,410 860,460 C1140,502 1320,390 1520,360" stroke="#9BC1DC" strokeWidth="1.25" />
+        <path d="M-80,136 C295,186 535,456 875,506 C1155,548 1335,436 1520,406" stroke="#F3DF87" strokeWidth="1.15" />
+        <path d="M-80,182 C310,232 550,502 890,552 C1170,594 1350,482 1520,452" stroke="#9BC1DC" strokeWidth="0.95" />
+        <path d="M-80,228 C325,278 565,548 905,598 C1185,640 1365,528 1520,498" stroke="#9BC1DC" strokeWidth="0.8" strokeOpacity="0.65" />
+        <path d="M-80,274 C340,324 580,594 920,644 C1200,686 1380,574 1520,544" stroke="#F3DF87" strokeWidth="0.8" strokeOpacity="0.6" strokeDasharray="5 7" />
       </svg>
     </div>
   );

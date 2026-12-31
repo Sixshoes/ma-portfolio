@@ -155,7 +155,7 @@ function BottomSectionsComponent({
       {/* 學術影響力：東華 #1 與佛大 #2 270° 圓弧排名儀表環雙展櫃 */}
       <section
         id="impact"
-        className="relative scroll-mt-16 overflow-hidden bg-[var(--band-impact-bg)] pb-24 pt-20 md:pb-28 md:pt-24"
+        className="relative scroll-mt-16 overflow-hidden bg-[var(--band-impact-bg)] pb-24 pt-12 md:pb-28 md:pt-16"
       >
         <SectionArchitecturalBackdrop variant="impact" />
 
@@ -352,14 +352,14 @@ function BottomSectionsComponent({
       {/* 聯絡方式：深普魯士黑曜石不對稱 5/7 學術版本頁尾（左校區與電子名片 ＋ 右四列細線通訊錄） */}
       <section
         id="contact"
-        className="relative scroll-mt-16 overflow-hidden bg-[var(--band-contact-bg)] pb-8 pt-20 text-[#F4F1EA] md:pt-24"
+        className="relative scroll-mt-16 overflow-hidden bg-[var(--band-contact-bg)] pb-8 pt-12 text-[#F4F1EA] md:pt-16"
       >
         <SectionArchitecturalBackdrop variant="contact" />
 
         <div className="relative z-10 mx-auto max-w-6xl px-6">
           <div
             aria-hidden="true"
-            className="h-[2px] w-full bg-gradient-to-r from-[#F3DF87] via-white/30 to-white/10"
+            className="h-px w-full bg-gradient-to-r from-[#F3DF87]/60 via-white/20 to-transparent"
           />
 
           <div className="grid grid-cols-1 gap-10 pt-10 lg:grid-cols-12 lg:gap-12">

@@ -37,7 +37,7 @@ const AboutSection = dynamic(
   () => import('./sections/AboutSection').then((mod) => mod.AboutSection),
   {
     loading: () => (
-      <section id="about" className="min-h-[320px] scroll-mt-16 bg-[var(--band-about-right)]" />
+      <section id="about" className="min-h-[320px] scroll-mt-16 bg-[var(--band-about-bg)]" />
     ),
   },
 );

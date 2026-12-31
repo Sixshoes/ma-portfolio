@@ -725,10 +725,9 @@ function PublicationsSectionComponent({
   return (
     <section
       id="publications"
-      className="relative scroll-mt-16 overflow-hidden bg-[var(--band-pubs-bg)] pb-24 pt-20 md:pb-28 md:pt-24"
+      className="relative scroll-mt-16 overflow-hidden bg-[var(--band-pubs-bg)] pb-24 pt-12 md:pb-28 md:pt-16"
     >
       <SectionArchitecturalBackdrop variant="publications" />
-      <SectionInterlockSeam variant="research-to-pubs" />
       <div className="relative z-10 mx-auto max-w-6xl px-6">
         <div className="pb-4">
           <h2 className={uiTokens.sectionTitle}>
