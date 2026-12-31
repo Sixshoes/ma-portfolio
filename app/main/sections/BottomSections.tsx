@@ -155,7 +155,7 @@ function BottomSectionsComponent({
       {/* 學術影響力：東華 #1 與佛大 #2 270° 圓弧排名儀表環雙展櫃 */}
       <section
         id="impact"
-        className="relative scroll-mt-16 overflow-hidden bg-[var(--band-impact-bg)] pb-24 pt-12 md:pb-28 md:pt-16"
+        className="relative scroll-mt-16 overflow-hidden bg-[var(--band-impact-bg)] pb-28 pt-10 md:pb-32 md:pt-14"
       >
         <SectionArchitecturalBackdrop variant="impact" />
 
@@ -352,7 +352,7 @@ function BottomSectionsComponent({
       {/* 聯絡方式：深普魯士黑曜石不對稱 5/7 學術版本頁尾（左校區與電子名片 ＋ 右四列細線通訊錄） */}
       <section
         id="contact"
-        className="relative scroll-mt-16 overflow-hidden bg-[var(--band-contact-bg)] pb-8 pt-12 text-[#F4F1EA] md:pt-16"
+        className="relative scroll-mt-16 overflow-hidden bg-[var(--band-contact-bg)] pb-8 pt-10 text-[#F4F1EA] md:pt-14"
       >
         <SectionArchitecturalBackdrop variant="contact" />
 

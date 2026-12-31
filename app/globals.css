@@ -301,6 +301,20 @@ html {
   }
 }
 
+@keyframes aperture-flash {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.72;
+  }
+  55% {
+    opacity: 0.28;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
 @keyframes chamber-fade-in {
   from {
     opacity: 0;
@@ -345,6 +359,10 @@ html {
   animation: aperture-glint-outer 640ms cubic-bezier(0.22, 1, 0.36, 1) 70ms forwards;
 }
 
+.animate-aperture-flash {
+  animation: aperture-flash 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 .animate-chamber-fade-in {
   animation: chamber-fade-in 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -360,6 +378,7 @@ html {
   .animate-bar-sheen,
   .animate-aperture-glint,
   .animate-aperture-glint-outer,
+  .animate-aperture-flash,
   .animate-chamber-fade-in,
   .animate-chamber-svg-in {
     animation: none !important;

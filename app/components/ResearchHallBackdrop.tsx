@@ -432,6 +432,12 @@ function ResearchHallBackdropComponent({
         <div
           key={`svg-wrap-${safeIdx}`}
           className={`relative h-full w-full ${reduceMotion ? '' : 'animate-chamber-svg-in'}`}
+          style={{
+            maskImage:
+              'linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%)',
+            WebkitMaskImage:
+              'linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%)',
+          }}
         >
           {renderChamberBlueprintSvg(safeIdx, activeSvgClass)}
         </div>

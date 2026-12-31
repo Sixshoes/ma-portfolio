@@ -241,10 +241,22 @@ function HeroStatsResearchSectionComponent({
       {/* BAND 01 · 石灰岩等高線紙底 — 互動六角晶格光場 ＋ 專書扉頁 ＋ 方程跑馬燈 */}
       <section
         id="top"
-        className="atlas-contour-bg relative overflow-x-clip pb-14 pt-28 md:pb-20 md:pt-32"
+        className="relative overflow-x-clip pb-12 pt-28 md:pb-14 md:pt-32"
       >
-        <div aria-hidden="true" className="archival-paper-grain absolute inset-0 z-0" />
-        <OpticalLatticeBackground isMobile={isMobile} />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+          style={{
+            maskImage:
+              'linear-gradient(to bottom, black 0%, black calc(100% - 140px), transparent 100%)',
+            WebkitMaskImage:
+              'linear-gradient(to bottom, black 0%, black calc(100% - 140px), transparent 100%)',
+          }}
+        >
+          <div className="atlas-contour-bg absolute inset-0" />
+          <div className="archival-paper-grain absolute inset-0" />
+          <OpticalLatticeBackground isMobile={isMobile} />
+        </div>
 
         <div className="relative z-10 mx-auto max-w-6xl px-6">
           {/* 上層 12 欄不對稱主扉頁：左 6 欄名銜、操作與四欄指標帳本，右 6 欄光影黑板圖版 */}
@@ -675,7 +687,7 @@ function HeroStatsResearchSectionComponent({
       {/* BAND 02 · 滿版講堂深色展廳 — 隨五大領域與晝夜主題平滑變化的低干擾氛圍背景與超細線物理藍圖 */}
       <section
         id={hasChalkboardGallery ? 'chalkboards' : 'research'}
-        className="relative scroll-mt-16 overflow-hidden bg-[#0D161B] pb-24 pt-24 text-[#F4F1EA] md:pb-28 md:pt-28"
+        className="relative scroll-mt-16 overflow-hidden bg-[#0D161B] pb-28 pt-28 text-[#F4F1EA] md:pb-32 md:pt-32"
       >
         <SectionInterlockSeam variant="hero-to-research" />
         <ResearchHallBackdrop

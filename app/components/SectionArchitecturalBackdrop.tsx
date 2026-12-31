@@ -1,6 +1,6 @@
 'use client';
 
-import React, { memo } from 'react';
+import React, { memo, useId } from 'react';
 import { useTheme } from '@/app/ThemeContext';
 
 type BackdropVariant = 'publications' | 'about' | 'impact' | 'contact';
@@ -14,106 +14,163 @@ type SeamVariant =
 type WaveConfig = {
   fillVar: string;
   fillPath: string;
+  veilPath: string;
+  mistPath: string;
   brassPath: string;
   slatePath: string;
 };
 
 const WAVE_CONFIGS: Record<SeamVariant, WaveConfig> = {
-  // 頂端反轉 S 曲線：由首屏石灰岩紙面優雅垂落融入五間研究展廳
+  // 頂端反轉單弧 S 曲線：由首屏石灰岩紙面以三層半透明絲緞垂落融入研究展廳
   'hero-to-research': {
     fillVar: 'var(--app-bg)',
     fillPath:
-      'M0,0 L1440,0 L1440,34 C1180,62 940,18 640,26 C360,34 180,68 0,46 Z',
+      'M0,-2 L1440,-2 L1440,40 C1060,88 540,18 0,66 Z',
+    veilPath:
+      'M0,-2 L1440,-2 L1440,56 C1020,24 580,96 0,50 Z',
+    mistPath:
+      'M0,-2 L1440,-2 L1440,68 C1080,104 460,40 0,80 Z',
     brassPath:
-      'M0,46 C180,68 360,34 640,26 C940,18 1180,62 1440,34',
+      'M0,66 C540,18 1060,88 1440,40',
     slatePath:
-      'M0,54 C185,76 365,42 645,34 C945,26 1185,70 1440,42',
+      'M0,50 C580,96 1020,24 1440,56',
   },
-  // 低左 → 右中優雅揚起 → 右緣平穩收束，完整銜接五大研究展廳與論文目錄
+  // 五大研究展廳過渡至論文目錄：平滑地平線絲緞層疊，緩衝深淺明度差
   'research-to-pubs': {
     fillVar: 'var(--band-pubs-bg)',
     fillPath:
-      'M0,62 C260,84 520,24 840,22 C1110,20 1280,58 1440,48 L1440,88 L0,88 Z',
+      'M0,84 C440,104 940,26 1440,56 L1440,122 L0,122 Z',
+    veilPath:
+      'M0,64 C480,28 960,92 1440,42 L1440,122 L0,122 Z',
+    mistPath:
+      'M0,48 C520,86 920,14 1440,38 L1440,122 L0,122 Z',
     brassPath:
-      'M0,62 C260,84 520,24 840,22 C1110,20 1280,58 1440,48',
+      'M0,84 C440,104 940,26 1440,56',
     slatePath:
-      'M0,54 C280,76 540,14 860,15 C1120,16 1290,50 1440,40',
+      'M0,64 C480,28 960,92 1440,42',
   },
-  // 反向柔和 S 曲線，從純淨書目過渡至暖礦石學術歷程
+  // 論文目錄過渡至暖礦石學術歷程：反向舒緩單弧曲線
   'pubs-to-about': {
     fillVar: 'var(--band-about-bg)',
     fillPath:
-      'M0,28 C310,12 600,66 940,66 C1180,66 1320,42 1440,36 L1440,88 L0,88 Z',
+      'M0,52 C460,22 960,98 1440,62 L1440,122 L0,122 Z',
+    veilPath:
+      'M0,68 C420,94 980,28 1440,52 L1440,122 L0,122 Z',
+    mistPath:
+      'M0,38 C500,12 940,86 1440,44 L1440,122 L0,122 Z',
     brassPath:
-      'M0,28 C310,12 600,66 940,66 C1180,66 1320,42 1440,36',
+      'M0,52 C460,22 960,98 1440,62',
     slatePath:
-      'M0,36 C300,20 590,74 930,73 C1175,72 1315,50 1440,44',
+      'M0,68 C420,94 980,28 1440,52',
   },
-  // 中央柔和隆起弧線，自暖砂岩過渡至冷霧普魯士藍學術影響力
+  // 暖礦石學術歷程過渡至冷霧藍學術影響力：交錯雙緞光絲
   'about-to-impact': {
     fillVar: 'var(--band-impact-bg)',
     fillPath:
-      'M0,60 C290,78 520,24 800,24 C1080,24 1260,64 1440,54 L1440,88 L0,88 Z',
+      'M0,78 C460,96 920,26 1440,64 L1440,122 L0,122 Z',
+    veilPath:
+      'M0,60 C480,26 980,88 1440,48 L1440,122 L0,122 Z',
+    mistPath:
+      'M0,46 C520,80 940,16 1440,42 L1440,122 L0,122 Z',
     brassPath:
-      'M0,60 C290,78 520,24 800,24 C1080,24 1260,64 1440,54',
+      'M0,78 C460,96 920,26 1440,64',
     slatePath:
-      'M0,52 C290,70 520,16 800,17 C1085,18 1260,56 1440,46',
+      'M0,60 C480,26 980,88 1440,48',
   },
-  // 黃昏地平線大弧度曲線，收束至深普魯士黑曜石聯絡頁尾
+  // 黃昏地平線大弧度曲線，柔順收束至深普魯士黑曜石聯絡頁尾
   'impact-to-contact': {
     fillVar: 'var(--band-contact-bg)',
     fillPath:
-      'M0,30 C240,18 430,66 700,66 C980,66 1180,20 1440,22 L1440,88 L0,88 Z',
+      'M0,54 C440,94 1000,94 1440,48 L1440,122 L0,122 Z',
+    veilPath:
+      'M0,44 C480,68 960,96 1440,36 L1440,122 L0,122 Z',
+    mistPath:
+      'M0,34 C500,82 940,78 1440,26 L1440,122 L0,122 Z',
     brassPath:
-      'M0,30 C240,18 430,66 700,66 C980,66 1180,20 1440,22',
+      'M0,54 C440,94 1000,94 1440,48',
     slatePath:
-      'M0,22 C245,10 435,58 705,58 C985,58 1185,13 1440,15',
+      'M0,44 C480,68 960,96 1440,36',
   },
 };
 
-/** 滿版流線型貝茲 S 曲線接縫：消除硬切水平線與區塊割裂感，讓全頁底色如流體般自然銜接 */
+/** 滿版三層半透明絲緞貝茲接縫：交錯淡出金藍絲線，消除硬切邊界與亮暗斷層 */
 function SectionInterlockSeamComponent({ variant }: { variant: SeamVariant }) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
+  const rawId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const brassGradId = `seam-brass-${rawId}`;
+  const slateGradId = `seam-slate-${rawId}`;
+
   const cfg = WAVE_CONFIGS[variant];
   const isTwilight = variant === 'impact-to-contact';
   const isTopSeam = variant === 'hero-to-research';
   const isDarkTop = variant === 'research-to-pubs' || isTopSeam;
+  const isHighContrast = isTopSeam || variant === 'research-to-pubs' || isTwilight;
 
   const brassStroke = isDark || isTwilight || isDarkTop ? '#F3DF87' : '#C88A2B';
   const slateStroke = isDark || isTwilight || isDarkTop ? '#8CB6D9' : '#1B4965';
-  const brassOpacity = isTwilight ? 0.85 : isDarkTop ? 0.72 : isDark ? 0.56 : 0.62;
-  const slateOpacity = isTwilight ? 0.5 : isDarkTop ? 0.44 : isDark ? 0.36 : 0.34;
+  const mistOpacity = isDark ? 0.22 : isHighContrast ? 0.16 : 0.28;
+  const veilOpacity = isDark ? 0.44 : isHighContrast ? 0.36 : 0.54;
+  const brassOpacity = isTwilight ? 0.72 : isDarkTop ? 0.68 : isDark ? 0.5 : 0.56;
+  const slateOpacity = isTwilight ? 0.44 : isDarkTop ? 0.4 : isDark ? 0.34 : 0.34;
 
   return (
     <div
       aria-hidden="true"
       className={`pointer-events-none absolute inset-x-0 z-[5] w-full ${
         isTopSeam
-          ? '-top-px h-12 sm:h-16 md:h-[72px]'
-          : '-bottom-px h-12 sm:h-16 md:h-[76px]'
+          ? '-top-px h-16 sm:h-20 md:h-[104px]'
+          : '-bottom-px h-16 sm:h-20 md:h-[104px]'
       }`}
       style={{ contain: 'layout paint style' }}
     >
       <svg
-        viewBox="0 0 1440 88"
+        viewBox="0 0 1440 120"
         preserveAspectRatio="none"
         fill="none"
         className="block h-full w-full"
       >
-        <path d={cfg.fillPath} style={{ fill: cfg.fillVar }} />
+        <defs>
+          <linearGradient
+            id={brassGradId}
+            gradientUnits="userSpaceOnUse"
+            x1="0"
+            y1="0"
+            x2="1440"
+            y2="0"
+          >
+            <stop offset="0%" stopColor={brassStroke} stopOpacity="0" />
+            <stop offset="18%" stopColor={brassStroke} stopOpacity={brassOpacity} />
+            <stop offset="82%" stopColor={brassStroke} stopOpacity={brassOpacity} />
+            <stop offset="100%" stopColor={brassStroke} stopOpacity="0" />
+          </linearGradient>
+          <linearGradient
+            id={slateGradId}
+            gradientUnits="userSpaceOnUse"
+            x1="0"
+            y1="0"
+            x2="1440"
+            y2="0"
+          >
+            <stop offset="0%" stopColor={slateStroke} stopOpacity="0" />
+            <stop offset="24%" stopColor={slateStroke} stopOpacity={slateOpacity} />
+            <stop offset="76%" stopColor={slateStroke} stopOpacity={slateOpacity} />
+            <stop offset="100%" stopColor={slateStroke} stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d={cfg.mistPath} style={{ fill: cfg.fillVar }} fillOpacity={mistOpacity} />
+        <path d={cfg.veilPath} style={{ fill: cfg.fillVar }} fillOpacity={veilOpacity} />
         <path
           d={cfg.slatePath}
-          stroke={slateStroke}
-          strokeOpacity={slateOpacity}
-          strokeWidth="0.9"
+          stroke={`url(#${slateGradId})`}
+          strokeWidth="0.85"
           vectorEffect="non-scaling-stroke"
         />
+        <path d={cfg.fillPath} style={{ fill: cfg.fillVar }} />
         <path
           d={cfg.brassPath}
-          stroke={brassStroke}
-          strokeOpacity={brassOpacity}
-          strokeWidth="1.25"
+          stroke={`url(#${brassGradId})`}
+          strokeWidth="1.15"
           vectorEffect="non-scaling-stroke"
         />
       </svg>
@@ -136,12 +193,18 @@ function SectionArchitecturalBackdropComponent({ variant }: { variant: BackdropV
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
-        style={{ contain: 'layout paint style' }}
+        style={{
+          contain: 'layout paint style',
+          maskImage:
+            'linear-gradient(to bottom, transparent 0%, black 120px, black calc(100% - 140px), transparent 100%)',
+          WebkitMaskImage:
+            'linear-gradient(to bottom, transparent 0%, black 120px, black calc(100% - 140px), transparent 100%)',
+        }}
       >
         {/* 僅於標題區上緣保留柔和氛圍與右上三道流線，確保中央論文閱讀區純淨無雜訊 */}
         <div className="archival-paper-grain absolute inset-0" />
         <div
-          className="absolute inset-x-0 top-0 h-[220px]"
+          className="absolute inset-x-0 top-0 h-[280px]"
           style={{
             backgroundImage: isDark
               ? 'radial-gradient(ellipse 68% 90% at 88% 0%, rgba(127, 162, 199, 0.11), transparent 72%), radial-gradient(ellipse 46% 70% at 14% 12%, rgba(243, 223, 135, 0.05), transparent 72%)'
@@ -154,7 +217,7 @@ function SectionArchitecturalBackdropComponent({ variant }: { variant: BackdropV
           viewBox="0 0 1440 240"
           preserveAspectRatio="xMidYMin slice"
           fill="none"
-          className={`absolute inset-x-0 top-0 h-[220px] w-full ${
+          className={`absolute inset-x-0 top-0 h-[280px] w-full ${
             isDark ? 'opacity-[0.16]' : 'opacity-[0.13]'
           }`}
         >
@@ -171,7 +234,13 @@ function SectionArchitecturalBackdropComponent({ variant }: { variant: BackdropV
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
-        style={{ contain: 'layout paint style' }}
+        style={{
+          contain: 'layout paint style',
+          maskImage:
+            'linear-gradient(to bottom, transparent 0%, black 150px, black calc(100% - 160px), transparent 100%)',
+          WebkitMaskImage:
+            'linear-gradient(to bottom, transparent 0%, black 150px, black calc(100% - 160px), transparent 100%)',
+        }}
       >
         {/* 統一暖砂岩底色上的有機柔光暈，無硬邊分割線 */}
         <div className="archival-paper-grain absolute inset-0" />
@@ -207,7 +276,13 @@ function SectionArchitecturalBackdropComponent({ variant }: { variant: BackdropV
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
-        style={{ contain: 'layout paint style' }}
+        style={{
+          contain: 'layout paint style',
+          maskImage:
+            'linear-gradient(to bottom, transparent 0%, black 170px, black calc(100% - 160px), transparent 100%)',
+          WebkitMaskImage:
+            'linear-gradient(to bottom, transparent 0%, black 170px, black calc(100% - 160px), transparent 100%)',
+        }}
       >
         {/* 冷霧普魯士藍與暖香檳柔光池，取代生硬的直線分欄 */}
         <div className="archival-paper-grain absolute inset-0" />
@@ -246,7 +321,13 @@ function SectionArchitecturalBackdropComponent({ variant }: { variant: BackdropV
     <div
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 overflow-hidden"
-      style={{ contain: 'layout paint style' }}
+      style={{
+        contain: 'layout paint style',
+        maskImage:
+          'linear-gradient(to bottom, transparent 0%, black 140px, black 100%)',
+        WebkitMaskImage:
+          'linear-gradient(to bottom, transparent 0%, black 140px, black 100%)',
+      }}
     >
       <div
         className="absolute inset-0"

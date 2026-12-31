@@ -725,7 +725,7 @@ function PublicationsSectionComponent({
   return (
     <section
       id="publications"
-      className="relative scroll-mt-16 overflow-hidden bg-[var(--band-pubs-bg)] pb-24 pt-12 md:pb-28 md:pt-16"
+      className="relative scroll-mt-16 overflow-hidden bg-[var(--band-pubs-bg)] pb-28 pt-10 md:pb-32 md:pt-14"
     >
       <SectionArchitecturalBackdrop variant="publications" />
       <div className="relative z-10 mx-auto max-w-6xl px-6">
