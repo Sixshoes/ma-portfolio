@@ -89,7 +89,7 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
     const startTime = performance.now();
 
     const buildHexLattice = (w: number, h: number) => {
-      const hexR = staticOnly ? 52 : 44;
+      const hexR = staticOnly ? 54 : 52;
       const dx = hexR * 1.5;
       const dy = hexR * Math.sqrt(3);
       const map = new Map<string, number>();
@@ -155,7 +155,7 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
       const rect = parent.getBoundingClientRect();
       width = Math.max(1, Math.round(rect.width));
       height = Math.max(1, Math.round(rect.height));
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       canvas.style.width = `${width}px`;
@@ -410,11 +410,22 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
       drawWave(0.68, 26, 0.0068, -0.42, 1.9, latticeRgb, waveAlphaB, 1.0);
     };
 
+    let lastDrawTime = 0;
+
     const tick = (now: number) => {
       if (!isVisible || !isPageVisible || staticOnly) {
         rafId = 0;
         return;
       }
+      const isInteractive =
+        pointer.active ||
+        activeWave !== null ||
+        Math.abs((themeRef.current === 'dark' ? 1 : 0) - darkMix) >= 0.002;
+      if (!isInteractive && now - lastDrawTime < 40) {
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
+      lastDrawTime = now;
       drawFrame(now);
       rafId = window.requestAnimationFrame(tick);
     };
@@ -426,6 +437,7 @@ function OpticalLatticeBackgroundComponent({ isMobile = false }: OpticalLatticeB
       }
       if (!rafId && isVisible && isPageVisible) {
         lastFrameTime = performance.now();
+        lastDrawTime = 0;
         rafId = window.requestAnimationFrame(tick);
       }
     };

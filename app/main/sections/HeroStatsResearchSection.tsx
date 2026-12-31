@@ -1,7 +1,7 @@
 'use client';
 
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutGroup, motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowDown,
   ChevronLeft,
@@ -110,13 +110,7 @@ function HeroStatsResearchSectionComponent({
   const [lightbox, setLightbox] = useState<FigureLightboxPayload | null>(null);
   const heroBoardImgRef = useRef<HTMLImageElement>(null);
   const chalkBeamRef = useRef<HTMLDivElement>(null);
-  const hallSectionRef = useRef<HTMLElement>(null);
-
-  const { scrollYProgress: hallScroll } = useScroll({
-    target: hallSectionRef,
-    offset: ['start end', 'end start'],
-  });
-  const hallParallaxY = useTransform(hallScroll, [0, 1], [-18, 18]);
+  const hallBackdropRef = useRef<HTMLDivElement>(null);
 
   const safeSlideIdx = heroChalkboards.length > 0 ? heroSlideIdx % heroChalkboards.length : 0;
   const activeHeroBoard = heroChalkboards[safeSlideIdx];
@@ -188,6 +182,10 @@ function HeroStatsResearchSectionComponent({
     if (chalkBeamRef.current) {
       chalkBeamRef.current.style.opacity = '0';
     }
+  }, []);
+
+  const handleHallVarChange = useCallback((name: string, value: string) => {
+    hallBackdropRef.current?.style.setProperty(name, value);
   }, []);
 
   const handleRibbonDomainClick = useCallback((idx: number) => {
@@ -689,13 +687,12 @@ function HeroStatsResearchSectionComponent({
 
       {/* BAND 02 · 滿版講堂深色展廳 — 隨五大領域與晝夜主題平滑變化的低干擾氛圍背景與超細線物理藍圖 */}
       <section
-        ref={hallSectionRef}
         id={hasChalkboardGallery ? 'chalkboards' : 'research'}
-        className="relative scroll-mt-16 overflow-hidden border-y border-[#2C4E3F]/85 bg-[#132620] py-20 text-[#F4F1EA] md:py-24"
+        className="relative scroll-mt-16 overflow-hidden border-y border-white/12 bg-[#0D161B] py-20 text-[#F4F1EA] md:py-24"
       >
         <ResearchHallBackdrop
           domainIndex={selectedStageIdx}
-          scrollParallaxY={hallParallaxY}
+          backdropRef={hallBackdropRef}
           reduceMotion={Boolean(reduceMotion)}
         />
 
@@ -711,7 +708,7 @@ function HeroStatsResearchSectionComponent({
               {/* 柔和粉筆虛線分隔 */}
               <div
                 aria-hidden="true"
-                className="mb-14 h-px w-full border-b border-dashed border-[#3B6251]"
+                className="mb-14 h-px w-full border-b border-dashed border-white/15"
               />
             </>
           ) : null}
@@ -724,7 +721,7 @@ function HeroStatsResearchSectionComponent({
                   ? `${researchText.title} ${researchText.subtitle}`
                   : `${researchText.title}${researchText.subtitle}`}
               </h2>
-              <p className="mt-2 text-base text-[#C4D7CE]">
+              <p className="mt-2 text-base text-white/75">
                 {researchText.desc}
               </p>
             </div>
@@ -741,6 +738,7 @@ function HeroStatsResearchSectionComponent({
                 isMobile={isMobile}
                 onFilterByDomain={onFilterByDomain}
                 onFilterByKeyword={onFilterByKeyword}
+                onHallVarChange={handleHallVarChange}
               />
             </div>
           </div>

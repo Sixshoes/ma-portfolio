@@ -275,6 +275,15 @@ html {
   }
 }
 
+@keyframes chamber-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .animate-marquee {
   animation: marquee-drift 42s linear infinite;
   will-change: transform;
@@ -305,13 +314,23 @@ html {
   animation: aperture-glint-outer 640ms cubic-bezier(0.22, 1, 0.36, 1) 70ms forwards;
 }
 
+.animate-chamber-fade-in {
+  animation: chamber-fade-in 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-chamber-svg-in {
+  animation: chamber-fade-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee,
   .animate-slow-orbit,
   .animate-slow-orbit-reverse,
   .animate-bar-sheen,
   .animate-aperture-glint,
-  .animate-aperture-glint-outer {
+  .animate-aperture-glint-outer,
+  .animate-chamber-fade-in,
+  .animate-chamber-svg-in {
     animation: none !important;
   }
 }

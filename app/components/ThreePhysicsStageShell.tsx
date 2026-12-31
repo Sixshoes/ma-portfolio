@@ -18,7 +18,7 @@ const ThreePhysicsStage = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full w-full items-center justify-center text-sm text-[#BFD3C8]">
+      <div className="flex h-full w-full items-center justify-center text-sm text-white/70">
         載入 3D 物理模型中… / Loading 3D specimen…
       </div>
     ),
@@ -47,6 +47,7 @@ type ThreePhysicsStageShellProps = {
   isMobile: boolean;
   onFilterByDomain: (domainId: string) => void;
   onFilterByKeyword: (keyword: string) => void;
+  onHallVarChange?: (name: string, value: string) => void;
 };
 
 const SPECIMEN_TIPS: Array<{ zh: string; en: string }> = [
@@ -84,6 +85,7 @@ function ThreePhysicsStageShellComponent({
   isMobile,
   onFilterByDomain,
   onFilterByKeyword,
+  onHallVarChange,
 }: ThreePhysicsStageShellProps) {
   const reduceMotion = useReducedMotion() === true;
   const isZh = lang === 'zh';
@@ -111,6 +113,19 @@ function ThreePhysicsStageShellComponent({
       setIsPlaying(false);
     }
   }, [reduceMotion]);
+
+  // 零重繪同步即時物理參數至講堂背景 CSS 變數
+  useEffect(() => {
+    onHallVarChange?.('--hall-ferro-thermal', ferroOrdered ? '0' : '1');
+  }, [ferroOrdered, onHallVarChange]);
+
+  useEffect(() => {
+    onHallVarChange?.('--hall-ec-bias', String(electrochromicBias));
+  }, [electrochromicBias, onHallVarChange]);
+
+  useEffect(() => {
+    onHallVarChange?.('--hall-cap-charge', supercapCharging ? '1' : '0');
+  }, [supercapCharging, onHallVarChange]);
 
   // 捲近 #research 才動態掛載 Three.js WebGL 畫布，避免首屏下載與編譯負擔
   useEffect(() => {
@@ -172,7 +187,7 @@ function ThreePhysicsStageShellComponent({
       <div
         role="tablist"
         aria-label={isZh ? '切換五大研究領域 3D 標本' : 'Switch between five 3D research specimens'}
-        className="grid grid-cols-2 gap-1.5 border-b border-[#2E5243]/75 pb-0.5 sm:grid-cols-6 lg:grid-cols-5 lg:gap-2"
+        className="grid grid-cols-2 gap-1.5 border-b border-white/15 pb-0.5 sm:grid-cols-6 lg:grid-cols-5 lg:gap-2"
       >
         {domainStats.map((item, idx) => {
           const isSelectedTab = idx === safeIdx;
@@ -202,8 +217,8 @@ function ThreePhysicsStageShellComponent({
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
               className={`group relative flex min-h-[54px] min-w-0 flex-col justify-center rounded-t-xl px-4 py-3.5 text-left transition-colors focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F3DF87] ${spanClass} ${
                 isSelectedTab
-                  ? 'bg-[#14271F]/70 text-[#F3DF87]'
-                  : 'bg-transparent text-[#D7E6DF] hover:bg-[#162C23]/55 hover:text-[#F4F1EA]'
+                  ? 'bg-black/30 text-[#F3DF87]'
+                  : 'bg-transparent text-white/80 hover:bg-white/[0.06] hover:text-[#F4F1EA]'
               }`}
             >
               {isSelectedTab ? (
@@ -223,7 +238,7 @@ function ThreePhysicsStageShellComponent({
                 />
                 <span
                   className={`font-editorial shrink-0 text-xs font-semibold ${
-                    isSelectedTab ? 'text-[#F3DF87]' : 'text-[#A7C4B8]'
+                    isSelectedTab ? 'text-[#F3DF87]' : 'text-white/70'
                   }`}
                 >
                   {item.domain.roman}
@@ -234,7 +249,7 @@ function ThreePhysicsStageShellComponent({
               </span>
               <span
                 className={`mt-1 flex items-center gap-1.5 pl-4 font-mono text-[11px] [font-variant-numeric:tabular-nums] ${
-                  isSelectedTab ? 'text-[#D8E5DE]' : 'text-[#9FB8AC]'
+                  isSelectedTab ? 'text-white/85' : 'text-white/65'
                 }`}
               >
                 <span>
@@ -260,8 +275,8 @@ function ThreePhysicsStageShellComponent({
         className="mt-7 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch lg:gap-10"
       >
         <div
-          className="flex flex-col overflow-hidden rounded-2xl border bg-[#0B1713] shadow-[0_24px_56px_-26px_rgba(0,0,0,0.65)] transition-colors duration-700 lg:col-span-7"
-          style={{ borderColor: `${domain.chalkColor}33` }}
+          className="flex flex-col overflow-hidden rounded-2xl border bg-[#081012] shadow-[0_26px_60px_-24px_rgba(0,0,0,0.72)] transition-colors duration-700 lg:col-span-7"
+          style={{ borderColor: `${domain.chalkColor}38` }}
         >
           <div
             ref={stageContainerRef}
@@ -282,7 +297,7 @@ function ThreePhysicsStageShellComponent({
                       chalkAccent={domain.chalkColor}
                     />
                   </div>
-                  <p className="mt-2 font-mono text-xs text-[#BFD3C8]">
+                  <p className="mt-2 font-mono text-xs text-white/75">
                     {isZh
                       ? '目前裝置不支援 WebGL，已切換備援藍圖檢視。'
                       : 'WebGL is unavailable on this device. Showing fallback blueprint.'}
@@ -312,7 +327,7 @@ function ThreePhysicsStageShellComponent({
                       chalkAccent={domain.chalkColor}
                     />
                   </div>
-                  <p className="mt-2 font-mono text-xs text-[#A7C4B8]">
+                  <p className="mt-2 font-mono text-xs text-white/70">
                     {isZh ? '捲近後自動啟動 3D 標本…' : 'Interactive 3D specimen loads on scroll…'}
                   </p>
                 </div>
@@ -326,8 +341,8 @@ function ThreePhysicsStageShellComponent({
           </div>
 
           {/* 底部平齊儀器控制條（貼齊觀景窗底緣，保持結晶視野純淨） */}
-          <div className="flex items-center justify-between gap-3 border-t border-[#2A4C3E]/55 bg-[#12241C]/90 px-5 py-3">
-            <span className="font-mono text-[11px] text-[#BFD3C8]">
+          <div className="flex items-center justify-between gap-3 border-t border-white/12 bg-black/35 px-5 py-3">
+            <span className="font-mono text-[11px] text-white/75">
               {!webglFailed && shouldMount3D
                 ? isZh
                   ? '拖曳或方向鍵旋轉 · 雙擊重設'
@@ -352,7 +367,7 @@ function ThreePhysicsStageShellComponent({
                         : 'Play 3D simulation'
                   }
                   aria-pressed={isPlaying}
-                  className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#3B6251]/80 bg-[#152820] text-[#F4F1EA] transition-colors hover:border-[#F3DF87] hover:text-[#F3DF87] sm:h-9 sm:w-9"
+                  className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/20 bg-black/25 text-[#F4F1EA] transition-colors hover:border-[#F3DF87] hover:text-[#F3DF87] sm:h-9 sm:w-9"
                 >
                   {isPlaying ? (
                     <Pause className="h-4 w-4" aria-hidden />
@@ -365,7 +380,7 @@ function ThreePhysicsStageShellComponent({
                   onClick={() => setResetSignal((prev) => prev + 1)}
                   aria-label={isZh ? '重設 3D 視角' : 'Reset 3D camera'}
                   title={isZh ? '重設視角' : 'Reset view'}
-                  className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#3B6251]/80 bg-[#152820] text-[#F4F1EA] transition-colors hover:border-[#F3DF87] hover:text-[#F3DF87] sm:h-9 sm:w-9"
+                  className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/20 bg-black/25 text-[#F4F1EA] transition-colors hover:border-[#F3DF87] hover:text-[#F3DF87] sm:h-9 sm:w-9"
                 >
                   <RotateCcw className="h-4 w-4" aria-hidden />
                 </button>
@@ -389,21 +404,21 @@ function ThreePhysicsStageShellComponent({
                   {title}
                 </h3>
                 <div
-                  className="mt-3 border-y border-[#2E5243]/65 py-2.5 font-mono text-xs leading-snug sm:text-[13px]"
+                  className="mt-3 border-y border-white/15 py-2.5 font-mono text-xs leading-snug sm:text-[13px]"
                   style={{ color: domain.chalkColor }}
                 >
                   {domain.formulaTag}
                 </div>
                 {description ? (
-                  <p className="mt-3.5 text-[15px] leading-relaxed text-[#D0E0D8]">
+                  <p className="mt-3.5 text-[15px] leading-relaxed text-white/80">
                     {description}
                   </p>
                 ) : null}
               </motion.div>
             </AnimatePresence>
 
-            {/* 專屬物理參數精密控制項（無內框，直列黑板表面） */}
-            <div className="space-y-3 border-t border-[#2E5243]/65 pt-5">
+            {/* 專屬物理參數精密控制項（無內框，直列展廳牆面） */}
+            <div className="space-y-3 border-t border-white/15 pt-5">
               {safeIdx === 0 ? (
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="text-sm font-medium text-[#E6ECE8]">
@@ -416,8 +431,8 @@ function ThreePhysicsStageShellComponent({
                     onClick={() => setShowLatticeWireframe((prev) => !prev)}
                     className={`min-h-[36px] rounded-lg px-3.5 py-1.5 font-mono text-xs font-semibold transition-colors ${
                       showLatticeWireframe
-                        ? 'bg-[#F3DF87] text-[#152820]'
-                        : 'border border-[#3B6251]/80 bg-transparent text-[#BFD3C8] hover:border-[#F3DF87]'
+                        ? 'bg-[#F3DF87] text-[#11191E]'
+                        : 'border border-white/20 bg-transparent text-white/75 hover:border-[#F3DF87]'
                     }`}
                   >
                     {showLatticeWireframe
@@ -443,8 +458,8 @@ function ThreePhysicsStageShellComponent({
                       aria-pressed={ferroOrdered}
                       className={`min-h-[38px] rounded-lg px-3 py-1.5 font-mono text-xs font-semibold transition-colors ${
                         ferroOrdered
-                          ? 'bg-[#F3DF87] text-[#152820]'
-                          : 'border border-[#3B6251]/80 bg-transparent text-[#BFD3C8] hover:border-[#F3DF87]/70'
+                          ? 'bg-[#F3DF87] text-[#11191E]'
+                          : 'border border-white/20 bg-transparent text-white/75 hover:border-[#F3DF87]/70'
                       }`}
                     >
                       {isZh ? 'T < Tc 鐵磁有序' : 'T < Tc Ordered'}
@@ -456,7 +471,7 @@ function ThreePhysicsStageShellComponent({
                       className={`min-h-[38px] rounded-lg px-3 py-1.5 font-mono text-xs font-semibold transition-colors ${
                         !ferroOrdered
                           ? 'bg-[#E88D84] text-[#1A1205]'
-                          : 'border border-[#3B6251]/80 bg-transparent text-[#BFD3C8] hover:border-[#E88D84]/70'
+                          : 'border border-white/20 bg-transparent text-white/75 hover:border-[#E88D84]/70'
                       }`}
                     >
                       {isZh ? 'T > Tc 熱擾動' : 'T > Tc Thermal'}
@@ -484,7 +499,7 @@ function ThreePhysicsStageShellComponent({
                     onChange={(e) => setElectrochromicBias(Number(e.target.value) / 100)}
                     className="chalk-slider w-full"
                   />
-                  <div className="flex justify-between font-mono text-[11px] text-[#A7C4B8]">
+                  <div className="flex justify-between font-mono text-[11px] text-white/70">
                     <span>{isZh ? '透明態 WO₃' : 'Bleached WO₃'}</span>
                     <span>{isZh ? '深藍態 LiₓWO₃' : 'Colored LiₓWO₃'}</span>
                   </div>
@@ -503,8 +518,8 @@ function ThreePhysicsStageShellComponent({
                       aria-pressed={supercapCharging}
                       className={`min-h-[38px] rounded-lg px-3 py-1.5 font-mono text-xs font-semibold transition-colors ${
                         supercapCharging
-                          ? 'bg-[#F3DF87] text-[#152820]'
-                          : 'border border-[#3B6251]/80 bg-transparent text-[#BFD3C8] hover:border-[#F3DF87]/70'
+                          ? 'bg-[#F3DF87] text-[#11191E]'
+                          : 'border border-white/20 bg-transparent text-white/75 hover:border-[#F3DF87]/70'
                       }`}
                     >
                       {isZh ? '充電吸附' : 'Charged'}
@@ -516,7 +531,7 @@ function ThreePhysicsStageShellComponent({
                       className={`min-h-[38px] rounded-lg px-3 py-1.5 font-mono text-xs font-semibold transition-colors ${
                         !supercapCharging
                           ? 'bg-[#8ED1C6] text-[#122620]'
-                          : 'border border-[#3B6251]/80 bg-transparent text-[#BFD3C8] hover:border-[#8ED1C6]/70'
+                          : 'border border-white/20 bg-transparent text-white/75 hover:border-[#8ED1C6]/70'
                       }`}
                     >
                       {isZh ? '放電擴散' : 'Discharged'}
@@ -556,8 +571,8 @@ function ThreePhysicsStageShellComponent({
                         onClick={() => setBlochThetaDeg(preset.deg)}
                         className={`min-h-[34px] rounded-lg px-3 py-1 font-mono text-xs font-semibold transition-colors ${
                           blochThetaDeg === preset.deg
-                            ? 'bg-[#F3DF87] text-[#152820]'
-                            : 'border border-[#3B6251]/80 bg-transparent text-[#D7E6DF] hover:border-[#F3DF87]'
+                            ? 'bg-[#F3DF87] text-[#11191E]'
+                            : 'border border-white/20 bg-transparent text-white/80 hover:border-[#F3DF87]'
                         }`}
                       >
                         {preset.label}
@@ -568,27 +583,27 @@ function ThreePhysicsStageShellComponent({
               ) : null}
 
               {tip ? (
-                <p className="text-xs leading-relaxed text-[#9FB8AC]">{tip}</p>
+                <p className="text-xs leading-relaxed text-white/70">{tip}</p>
               ) : null}
             </div>
 
             {/* 排印斜線關鍵詞索引 */}
-            <div className="border-t border-[#2E5243]/65 pt-5">
-              <div className="mb-2 text-xs font-medium text-[#A7C4B8]">
+            <div className="border-t border-white/15 pt-5">
+              <div className="mb-2 text-xs font-medium text-white/70">
                 {isZh ? '核心關鍵詞快篩論文' : 'Filter papers by keyword'}
               </div>
               <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
                 {domain.keywords.map((kw, ki) => (
                   <React.Fragment key={kw.label}>
                     {ki > 0 ? (
-                      <span aria-hidden="true" className="select-none px-0.5 font-mono text-xs text-[#497260]">
+                      <span aria-hidden="true" className="select-none px-0.5 font-mono text-xs text-white/35">
                         /
                       </span>
                     ) : null}
                     <button
                       type="button"
                       onClick={() => onFilterByKeyword(kw.query)}
-                      className="rounded-sm px-1.5 py-1 font-mono text-xs text-[#E4EFE9] underline-offset-4 transition-colors hover:text-[#F3DF87] hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#F3DF87]"
+                      className="rounded-sm px-1.5 py-1 font-mono text-xs text-white/85 underline-offset-4 transition-colors hover:text-[#F3DF87] hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#F3DF87]"
                     >
                       {kw.label}
                     </button>
@@ -599,8 +614,8 @@ function ThreePhysicsStageShellComponent({
           </div>
 
           {/* 底部統計與篩選按鈕（新增真實計算之篇均引用指標） */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#2E5243]/65 pt-4">
-            <span className="font-mono text-xs text-[#BFD3C8] [font-variant-numeric:tabular-nums]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4">
+            <span className="font-mono text-xs text-white/75 [font-variant-numeric:tabular-nums]">
               {count} {isZh ? '篇著作' : 'pubs'} · {citations.toLocaleString('en-US')}{' '}
               {isZh ? '次引用' : 'citations'} ·{' '}
               {isZh ? `篇均 ${avgCitations} 引` : `${avgCitations} avg`}
@@ -609,7 +624,7 @@ function ThreePhysicsStageShellComponent({
               <button
                 type="button"
                 onClick={() => onFilterByDomain(domain.id)}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#F3DF87] px-4 py-2 text-xs font-semibold text-[#152820] transition-colors hover:bg-[#F7E9A6]"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#F3DF87] px-4 py-2 text-xs font-semibold text-[#11191E] transition-colors hover:bg-[#F7E9A6]"
               >
                 {isZh ? '篩選本領域論文' : 'Filter domain papers'}
                 <ArrowDown className="h-3.5 w-3.5" aria-hidden />
@@ -621,7 +636,7 @@ function ThreePhysicsStageShellComponent({
 
       {/* 第六類「光電催化與薄膜」合計對帳註腳列 */}
       {otherDomainStat && otherDomainStat.count > 0 ? (
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#2E5243]/60 pt-4 text-xs text-[#BFD3C8] sm:text-sm">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4 text-xs text-white/75 sm:text-sm">
           <span>
             {isZh
               ? `另含「${otherDomainStat.domain.labelZh}」${otherDomainStat.count} 篇，全站合計 ${totalAllCount} 篇`
@@ -630,7 +645,7 @@ function ThreePhysicsStageShellComponent({
           <button
             type="button"
             onClick={() => onFilterByDomain(otherDomainStat.domain.id)}
-            className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#3B6251]/80 bg-transparent px-3.5 py-1.5 font-medium text-[#E6ECE8] transition-colors hover:border-[#F3DF87] hover:text-[#F3DF87]"
+            className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-white/20 bg-transparent px-3.5 py-1.5 font-medium text-[#F4F1EA] transition-colors hover:border-[#F3DF87] hover:text-[#F3DF87]"
           >
             {isZh ? '查看此類論文 ↓' : 'Filter ↓'}
           </button>

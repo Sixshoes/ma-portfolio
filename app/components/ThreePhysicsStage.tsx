@@ -79,7 +79,7 @@ function createCeramicMicroTextures(): {
   roughness: THREE.CanvasTexture | null;
 } {
   if (typeof document === 'undefined') return { normal: null, roughness: null };
-  const size = 256;
+  const size = 128;
   const height = new Float32Array(size * size);
 
   // 多頻率平滑結晶微紋理高度場
@@ -153,7 +153,7 @@ function createCeramicMicroTextures(): {
 /** 建立藍寶石／FTO 晶圓載台同心蝕刻凹凸貼圖 */
 function createSubstrateEtchTexture(): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
-  const size = 512;
+  const size = 256;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -165,20 +165,20 @@ function createSubstrateEtchTexture(): THREE.CanvasTexture | null {
 
   const cx = size / 2;
   const cy = size / 2;
-  for (let r = 24; r < 248; r += 18) {
+  for (let r = 12; r < 124; r += 9) {
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.strokeStyle = r % 54 === 0 ? '#a8a8a8' : '#646464';
-    ctx.lineWidth = r % 54 === 0 ? 2 : 1;
+    ctx.strokeStyle = r % 27 === 0 ? '#a8a8a8' : '#646464';
+    ctx.lineWidth = r % 27 === 0 ? 1.5 : 0.75;
     ctx.stroke();
   }
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
     ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * 32, cy + Math.sin(a) * 32);
-    ctx.lineTo(cx + Math.cos(a) * 244, cy + Math.sin(a) * 244);
+    ctx.moveTo(cx + Math.cos(a) * 16, cy + Math.sin(a) * 16);
+    ctx.lineTo(cx + Math.cos(a) * 122, cy + Math.sin(a) * 122);
     ctx.strokeStyle = 'rgba(155,155,155,0.45)';
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 0.75;
     ctx.stroke();
   }
 
@@ -2021,6 +2021,8 @@ export function ThreePhysicsStage({
   const domainIndexRef = useRef(domainIndex);
   const specimenEnterRef = useRef(1);
   const prevDomainRef = useRef(domainIndex);
+  const shadowDirtyRef = useRef(true);
+  const lastInteractionRef = useRef(0);
 
   useEffect(() => {
     controlsRef.current = {
@@ -2032,6 +2034,7 @@ export function ThreePhysicsStage({
       isPlaying,
       reduceMotion,
     };
+    lastInteractionRef.current = performance.now();
     triggerRenderRef.current();
   }, [
     electrochromicBias,
@@ -2061,7 +2064,7 @@ export function ThreePhysicsStage({
         canvas,
         alpha: false,
         antialias: true,
-        powerPreference: 'high-performance',
+        powerPreference: 'default',
       });
     } catch {
       onFallbackRef.current?.();
@@ -2071,12 +2074,14 @@ export function ThreePhysicsStage({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.04;
-    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 1.25);
     renderer.setPixelRatio(dpr);
 
     if (useCinema) {
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFShadowMap;
+      renderer.shadowMap.autoUpdate = false;
+      renderer.shadowMap.needsUpdate = true;
     }
 
     const scene = new THREE.Scene();
@@ -2169,7 +2174,7 @@ export function ThreePhysicsStage({
       composer.setSize(initW, initH);
       composer.addPass(new RenderPass(scene, camera));
       bloomPass = new UnrealBloomPass(
-        new THREE.Vector2(Math.max(1, Math.floor(initW / 2)), Math.max(1, Math.floor(initH / 2))),
+        new THREE.Vector2(Math.max(1, Math.floor(initW / 4)), Math.max(1, Math.floor(initH / 4))),
         0.3,
         0.5,
         1.08,
@@ -2187,9 +2192,9 @@ export function ThreePhysicsStage({
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
       if (composer && bloomPass) {
-        composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5));
+        composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 1.25));
         composer.setSize(w, h);
-        bloomPass.setSize(Math.max(1, Math.floor(w / 2)), Math.max(1, Math.floor(h / 2)));
+        bloomPass.setSize(Math.max(1, Math.floor(w / 4)), Math.max(1, Math.floor(h / 4)));
       }
     };
 
@@ -2205,8 +2210,9 @@ export function ThreePhysicsStage({
     let lastPointerX = 0;
     let lastPointerY = 0;
     let rafId = 0;
-    let lastTime = performance.now();
+    let lastRenderTime = performance.now();
     let elapsed = 0;
+    let shadowNeedsFinalBake = true;
 
     const targetBase = new THREE.Color();
     const targetMid = new THREE.Color();
@@ -2283,6 +2289,17 @@ export function ThreePhysicsStage({
         sp.update(elapsed, dt, c);
       }
 
+      if (useCinema) {
+        if (specimenEnterRef.current < 1) {
+          renderer.shadowMap.needsUpdate = true;
+          shadowNeedsFinalBake = true;
+        } else if (shadowNeedsFinalBake || shadowDirtyRef.current) {
+          renderer.shadowMap.needsUpdate = true;
+          shadowNeedsFinalBake = false;
+          shadowDirtyRef.current = false;
+        }
+      }
+
       if (composer) {
         composer.render();
       } else {
@@ -2292,8 +2309,23 @@ export function ThreePhysicsStage({
 
     const tick = (now: number) => {
       rafId = 0;
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
-      lastTime = now;
+      const isInteractive =
+        isDragging ||
+        specimenEnterRef.current < 0.999 ||
+        now - lastInteractionRef.current < 450 ||
+        Math.abs(orbitTargetRef.current.theta - orbitCurrentRef.current.theta) > 0.002 ||
+        Math.abs(orbitTargetRef.current.phi - orbitCurrentRef.current.phi) > 0.002 ||
+        Math.abs(orbitTargetRef.current.radius - orbitCurrentRef.current.radius) > 0.004;
+
+      if (!isInteractive && now - lastRenderTime < 32) {
+        if (isVisible && isTabVisible && controlsRef.current.isPlaying && !controlsRef.current.reduceMotion) {
+          rafId = window.requestAnimationFrame(tick);
+        }
+        return;
+      }
+
+      const dt = Math.min(0.06, Math.max(0.001, (now - lastRenderTime) / 1000));
+      lastRenderTime = now;
       if (controlsRef.current.isPlaying && !controlsRef.current.reduceMotion) {
         elapsed += dt;
       }
@@ -2301,11 +2333,7 @@ export function ThreePhysicsStage({
 
       const needsContinuous =
         (isVisible && isTabVisible && controlsRef.current.isPlaying && !controlsRef.current.reduceMotion) ||
-        isDragging ||
-        specimenEnterRef.current < 0.999 ||
-        Math.abs(orbitTargetRef.current.theta - orbitCurrentRef.current.theta) > 0.002 ||
-        Math.abs(orbitTargetRef.current.phi - orbitCurrentRef.current.phi) > 0.002 ||
-        Math.abs(orbitTargetRef.current.radius - orbitCurrentRef.current.radius) > 0.004;
+        isInteractive;
 
       if (needsContinuous && isVisible && isTabVisible) {
         rafId = window.requestAnimationFrame(tick);
@@ -2315,7 +2343,7 @@ export function ThreePhysicsStage({
     const triggerRender = () => {
       if (!isVisible || !isTabVisible) return;
       if (!rafId) {
-        lastTime = performance.now();
+        lastRenderTime = performance.now();
         rafId = window.requestAnimationFrame(tick);
       }
     };
@@ -2366,6 +2394,7 @@ export function ThreePhysicsStage({
     const resetOrbitView = () => {
       const sp = activeSpecimenRef.current;
       if (!sp) return;
+      lastInteractionRef.current = performance.now();
       orbitTargetRef.current = {
         theta: sp.defaultTheta,
         phi: sp.defaultPhi,
@@ -2375,6 +2404,7 @@ export function ThreePhysicsStage({
     };
 
     const onPointerDown = (e: PointerEvent) => {
+      lastInteractionRef.current = performance.now();
       activePointerId = e.pointerId;
       activePointerType = e.pointerType;
       startPointerX = e.clientX;
@@ -2422,6 +2452,7 @@ export function ThreePhysicsStage({
         }
       }
       if (!isDragging) return;
+      lastInteractionRef.current = performance.now();
       const dx = e.clientX - lastPointerX;
       const dy = e.clientY - lastPointerY;
       lastPointerX = e.clientX;
@@ -2456,6 +2487,7 @@ export function ThreePhysicsStage({
     };
 
     const onCanvasKeyDown = (e: KeyboardEvent) => {
+      lastInteractionRef.current = performance.now();
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
         orbitTargetRef.current.theta += 0.22;
@@ -2553,6 +2585,8 @@ export function ThreePhysicsStage({
       activeSpecimenRef.current = null;
     }
     const next = buildSpecimenByIndex(domainIndex, assets, useCinemaRef.current);
+    shadowDirtyRef.current = true;
+    lastInteractionRef.current = performance.now();
     if (!controlsRef.current.reduceMotion) {
       specimenEnterRef.current = 0;
       next.group.scale.setScalar(0.92);
@@ -2578,6 +2612,7 @@ export function ThreePhysicsStage({
     resetCountRef.current = resetSignal;
     const sp = activeSpecimenRef.current;
     if (!sp) return;
+    lastInteractionRef.current = performance.now();
     orbitTargetRef.current = {
       theta: sp.defaultTheta,
       phi: sp.defaultPhi,
@@ -2587,7 +2622,7 @@ export function ThreePhysicsStage({
   }, [resetSignal]);
 
   return (
-    <div ref={containerRef} className="relative h-full w-full bg-[#102019]">
+    <div ref={containerRef} className="relative h-full w-full bg-[#081012]">
       <canvas
         ref={canvasRef}
         tabIndex={0}
