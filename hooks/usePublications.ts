@@ -151,20 +151,27 @@ export function usePublications(
     setVisibleCount((prev) => Math.max(prev, pageSize));
   }, [pageSize]);
 
-  // 同步伺服器刷新之 initialPublications 或還原本地快取
+  // 同步伺服器刷新之 initialPublications 或還原本地快取（序列化寫入延後至瀏覽器閒置期，避免阻塞水合）
   useEffect(() => {
     if (hasInitial) {
-      writeCachedPapers(initialPublications);
       setPublications((prev) => (prev === initialPublications ? prev : initialPublications));
       setIsUsingFallback(false);
       setIsLoading(false);
-      return;
+
+      const write = () => writeCachedPapers(initialPublications);
+      if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+        const idleId = window.requestIdleCallback(write, { timeout: 2500 });
+        return () => window.cancelIdleCallback(idleId);
+      }
+      const timerId = globalThis.setTimeout(write, 1500);
+      return () => globalThis.clearTimeout(timerId);
     }
     const cached = readCachedPapers();
     if (cached && cached.length > 0) {
       setPublications(cached);
       setIsLoading(false);
     }
+    return undefined;
   }, [hasInitial, initialPublications]);
 
   // SSR 已注入非空 initialPublications 時，直接信任 On-Demand ISR 最新輸出，不再於掛載時重複全量拉取

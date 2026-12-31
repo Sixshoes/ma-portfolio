@@ -59,6 +59,7 @@ export function PublicationLazyImage({
       alt={alt}
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
+      fetchPriority={eager ? 'auto' : 'low'}
       referrerPolicy="no-referrer"
       onError={markFailed}
       onLoad={(e) => {

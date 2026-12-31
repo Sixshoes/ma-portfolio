@@ -81,7 +81,6 @@ export function writeCachedPapers(papers: Publication[]): void {
       sessionStorage.removeItem(legacyKey);
     }
     localStorage.setItem(STORAGE_KEY, serialized);
-    sessionStorage.setItem(STORAGE_KEY, serialized);
   } catch {
     try {
       sessionStorage.setItem(STORAGE_KEY, serialized);

@@ -3,6 +3,10 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { EDITORIAL_EASE, InkRule } from '@/app/components/EditorialMotion';
+import {
+  SectionArchitecturalBackdrop,
+  SectionInterlockSeam,
+} from '@/app/components/SectionArchitecturalBackdrop';
 import { getPreferredScrollBehavior } from '@/lib/clientUtils';
 import { useRenderProfiler } from './useRenderProfiler';
 import { uiTokens } from './uiTokens';
@@ -192,19 +196,9 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
   return (
     <section
       id="about"
-      className="relative scroll-mt-16 overflow-hidden bg-[var(--app-bg-warm)] py-20 md:py-24"
+      className="relative scroll-mt-16 overflow-hidden bg-[var(--band-about-right)] pb-24 pt-20 md:pb-28 md:pt-24"
     >
-      {/* 極淡晶體對稱幾何紋樣，增添專書層次而不幹擾閱讀 */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 360 360"
-        className="pointer-events-none absolute -right-24 top-10 h-[320px] w-[320px] text-[var(--app-ink)] opacity-[0.055] dark:opacity-[0.075]"
-      >
-        <circle cx="180" cy="180" r="140" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="3 6" />
-        <polygon points="180,45 297,112 297,248 180,315 63,248 63,112" fill="none" stroke="currentColor" strokeWidth="1" />
-        <polygon points="180,82 265,131 265,229 180,278 95,229 95,131" fill="none" stroke="currentColor" strokeWidth="0.8" />
-        <circle cx="180" cy="180" r="46" fill="none" stroke="currentColor" strokeWidth="0.8" />
-      </svg>
+      <SectionArchitecturalBackdrop variant="about" />
 
       <div className="relative z-10 mx-auto max-w-6xl px-6">
         <div className="relative pb-4">
@@ -656,6 +650,7 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
           </div>
         </div>
       </div>
+      <SectionInterlockSeam variant="about-to-impact" />
     </section>
   );
 }

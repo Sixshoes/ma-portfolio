@@ -149,7 +149,7 @@ function ScholarlyCertificatesPanelComponent({
                         openCertificateLightbox(cert);
                       }
                     }}
-                    className={`group relative overflow-hidden rounded-xl bg-[#16231E] p-3.5 ring-1 ring-[#F3DF87]/20 transition-colors hover:ring-[#F3DF87]/55 focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] sm:p-4 ${
+                    className={`group relative overflow-hidden rounded-xl bg-[#11222B] p-3.5 ring-1 ring-[#F3DF87]/20 transition-colors hover:ring-[#F3DF87]/55 focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] sm:p-4 ${
                       imgFailed ? '' : 'cursor-zoom-in'
                     }`}
                   >
@@ -183,7 +183,7 @@ function ScholarlyCertificatesPanelComponent({
                     </div>
 
                     {!imgFailed ? (
-                      <span className="pointer-events-none absolute bottom-5 right-5 z-10 inline-flex items-center gap-1 rounded-lg border border-[#F3DF87]/35 bg-[#152820]/95 px-2.5 py-1 text-[11px] font-medium text-[#F4F1EA] backdrop-blur-sm transition-colors group-hover:bg-[#D99B32] group-hover:text-[#1A1205]">
+                      <span className="pointer-events-none absolute bottom-5 right-5 z-10 inline-flex items-center gap-1 rounded-lg border border-[#F3DF87]/35 bg-[#0F1E26]/95 px-2.5 py-1 text-[11px] font-medium text-[#F4F1EA] backdrop-blur-sm transition-colors group-hover:bg-[#D99B32] group-hover:text-[#1A1205]">
                         <ZoomIn className="h-3 w-3" aria-hidden />
                         {labels.inspectCert}
                       </span>

@@ -417,7 +417,7 @@ function HeroStatsResearchSectionComponent({
                         width={1024}
                         height={768}
                         fetchPriority="high"
-                        decoding="sync"
+                        decoding="async"
                         onError={() =>
                           setFailedHeroIds((prev) => ({
                             ...prev,

@@ -28,6 +28,10 @@ import { getResearchDomainById } from '@/lib/researchDomains';
 import { copyTextToClipboard } from '@/lib/clientUtils';
 import { EDITORIAL_EASE, InkRule } from '@/app/components/EditorialMotion';
 import {
+  SectionArchitecturalBackdrop,
+  SectionInterlockSeam,
+} from '@/app/components/SectionArchitecturalBackdrop';
+import {
   FigureLightboxModal,
   type FigureLightboxPayload,
 } from '@/app/components/FigureLightboxModal';
@@ -134,10 +138,8 @@ const PublicationJournalRow = memo(function PublicationJournalRow({
   pubKey,
   pubsText,
   lang,
-  isMobile,
   litePub,
   featuredRank,
-  index,
   locale,
   currentYear,
   expandedKey,
@@ -158,8 +160,8 @@ const PublicationJournalRow = memo(function PublicationJournalRow({
   const isBibCopied = copiedState?.key === pubKey && copiedState.format === 'bibtex';
   const hasAbstractBody = !!pub.abstract_excerpt?.trim();
   const isInPress = pub.year > currentYear;
-  // 每頁僅渲染 6–10 篇，當頁縮圖一律提前預載以避免快速捲動時出現空白框
-  const eagerMain = index < (isMobile ? 9 : 15);
+  // #publications 位於首屏 2,200px 以下，一律採延遲低優先載入，避免搶佔首屏頻寬與外部 TLS 連線
+  const eagerMain = false;
   const altmetricHref = pub.altmetric_id
     ? `https://www.altmetric.com/details.php?doi=${encodeURIComponent(pub.altmetric_id)}`
     : null;
@@ -723,9 +725,11 @@ function PublicationsSectionComponent({
   return (
     <section
       id="publications"
-      className="scroll-mt-16 bg-[var(--app-bg-alt)] py-20 md:py-24"
+      className="relative scroll-mt-16 overflow-hidden bg-[var(--band-pubs-bg)] pb-24 pt-20 md:pb-28 md:pt-24"
     >
-      <div className="mx-auto max-w-6xl px-6">
+      <SectionArchitecturalBackdrop variant="publications" />
+      <SectionInterlockSeam variant="research-to-pubs" />
+      <div className="relative z-10 mx-auto max-w-6xl px-6">
         <div className="pb-4">
           <h2 className={uiTokens.sectionTitle}>
             {lang === 'en'
@@ -1274,6 +1278,7 @@ function PublicationsSectionComponent({
           </div>
         )}
       </div>
+      <SectionInterlockSeam variant="pubs-to-about" />
     </section>
   );
 }

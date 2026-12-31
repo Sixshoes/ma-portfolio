@@ -1,6 +1,8 @@
 import React from 'react';
+import { preload } from 'react-dom';
 import { fetchPapersServerSide } from '@/lib/papersCache';
 import { fetchChalkboardsFromFirestoreServer } from '@/lib/firebaseServer';
+import { DEFAULT_CHALKBOARDS } from '@/lib/chalkboards';
 import { MainClient } from './main/MainClient';
 
 /**
@@ -14,6 +16,12 @@ export default async function HomePage() {
     fetchPapersServerSide(revalidate),
     fetchChalkboardsFromFirestoreServer(revalidate),
   ]);
+  const boards =
+    chalkboardResult.items.length > 0 ? chalkboardResult.items : DEFAULT_CHALKBOARDS;
+  const heroBoard = boards.find((c) => c.featuredInHero) ?? boards[0];
+  if (heroBoard?.imageUrl) {
+    preload(heroBoard.imageUrl, { as: 'image', fetchPriority: 'high' });
+  }
   const serverYear = new Date().getFullYear();
   return (
     <MainClient

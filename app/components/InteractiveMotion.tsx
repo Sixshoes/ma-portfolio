@@ -142,10 +142,12 @@ export const SpecularTiltCard = memo(SpecularTiltCardComponent);
 
 type ColophonSealProps = {
   className?: string;
+  tone?: 'auto' | 'light';
 };
 
 /** 頁尾聯絡區極簡圓形學術印記章（緩慢自轉，懸停暫停，尊重減少動態偏好） */
-function ColophonSealComponent({ className = '' }: ColophonSealProps) {
+function ColophonSealComponent({ className = '', tone = 'auto' }: ColophonSealProps) {
+  const isLight = tone === 'light';
   return (
     <div
       aria-hidden="true"
@@ -153,7 +155,7 @@ function ColophonSealComponent({ className = '' }: ColophonSealProps) {
     >
       <svg
         viewBox="0 0 120 120"
-        className="h-full w-full text-[var(--app-accent)]"
+        className={`h-full w-full ${isLight ? 'text-[#9BC1DC]' : 'text-[var(--app-accent)]'}`}
       >
         <defs>
           <path
@@ -169,12 +171,12 @@ function ColophonSealComponent({ className = '' }: ColophonSealProps) {
             r="53"
             fill="none"
             stroke="currentColor"
-            strokeOpacity="0.22"
+            strokeOpacity={isLight ? 0.34 : 0.22}
             strokeWidth="0.9"
           />
           <text
             fill="currentColor"
-            fillOpacity="0.72"
+            fillOpacity={isLight ? 0.82 : 0.72}
             className="font-mono text-[6.7px] tracking-[0.2em]"
           >
             <textPath href="#colophon-seal-ring" startOffset="0%">
@@ -190,20 +192,20 @@ function ColophonSealComponent({ className = '' }: ColophonSealProps) {
           r="26"
           fill="none"
           stroke="currentColor"
-          strokeOpacity="0.26"
+          strokeOpacity={isLight ? 0.34 : 0.26}
           strokeWidth="0.9"
           strokeDasharray="2.5 3.5"
         />
-        <line x1="60" y1="39" x2="60" y2="81" stroke="currentColor" strokeOpacity="0.32" strokeWidth="0.8" />
-        <line x1="39" y1="60" x2="81" y2="60" stroke="currentColor" strokeOpacity="0.32" strokeWidth="0.8" />
+        <line x1="60" y1="39" x2="60" y2="81" stroke="currentColor" strokeOpacity={isLight ? 0.4 : 0.32} strokeWidth="0.8" />
+        <line x1="39" y1="60" x2="81" y2="60" stroke="currentColor" strokeOpacity={isLight ? 0.4 : 0.32} strokeWidth="0.8" />
         <polygon
           points="60,48 72,60 60,72 48,60"
           fill="none"
-          stroke="#C88A2B"
-          strokeOpacity="0.85"
+          stroke={isLight ? '#F3DF87' : '#C88A2B'}
+          strokeOpacity={isLight ? 0.92 : 0.85}
           strokeWidth="1.25"
         />
-        <circle cx="60" cy="60" r="2.2" fill="#C88A2B" />
+        <circle cx="60" cy="60" r="2.2" fill={isLight ? '#F3DF87' : '#C88A2B'} />
       </svg>
     </div>
   );

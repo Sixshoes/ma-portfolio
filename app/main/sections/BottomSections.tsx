@@ -7,6 +7,10 @@ import { EDITORIAL_EASE, InkRule } from '@/app/components/EditorialMotion';
 import { RadialRankGauge } from '@/app/components/RadialRankGauge';
 import { ScholarlyCertificatesPanel } from '@/app/components/ScholarlyCertificatesPanel';
 import { ColophonSeal, MagneticWrapper } from '@/app/components/InteractiveMotion';
+import {
+  SectionArchitecturalBackdrop,
+  SectionInterlockSeam,
+} from '@/app/components/SectionArchitecturalBackdrop';
 import { copyTextToClipboard, getPreferredScrollBehavior } from '@/lib/clientUtils';
 import { useRenderProfiler } from './useRenderProfiler';
 import { uiTokens } from './uiTokens';
@@ -151,18 +155,9 @@ function BottomSectionsComponent({
       {/* 學術影響力：東華 #1 與佛大 #2 270° 圓弧排名儀表環雙展櫃 */}
       <section
         id="impact"
-        className="relative scroll-mt-16 overflow-hidden bg-[var(--app-bg)] py-20 md:py-24"
+        className="relative scroll-mt-16 overflow-hidden bg-[var(--band-impact-bg)] pb-24 pt-20 md:pb-28 md:pt-24"
       >
-        {/* 右上邊緣極淡軌道弧線裝飾 */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 320 320"
-          className="pointer-events-none absolute -right-20 top-8 h-[280px] w-[280px] text-[var(--app-accent)] opacity-[0.06] dark:opacity-[0.08]"
-        >
-          <circle cx="160" cy="160" r="130" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="4 8" />
-          <circle cx="160" cy="160" r="92" fill="none" stroke="#C88A2B" strokeWidth="0.9" />
-          <circle cx="160" cy="30" r="3" fill="#C88A2B" />
-        </svg>
+        <SectionArchitecturalBackdrop variant="impact" />
 
         <div className="relative z-10 mx-auto max-w-6xl px-6">
           <div className="relative pb-4">
@@ -233,7 +228,7 @@ function BottomSectionsComponent({
 
           <div
             ref={impactGridRef}
-            className="relative grid grid-cols-1 overflow-hidden rounded-2xl bg-[#16231E] text-[#F4F1EA] ring-1 ring-[#2C473C]/55 lg:grid-cols-2 lg:divide-x lg:divide-[#2B4339]/55"
+            className="relative grid grid-cols-1 overflow-hidden rounded-2xl bg-[#102028] text-[#F4F1EA] ring-1 ring-[#7FA2C7]/25 shadow-[0_22px_50px_-28px_rgba(10,22,30,0.55)] lg:grid-cols-2 lg:divide-x lg:divide-white/12"
           >
             {/* 角落極淡六角晶格網紋，呼應首屏光學晶格語彙 */}
             <svg
@@ -256,7 +251,7 @@ function BottomSectionsComponent({
                   delay: reduceMotion ? 0 : idx * 0.04,
                   ease: EDITORIAL_EASE,
                 }}
-                className={`group/inst relative p-6 sm:p-8 ${idx > 0 ? 'border-t border-[#2B4339]/55 lg:border-t-0' : ''}`}
+                className={`group/inst relative p-6 sm:p-8 ${idx > 0 ? 'border-t border-white/15 lg:border-t-0' : ''}`}
               >
                 {/* 懸停柔和機構主題色暈光 */}
                 <div
@@ -266,12 +261,12 @@ function BottomSectionsComponent({
                     background: `radial-gradient(ellipse 65% 65% at 25% 55%, ${inst.gaugeColor}18, transparent 70%)`,
                   }}
                 />
-                <div className="relative z-10 mb-6 flex flex-col items-start gap-2.5 border-b border-[#2B4339]/65 pb-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                <div className="relative z-10 mb-6 flex flex-col items-start gap-2.5 border-b border-white/15 pb-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
                   <div>
                     <h3 className="font-editorial text-xl font-semibold text-[#F4F1EA] sm:text-2xl">
                       {inst.name}
                     </h3>
-                    <p className="mt-1 font-mono text-xs text-[#A7C4B8]">
+                    <p className="mt-1 font-mono text-xs text-white/70">
                       {inst.location}
                     </p>
                   </div>
@@ -293,15 +288,15 @@ function BottomSectionsComponent({
                   />
 
                   <div className="w-full flex-1">
-                    <div className="grid grid-cols-2 divide-x divide-[#2B4339]/60 border-b border-[#2B4339]/65 pb-4">
+                    <div className="grid grid-cols-2 divide-x divide-white/15 border-b border-white/15 pb-4">
                       <div className="pr-4">
-                        <div className="text-xs text-[#A7C4B8]">{t.impact.worldRank}</div>
+                        <div className="text-xs text-white/70">{t.impact.worldRank}</div>
                         <div className="font-editorial mt-1 text-[1.7rem] font-semibold leading-tight text-[#F4F1EA] [font-variant-numeric:tabular-nums]">
                           {inst.metrics.worldRank}
                         </div>
                       </div>
                       <div className="pl-4">
-                        <div className="text-xs text-[#A7C4B8]">{t.impact.countryRank}</div>
+                        <div className="text-xs text-white/70">{t.impact.countryRank}</div>
                         <div className="font-editorial mt-1 text-[1.7rem] font-semibold leading-tight text-[#F4F1EA] [font-variant-numeric:tabular-nums]">
                           #{inst.metrics.countryRank}
                         </div>
@@ -311,7 +306,7 @@ function BottomSectionsComponent({
                     <div className="pt-4">
                       <div className="mb-2.5 flex items-baseline justify-between gap-2 text-sm">
                         <span className="font-medium text-[#F4F1EA]">{t.impact.hIndex}</span>
-                        <span className="font-mono text-xs text-[#A7C4B8] [font-variant-numeric:tabular-nums]">
+                        <span className="font-mono text-xs text-white/70 [font-variant-numeric:tabular-nums]">
                           {t.impact.total}{' '}
                           <strong className="text-[#F4F1EA]">{inst.metrics.hIndex.total}</strong> ·{' '}
                           {t.impact.last5}{' '}
@@ -320,7 +315,7 @@ function BottomSectionsComponent({
                           </strong>
                         </span>
                       </div>
-                      <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-[#2B4339]">
+                      <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/15">
                         <motion.div
                           initial={reduceMotion ? { scaleX: 1 } : { scaleX: 0 }}
                           animate={{ scaleX: isImpactInView || reduceMotion ? 1 : 0 }}
@@ -351,58 +346,64 @@ function BottomSectionsComponent({
             ))}
           </div>
         </div>
+        <SectionInterlockSeam variant="impact-to-contact" />
       </section>
 
-      {/* 聯絡方式：不對稱 5/7 學術版本頁尾（左校區與電子名片 ＋ 右四列細線通訊錄） */}
+      {/* 聯絡方式：深普魯士黑曜石不對稱 5/7 學術版本頁尾（左校區與電子名片 ＋ 右四列細線通訊錄） */}
       <section
         id="contact"
-        className="relative scroll-mt-16 overflow-hidden bg-[var(--app-bg-alt)] pb-8 pt-20 md:pt-24"
+        className="relative scroll-mt-16 overflow-hidden bg-[var(--band-contact-bg)] pb-8 pt-20 text-[#F4F1EA] md:pt-24"
       >
-        <div className="mx-auto max-w-6xl px-6">
-          <InkRule thick />
+        <SectionArchitecturalBackdrop variant="contact" />
+
+        <div className="relative z-10 mx-auto max-w-6xl px-6">
+          <div
+            aria-hidden="true"
+            className="h-[2px] w-full bg-gradient-to-r from-[#F3DF87] via-white/30 to-white/10"
+          />
 
           <div className="grid grid-cols-1 gap-10 pt-10 lg:grid-cols-12 lg:gap-12">
             {/* 左 5 欄：版本級大標、邀請語、雙校座標表、旋轉學術印記章與電子名片按鈕 */}
             <div className="relative lg:col-span-5">
               <span
                 aria-hidden="true"
-                className="font-editorial pointer-events-none absolute -left-1 -top-5 z-0 select-none whitespace-nowrap text-4xl font-bold tracking-[0.04em] text-[var(--app-ink)]/[0.04] dark:text-[var(--app-ink)]/[0.06] sm:text-5xl lg:text-[2.95rem]"
+                className="font-editorial pointer-events-none absolute -left-1 -top-5 z-0 select-none whitespace-nowrap text-4xl font-bold tracking-[0.04em] text-white/[0.05] sm:text-5xl lg:text-[2.95rem]"
               >
                 CORRESPONDENCE
               </span>
 
               <div className="relative z-10 flex items-start justify-between gap-4">
                 <div>
-                  <h2 className="font-editorial text-4xl font-semibold leading-[1.12] tracking-[-0.025em] text-[var(--app-ink)] sm:text-5xl">
+                  <h2 className="font-editorial text-4xl font-semibold leading-[1.12] tracking-[-0.025em] text-[#F4F1EA] sm:text-5xl">
                     {lang === 'en'
                       ? `${t.contact.title} ${t.contact.subtitle}`
                       : `${t.contact.title}${t.contact.subtitle}`}
                   </h2>
-                  <p className="mt-4 max-w-sm text-sm leading-relaxed text-[var(--app-body)] sm:text-[15px]">
+                  <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/80 sm:text-[15px]">
                     {isZh
                       ? '歡迎學術研究合作、國際講學邀約，以及博士後與研究生指導洽詢。'
                       : 'Open to international research collaborations, keynote lectures, and graduate supervision inquiries.'}
                   </p>
                 </div>
 
-                <ColophonSeal className="hidden h-[112px] w-[112px] sm:inline-flex" />
+                <ColophonSeal tone="light" className="hidden h-[112px] w-[112px] sm:inline-flex" />
               </div>
 
               {/* 雙校區實地經緯座標細線條列 */}
-              <div className="relative z-10 mt-6 divide-y divide-[var(--app-rule)]/65 border-y border-[var(--app-rule)]/65 text-sm">
+              <div className="relative z-10 mt-6 divide-y divide-white/15 border-y border-white/15 text-sm">
                 <div className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
-                  <span className="font-medium text-[var(--app-ink)]">
+                  <span className="font-medium text-white/85">
                     {isZh ? '佛光大學 · 宜蘭礁溪' : 'Fo Guang Univ. · Yilan'}
                   </span>
-                  <span className="font-mono text-[11px] text-[var(--app-muted)] [font-variant-numeric:tabular-nums]">
+                  <span className="font-mono text-[11px] text-white/65 [font-variant-numeric:tabular-nums]">
                     24.81°N · 121.72°E
                   </span>
                 </div>
                 <div className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
-                  <span className="font-medium text-[var(--app-ink)]">
+                  <span className="font-medium text-white/85">
                     {isZh ? '國立東華大學物理系 · 花蓮壽豐' : 'NDHU Physics · Hualien'}
                   </span>
-                  <span className="font-mono text-[11px] text-[var(--app-muted)] [font-variant-numeric:tabular-nums]">
+                  <span className="font-mono text-[11px] text-white/65 [font-variant-numeric:tabular-nums]">
                     23.90°N · 121.54°E
                   </span>
                 </div>
@@ -414,12 +415,12 @@ function BottomSectionsComponent({
                     type="button"
                     onClick={handleVCardClick}
                     title={t.contact.vcardModal.downloadTooltip}
-                    className={`${uiTokens.buttonOutline} inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 text-sm sm:text-base`}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#F3DF87]/45 bg-white/[0.04] px-5 py-2.5 text-sm font-medium text-[#F4F1EA] transition-colors hover:border-[#F3DF87] hover:bg-[#F3DF87] hover:text-[#101B22] sm:text-base"
                   >
                     {vcardSaved ? (
                       <>
-                        <Check className="h-4 w-4 text-[var(--app-accent)]" aria-hidden />
-                        <span className="text-[var(--app-accent)]">
+                        <Check className="h-4 w-4 text-[#F3DF87]" aria-hidden />
+                        <span className="text-[#F3DF87]">
                           {isZh ? '已下載電子名片' : 'vCard downloaded'}
                         </span>
                       </>
@@ -434,11 +435,11 @@ function BottomSectionsComponent({
               </div>
             </div>
 
-            {/* 右 7 欄：四列細線分隔通訊帳本（懸停墨線展開與柔背景回饋，零空洞白卡） */}
-            <div className="divide-y divide-[var(--app-rule)]/75 border-y border-[var(--app-rule)]/75 lg:col-span-7">
+            {/* 右 7 欄：四列細線分隔通訊帳本（懸停黃銅底線展開與柔背景回饋） */}
+            <div className="divide-y divide-white/15 border-y border-white/15 lg:col-span-7">
               {/* 列 1：電子郵件 */}
-              <div className="group/row relative -mx-2 grid grid-cols-1 items-baseline gap-2 rounded-sm px-2 py-5 transition-colors hover:bg-[var(--app-surface-card)]/45 sm:grid-cols-[112px_1fr_auto] sm:gap-4">
-                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--app-muted)]">
+              <div className="group/row relative -mx-2 grid grid-cols-1 items-baseline gap-2 rounded-sm px-2 py-5 transition-colors hover:bg-white/[0.05] sm:grid-cols-[112px_1fr_auto] sm:gap-4">
+                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-white/65">
                   {t.contact.labelEmail}
                 </span>
                 <div className="flex min-w-0 flex-col gap-1">
@@ -446,7 +447,7 @@ function BottomSectionsComponent({
                     <a
                       key={val}
                       href={`mailto:${val}`}
-                      className="font-editorial break-words text-xl font-medium text-[var(--app-ink)] transition-colors hover:text-[var(--app-accent)] hover:underline sm:text-[1.42rem]"
+                      className="font-editorial break-words text-xl font-medium text-[#F4F1EA] transition-colors hover:text-[#F3DF87] hover:underline sm:text-[1.42rem]"
                     >
                       {val}
                     </a>
@@ -456,15 +457,15 @@ function BottomSectionsComponent({
                   type="button"
                   onClick={() => handleCopy('email', t.contact.email)}
                   aria-label={`${t.contact.copyAction} ${t.contact.labelEmail}`}
-                  className="inline-flex min-h-[40px] w-fit items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-ink)] sm:min-h-[32px]"
+                  className="inline-flex min-h-[40px] w-fit items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm text-white/70 transition-colors hover:bg-white/10 hover:text-[#F3DF87] sm:min-h-[32px]"
                 >
                   {copiedField === 'email' ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-[var(--app-accent)]" aria-hidden />
-                      <span className="text-[var(--app-accent)]">{t.contact.copiedAction}</span>
+                      <Check className="h-3.5 w-3.5 text-[#F3DF87]" aria-hidden />
+                      <span className="text-[#F3DF87]">{t.contact.copiedAction}</span>
                     </>
                   ) : copyErrorField === 'email' ? (
-                    <span className="text-[#9E3B33]">{isZh ? '複製失敗' : 'Copy failed'}</span>
+                    <span className="text-[#F29C94]">{isZh ? '複製失敗' : 'Copy failed'}</span>
                   ) : (
                     <>
                       <Copy className="h-3.5 w-3.5" aria-hidden />
@@ -474,18 +475,18 @@ function BottomSectionsComponent({
                 </button>
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-[var(--app-accent)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/row:scale-x-100"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-[#F3DF87] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/row:scale-x-100"
                 />
               </div>
 
               {/* 列 2：電話 */}
-              <div className="group/row relative -mx-2 grid grid-cols-1 items-baseline gap-2 rounded-sm px-2 py-5 transition-colors hover:bg-[var(--app-surface-card)]/45 sm:grid-cols-[112px_1fr_auto] sm:gap-4">
-                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--app-muted)]">
+              <div className="group/row relative -mx-2 grid grid-cols-1 items-baseline gap-2 rounded-sm px-2 py-5 transition-colors hover:bg-white/[0.05] sm:grid-cols-[112px_1fr_auto] sm:gap-4">
+                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-white/65">
                   {t.contact.labelPhone}
                 </span>
                 <a
                   href={phoneHref}
-                  className="font-editorial text-xl font-medium text-[var(--app-ink)] transition-colors hover:text-[var(--app-accent)] hover:underline [font-variant-numeric:tabular-nums] sm:text-[1.42rem]"
+                  className="font-editorial text-xl font-medium text-[#F4F1EA] transition-colors hover:text-[#F3DF87] hover:underline [font-variant-numeric:tabular-nums] sm:text-[1.42rem]"
                 >
                   {t.contact.phone}
                 </a>
@@ -493,15 +494,15 @@ function BottomSectionsComponent({
                   type="button"
                   onClick={() => handleCopy('phone', t.contact.phone)}
                   aria-label={`${t.contact.copyAction} ${t.contact.labelPhone}`}
-                  className="inline-flex min-h-[40px] w-fit items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-ink)] sm:min-h-[32px]"
+                  className="inline-flex min-h-[40px] w-fit items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm text-white/70 transition-colors hover:bg-white/10 hover:text-[#F3DF87] sm:min-h-[32px]"
                 >
                   {copiedField === 'phone' ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-[var(--app-accent)]" aria-hidden />
-                      <span className="text-[var(--app-accent)]">{t.contact.copiedAction}</span>
+                      <Check className="h-3.5 w-3.5 text-[#F3DF87]" aria-hidden />
+                      <span className="text-[#F3DF87]">{t.contact.copiedAction}</span>
                     </>
                   ) : copyErrorField === 'phone' ? (
-                    <span className="text-[#9E3B33]">{isZh ? '複製失敗' : 'Copy failed'}</span>
+                    <span className="text-[#F29C94]">{isZh ? '複製失敗' : 'Copy failed'}</span>
                   ) : (
                     <>
                       <Copy className="h-3.5 w-3.5" aria-hidden />
@@ -511,31 +512,31 @@ function BottomSectionsComponent({
                 </button>
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-[var(--app-accent)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/row:scale-x-100"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-[#F3DF87] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/row:scale-x-100"
                 />
               </div>
 
               {/* 列 3：傳真 */}
-              <div className="group/row relative -mx-2 grid grid-cols-1 items-baseline gap-2 rounded-sm px-2 py-5 transition-colors hover:bg-[var(--app-surface-card)]/45 sm:grid-cols-[112px_1fr_auto] sm:gap-4">
-                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--app-muted)]">
+              <div className="group/row relative -mx-2 grid grid-cols-1 items-baseline gap-2 rounded-sm px-2 py-5 transition-colors hover:bg-white/[0.05] sm:grid-cols-[112px_1fr_auto] sm:gap-4">
+                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-white/65">
                   {t.contact.labelFax}
                 </span>
-                <span className="font-mono text-base text-[var(--app-ink)] [font-variant-numeric:tabular-nums] sm:text-lg">
+                <span className="font-mono text-base text-[#F4F1EA] [font-variant-numeric:tabular-nums] sm:text-lg">
                   {t.contact.fax}
                 </span>
                 <button
                   type="button"
                   onClick={() => handleCopy('fax', t.contact.fax)}
                   aria-label={`${t.contact.copyAction} ${t.contact.labelFax}`}
-                  className="inline-flex min-h-[40px] w-fit items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-ink)] sm:min-h-[32px]"
+                  className="inline-flex min-h-[40px] w-fit items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm text-white/70 transition-colors hover:bg-white/10 hover:text-[#F3DF87] sm:min-h-[32px]"
                 >
                   {copiedField === 'fax' ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-[var(--app-accent)]" aria-hidden />
-                      <span className="text-[var(--app-accent)]">{t.contact.copiedAction}</span>
+                      <Check className="h-3.5 w-3.5 text-[#F3DF87]" aria-hidden />
+                      <span className="text-[#F3DF87]">{t.contact.copiedAction}</span>
                     </>
                   ) : copyErrorField === 'fax' ? (
-                    <span className="text-[#9E3B33]">{isZh ? '複製失敗' : 'Copy failed'}</span>
+                    <span className="text-[#F29C94]">{isZh ? '複製失敗' : 'Copy failed'}</span>
                   ) : (
                     <>
                       <Copy className="h-3.5 w-3.5" aria-hidden />
@@ -545,13 +546,13 @@ function BottomSectionsComponent({
                 </button>
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-[var(--app-accent)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/row:scale-x-100"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-[#F3DF87] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/row:scale-x-100"
                 />
               </div>
 
               {/* 列 4：國際學術檔案連結（純文字底線排印，零膠囊標籤框） */}
-              <div className="group/row relative -mx-2 grid grid-cols-1 items-baseline gap-2 rounded-sm px-2 py-5 transition-colors hover:bg-[var(--app-surface-card)]/45 sm:grid-cols-[112px_1fr] sm:gap-4">
-                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--app-muted)]">
+              <div className="group/row relative -mx-2 grid grid-cols-1 items-baseline gap-2 rounded-sm px-2 py-5 transition-colors hover:bg-white/[0.05] sm:grid-cols-[112px_1fr] sm:gap-4">
+                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-white/65">
                   {isZh ? '學術檔案' : 'Profiles'}
                 </span>
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5">
@@ -561,22 +562,22 @@ function BottomSectionsComponent({
                       href={profile.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[40px] items-center gap-1 text-sm font-medium text-[var(--app-ink)] underline decoration-[var(--app-rule)] underline-offset-4 transition-colors hover:text-[var(--app-accent)] hover:decoration-[var(--app-accent)] sm:text-base"
+                      className="inline-flex min-h-[40px] items-center gap-1 text-sm font-medium text-[#F4F1EA] underline decoration-white/30 underline-offset-4 transition-colors hover:text-[#F3DF87] hover:decoration-[#F3DF87] sm:text-base"
                     >
                       <span>{profile.label}</span>
-                      <ExternalLink className="h-3.5 w-3.5 text-[var(--app-muted)]" aria-hidden />
+                      <ExternalLink className="h-3.5 w-3.5 text-white/60" aria-hidden />
                     </a>
                   ))}
                 </div>
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-[var(--app-accent)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/row:scale-x-100"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-[#F3DF87] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/row:scale-x-100"
                 />
               </div>
             </div>
           </div>
 
-          <footer className="mt-16 border-t border-[var(--app-rule)] pb-12 pt-6 text-sm text-[var(--app-muted)] sm:text-[15px]">
+          <footer className="mt-16 border-t border-white/15 pb-12 pt-6 text-sm text-white/65 sm:text-[15px]">
             <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <p>
@@ -593,7 +594,7 @@ function BottomSectionsComponent({
                       key={nav.id}
                       href={`#${nav.id}`}
                       onClick={(e) => handleFooterJump(e, nav.id)}
-                      className="text-[var(--app-muted)] transition-colors hover:text-[var(--app-ink)]"
+                      className="text-white/65 transition-colors hover:text-[#F3DF87]"
                     >
                       {isZh ? nav.zh : nav.en}
                     </a>
@@ -611,7 +612,7 @@ function BottomSectionsComponent({
                           ? `寄信聯絡陳奕廷 (${DEVELOPER_EMAIL})`
                           : `Email Yiting Chen (${DEVELOPER_EMAIL})`
                       }
-                      className="font-medium text-[var(--app-ink)] underline decoration-[var(--app-rule)] underline-offset-4 transition-colors hover:text-[var(--app-accent)] hover:decoration-[var(--app-ink)]"
+                      className="font-medium text-[#F4F1EA] underline decoration-white/30 underline-offset-4 transition-colors hover:text-[#F3DF87] hover:decoration-[#F3DF87]"
                     >
                       {isZh ? '陳奕廷' : 'Yiting Chen'}
                     </a>
@@ -633,17 +634,17 @@ function BottomSectionsComponent({
                         ? `複製陳奕廷信箱 ${DEVELOPER_EMAIL}`
                         : `Copy Yiting Chen's email ${DEVELOPER_EMAIL}`
                     }
-                    className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-md p-1 text-[var(--app-muted)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-ink)]"
+                    className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-md p-1 text-white/70 transition-colors hover:bg-white/10 hover:text-[#F3DF87]"
                   >
                     {isDevEmailCopied ? (
                       <>
-                        <Check className="h-4 w-4 text-[var(--app-accent)]" aria-hidden />
-                        <span className="text-sm text-[var(--app-accent)]">
+                        <Check className="h-4 w-4 text-[#F3DF87]" aria-hidden />
+                        <span className="text-sm text-[#F3DF87]">
                           {isZh ? '已複製' : 'Copied'}
                         </span>
                       </>
                     ) : isDevEmailErr ? (
-                      <span className="text-xs text-[#9E3B33]">
+                      <span className="text-xs text-[#F29C94]">
                         {isZh ? '失敗' : 'Err'}
                       </span>
                     ) : (
@@ -652,14 +653,14 @@ function BottomSectionsComponent({
                   </button>
                 </span>
 
-                <span aria-hidden="true" className="text-[var(--app-rule)]">
+                <span aria-hidden="true" className="text-white/25">
                   ·
                 </span>
 
                 <a
                   href="#top"
                   onClick={handleBackToTop}
-                  className="inline-flex min-h-[40px] items-center rounded-md px-3 py-1 text-[var(--app-ink)] transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-accent)]"
+                  className="inline-flex min-h-[40px] items-center rounded-md px-3 py-1 text-[#F4F1EA] transition-colors hover:bg-white/10 hover:text-[#F3DF87]"
                 >
                   {isZh ? '回到頂部 ↑' : 'Back to top ↑'}
                 </a>

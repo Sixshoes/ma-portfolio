@@ -3,6 +3,10 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  compress: true,
+  experimental: {
+    optimizePackageImports: ['lucide-react', 'motion'],
+  },
   typescript: {
     ignoreBuildErrors: false,
   },
@@ -33,6 +37,24 @@ const nextConfig: NextConfig = {
       { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
     ];
     return [
+      {
+        source: '/certificates/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=604800, s-maxage=2592000, stale-while-revalidate=2592000',
+          },
+        ],
+      },
+      {
+        source: '/:all*(webp|avif|jpg|jpeg|png|svg|ico)',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000',
+          },
+        ],
+      },
       {
         source: '/admin/:path*',
         headers: [

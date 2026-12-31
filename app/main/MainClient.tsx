@@ -8,7 +8,6 @@ import { vcardData } from '@/lib/impactData';
 import { extractDoiIdentifier, type Publication } from '@/lib/publications';
 import { DEFAULT_CHALKBOARDS, type ChalkboardItem } from '@/lib/chalkboards';
 import { Navbar } from '@/app/components/Navbar';
-import { CommandPalette } from '@/app/components/CommandPalette';
 import { ErrorBoundary } from '@/app/components/ErrorBoundary';
 import { HeroStatsResearchSection } from './sections/HeroStatsResearchSection';
 import { useRenderProfiler } from './sections/useRenderProfiler';
@@ -17,13 +16,18 @@ import { useLiteVisuals } from '@/hooks/use-lite-visuals';
 import { usePublications } from '@/hooks/usePublications';
 import { getPreferredScrollBehavior, isAnyModalOpen } from '@/lib/clientUtils';
 
+const CommandPalette = dynamic(
+  () => import('@/app/components/CommandPalette').then((mod) => mod.CommandPalette),
+  { ssr: false },
+);
+
 const PublicationsSection = dynamic(
   () => import('./sections/PublicationsSection').then((mod) => mod.PublicationsSection),
   {
     loading: () => (
       <section
         id="publications"
-        className="mx-auto min-h-[280px] max-w-6xl scroll-mt-16 px-6 py-16"
+        className="min-h-[280px] scroll-mt-16 bg-[var(--band-pubs-bg)]"
         aria-busy="true"
       />
     ),
@@ -33,7 +37,7 @@ const AboutSection = dynamic(
   () => import('./sections/AboutSection').then((mod) => mod.AboutSection),
   {
     loading: () => (
-      <section id="about" className="min-h-[320px] scroll-mt-16 bg-[var(--app-bg-warm)]" />
+      <section id="about" className="min-h-[320px] scroll-mt-16 bg-[var(--band-about-right)]" />
     ),
   },
 );
@@ -42,8 +46,8 @@ const BottomSections = dynamic(
   {
     loading: () => (
       <>
-        <section id="impact" className="min-h-[320px] scroll-mt-16 bg-[var(--app-bg)]" />
-        <section id="contact" className="min-h-[240px] scroll-mt-16 bg-[var(--app-bg-alt)]" />
+        <section id="impact" className="min-h-[320px] scroll-mt-16 bg-[var(--band-impact-bg)]" />
+        <section id="contact" className="min-h-[240px] scroll-mt-16 bg-[var(--band-contact-bg)]" />
       </>
     ),
   },
@@ -68,6 +72,7 @@ export function MainClient({
   const t = dict[lang];
 
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+  const [hasOpenedPalette, setHasOpenedPalette] = useState(false);
   const [filterJumpSeq, setFilterJumpSeq] = useState(0);
   const chalkboards =
     initialChalkboards && initialChalkboards.length > 0
@@ -117,6 +122,7 @@ export function MainClient({
         setIsPaletteOpen((prev) => {
           if (prev) return false;
           if (isAnyModalOpen()) return false;
+          setHasOpenedPalette(true);
           return true;
         });
       }
@@ -196,6 +202,7 @@ export function MainClient({
   );
 
   const handleOpenCommandPalette = useCallback(() => {
+    setHasOpenedPalette(true);
     setIsPaletteOpen(true);
   }, []);
 
@@ -230,15 +237,17 @@ export function MainClient({
         onOpenCommandPalette={handleOpenCommandPalette}
       />
 
-      <CommandPalette
-        open={isPaletteOpen}
-        onClose={handleCloseCommandPalette}
-        publications={allPublications}
-        navText={t.nav}
-        onSelectPublication={handlePaletteSelectPublication}
-        onNavigateSection={scrollToElement}
-        onDownloadVCard={handleDownloadVCard}
-      />
+      {hasOpenedPalette || isPaletteOpen ? (
+        <CommandPalette
+          open={isPaletteOpen}
+          onClose={handleCloseCommandPalette}
+          publications={allPublications}
+          navText={t.nav}
+          onSelectPublication={handlePaletteSelectPublication}
+          onNavigateSection={scrollToElement}
+          onDownloadVCard={handleDownloadVCard}
+        />
+      ) : null}
 
       <main id="main-content" tabIndex={-1} className="outline-none">
         <HeroStatsResearchSection
