@@ -45,26 +45,51 @@ function renderChronoRow(text: string, key: number) {
     return (
       <div
         key={key}
-        className="flex flex-col gap-1 border-b border-[var(--app-rule)]/70 px-3 py-4 transition-colors duration-150 last:border-b-0 hover:bg-[var(--app-hover)]/60 sm:flex-row sm:items-baseline sm:gap-5"
+        className="group/cv relative flex flex-col gap-1 border-b border-[var(--app-rule)]/70 px-3 py-4 transition-colors duration-150 last:border-b-0 hover:bg-[var(--app-hover)]/55 sm:flex-row sm:items-baseline sm:gap-5"
       >
-        <span className="font-mono text-sm leading-snug text-[var(--app-muted)] [font-variant-numeric:tabular-nums] sm:w-48 sm:shrink-0">
+        <span className="font-mono text-sm leading-snug text-[var(--app-muted)] transition-colors duration-200 [font-variant-numeric:tabular-nums] group-hover/cv:text-[var(--app-accent)] sm:w-48 sm:shrink-0">
           {period}
         </span>
-        <span className="flex-1 text-base leading-relaxed text-[var(--app-ink)]">
+        <span className="flex-1 text-base leading-relaxed text-[var(--app-ink)] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/cv:translate-x-0.5">
           {main}
         </span>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-[var(--app-accent)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/cv:scale-x-100"
+        />
       </div>
     );
   }
   return (
     <div
       key={key}
-      className="border-b border-[var(--app-rule)]/70 px-3 py-4 text-base leading-relaxed text-[var(--app-ink)] last:border-b-0 hover:bg-[var(--app-hover)]/60"
+      className="group/cv relative border-b border-[var(--app-rule)]/70 px-3 py-4 text-base leading-relaxed text-[var(--app-ink)] transition-colors last:border-b-0 hover:bg-[var(--app-hover)]/55"
     >
-      {main}
+      <span className="block transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/cv:translate-x-0.5">
+        {main}
+      </span>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-[var(--app-accent)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/cv:scale-x-100"
+      />
     </div>
   );
 }
+
+const CAREER_MILESTONES: Array<{
+  year: string;
+  labelZh: string;
+  labelEn: string;
+  targetTab: AboutTab;
+  accent?: boolean;
+}> = [
+  { year: '1988', labelZh: '淡江大學物理學士', labelEn: 'B.Sc., Tamkang Univ.', targetTab: 'roles' },
+  { year: '1995', labelZh: '英國華威大學碩士', labelEn: 'M.Sc., Univ. of Warwick', targetTab: 'roles' },
+  { year: '1998', labelZh: '英國諾丁翰大學博士', labelEn: 'Ph.D., Univ. of Nottingham', targetTab: 'roles' },
+  { year: '1999', labelZh: '國立東華大學物理系', labelEn: 'Joined NDHU Physics', targetTab: 'admin' },
+  { year: '2021', labelZh: '東華特聘教授暨副校長', labelEn: 'NDHU Dist. Prof. & VP', targetTab: 'admin', accent: true },
+  { year: '2025', labelZh: '佛光大學副校長暨講座教授', labelEn: 'VP & Chair Prof., FGU', targetTab: 'roles', accent: true },
+];
 
 function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
   useRenderProfiler('AboutSection');
@@ -73,7 +98,7 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
   const [aboutUrlHydrated, setAboutUrlHydrated] = useState(false);
   const [isExpandedAdmin, setIsExpandedAdmin] = useState(false);
   const [isExpandedService, setIsExpandedService] = useState(false);
-  const [portraitError, setPortraitError] = useState(false);
+  const [portraitStage, setPortraitStage] = useState<'hd' | 'avatar' | 'fallback'>('hd');
   const portraitImgRef = useRef<HTMLImageElement>(null);
   const panelWrapRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<Record<AboutTab, HTMLButtonElement | null>>({
@@ -108,8 +133,18 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
   useEffect(() => {
     const img = portraitImgRef.current;
     if (img && img.complete && img.naturalWidth === 0) {
-      setPortraitError(true);
+      setPortraitStage((prev) => (prev === 'hd' ? 'avatar' : 'fallback'));
     }
+  }, [portraitStage]);
+
+  const handleMilestoneClick = useCallback((targetTab: AboutTab) => {
+    setTab(targetTab);
+    window.requestAnimationFrame(() => {
+      panelWrapRef.current?.scrollIntoView({
+        behavior: getPreferredScrollBehavior(),
+        block: 'start',
+      });
+    });
   }, []);
 
   const handleViewAllAwards = useCallback(() => {
@@ -124,7 +159,8 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
 
   const isZh = lang === 'zh';
   const tablistLabel = isZh ? '學術履歷分類' : 'Resume categories';
-  const highlightedHonors = aboutText.awards.slice(0, 6);
+  const featureHonors = aboutText.awards.slice(0, 2);
+  const fellowshipHonors = aboutText.awards.slice(2, 6);
 
   const handleTabKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLButtonElement>, currentId: AboutTab) => {
@@ -171,8 +207,14 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
       </svg>
 
       <div className="relative z-10 mx-auto max-w-6xl px-6">
-        <div className="pb-4">
-          <h2 className={uiTokens.sectionTitle}>
+        <div className="relative pb-4">
+          <span
+            aria-hidden="true"
+            className="font-editorial pointer-events-none absolute -left-1 -top-5 z-0 select-none whitespace-nowrap text-5xl font-bold tracking-[0.06em] text-[var(--app-ink)]/[0.045] dark:text-[var(--app-ink)]/[0.065] sm:text-6xl lg:text-[4.25rem]"
+          >
+            CURRICULUM VITAE
+          </span>
+          <h2 className={`${uiTokens.sectionTitle} relative z-10`}>
             {lang === 'en'
               ? `${aboutText.title} ${aboutText.subtitle}`
               : `${aboutText.title}${aboutText.subtitle}`}
@@ -180,10 +222,48 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
         </div>
         <InkRule thick className="mb-8" />
 
-        {/* 頂部三欄細線重點榮譽總帳（瑞士網格線分隔，零浮動圖示卡片） */}
-        {highlightedHonors.length > 0 ? (
-          <div className="mb-12">
-            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        {/* 互動式 1988–2025 學術職涯軸線（點擊節點直達對應履歷分頁） */}
+        <div className="relative mb-12">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-[7px] hidden h-px bg-[var(--app-rule)] lg:block"
+          />
+          <div className="grid grid-cols-2 gap-x-5 gap-y-5 sm:grid-cols-3 lg:grid-cols-6 lg:gap-4">
+            {CAREER_MILESTONES.map((m) => (
+              <button
+                key={m.year}
+                type="button"
+                onClick={() => handleMilestoneClick(m.targetTab)}
+                className="group/ms relative flex flex-col items-start text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]"
+              >
+                <span
+                  className={`relative z-10 mb-3 flex h-[15px] w-[15px] items-center justify-center rounded-full border transition-transform duration-300 group-hover/ms:scale-125 ${
+                    m.accent
+                      ? 'border-[#C88A2B] bg-[var(--app-bg-warm)]'
+                      : 'border-[var(--app-accent)]/70 bg-[var(--app-bg-warm)]'
+                  }`}
+                >
+                  <span
+                    className={`h-[5px] w-[5px] rounded-full transition-colors ${
+                      m.accent ? 'bg-[#C88A2B]' : 'bg-[var(--app-accent)]'
+                    }`}
+                  />
+                </span>
+                <span className="font-mono text-sm font-semibold text-[var(--app-ink)] transition-colors [font-variant-numeric:tabular-nums] group-hover/ms:text-[var(--app-accent)]">
+                  {m.year}
+                </span>
+                <span className="mt-1 text-xs leading-snug text-[var(--app-muted)] transition-colors group-hover/ms:text-[var(--app-ink)] sm:text-[13px]">
+                  {isZh ? m.labelZh : m.labelEn}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* 不對稱榮譽策展：雙幅深墨綠重點展板 ＋ 四欄細線院士條列 */}
+        {featureHonors.length > 0 ? (
+          <div className="mb-14">
+            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
               <span className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[#8A560B] dark:text-[#F3DF87]">
                 {isZh ? '重點國際榮譽與院士頭銜' : 'FEATURED HONORS & FELLOWSHIPS'}
               </span>
@@ -196,76 +276,133 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
               </button>
             </div>
 
-            <div className="group/honors grid grid-cols-1 gap-x-9 border-t border-[var(--app-rule)]/75 sm:grid-cols-2 lg:grid-cols-3">
-              {highlightedHonors.map((honor, idx) => {
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              {featureHonors.map((honor, idx) => {
                 const { main, period } = splitTitleAndDate(honor);
+                const glowColor = idx === 0 ? 'rgba(243,223,135,0.13)' : 'rgba(127,179,213,0.13)';
                 return (
                   <motion.div
                     key={idx}
-                    initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                    initial={reduceMotion ? false : { opacity: 0, y: 10 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, margin: '-40px' }}
                     transition={{
-                      duration: reduceMotion ? 0 : 0.36,
-                      delay: reduceMotion ? 0 : idx * 0.035,
+                      duration: reduceMotion ? 0 : 0.42,
+                      delay: reduceMotion ? 0 : idx * 0.06,
                       ease: EDITORIAL_EASE,
                     }}
-                    className="group/item relative flex flex-col justify-between gap-2.5 border-b border-[var(--app-rule)]/70 py-5 transition-opacity duration-300 group-hover/honors:opacity-55 hover:!opacity-100"
+                    className="group/feat relative flex min-h-[172px] flex-col justify-start overflow-hidden rounded-2xl bg-[#16231E] p-6 text-[#F4F1EA] ring-1 ring-[#2C473C]/70 transition-colors duration-300 hover:ring-[#F3DF87]/55 sm:p-7"
                   >
-                    <div className="flex items-baseline justify-between gap-2 [font-variant-numeric:tabular-nums]">
-                      <span className="font-editorial text-sm font-semibold text-[#8A560B] transition-colors group-hover/item:text-[#B47A1E] dark:text-[#F3DF87]">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 opacity-60 transition-opacity duration-500 group-hover/feat:opacity-100"
+                      style={{
+                        background: `radial-gradient(ellipse 65% 70% at 92% 15%, ${glowColor}, transparent 70%)`,
+                      }}
+                    />
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 120 120"
+                      className="pointer-events-none absolute -bottom-8 -right-8 h-32 w-32 text-[#F3DF87] opacity-[0.09] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/feat:rotate-12"
+                    >
+                      <circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="3 5" />
+                      <circle cx="60" cy="60" r="30" fill="none" stroke="currentColor" strokeWidth="0.9" />
+                    </svg>
+
+                    <div className="relative z-10 flex items-baseline justify-between gap-3">
+                      <span className="font-editorial text-3xl font-semibold text-[#F3DF87] [font-variant-numeric:tabular-nums] sm:text-4xl">
                         {String(idx + 1).padStart(2, '0')}
                       </span>
                       {period ? (
-                        <span className="font-mono text-xs text-[var(--app-muted)]">{period}</span>
+                        <span className="font-mono text-xs font-medium tracking-[0.08em] text-[#A7C4B8] [font-variant-numeric:tabular-nums]">
+                          {period}
+                        </span>
                       ) : null}
                     </div>
-                    <p className="text-base font-medium leading-snug text-[var(--app-ink)]">
+                    <p className="font-editorial relative z-10 mt-6 text-xl font-medium leading-snug text-[#F4F1EA] sm:text-[1.32rem]">
                       {main}
                     </p>
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-[#C88A2B] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/item:scale-x-100"
-                    />
                   </motion.div>
                 );
               })}
             </div>
+
+            {fellowshipHonors.length > 0 ? (
+              <div className="group/honors mt-6 grid grid-cols-1 gap-x-7 border-t border-[var(--app-rule)]/75 sm:grid-cols-2 lg:grid-cols-4">
+                {fellowshipHonors.map((honor, rawIdx) => {
+                  const idx = rawIdx + 2;
+                  const { main, period } = splitTitleAndDate(honor);
+                  return (
+                    <motion.div
+                      key={idx}
+                      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, margin: '-40px' }}
+                      transition={{
+                        duration: reduceMotion ? 0 : 0.36,
+                        delay: reduceMotion ? 0 : rawIdx * 0.04,
+                        ease: EDITORIAL_EASE,
+                      }}
+                      className="group/item relative flex flex-col justify-between gap-2.5 border-b border-[var(--app-rule)]/70 py-5 transition-opacity duration-300 group-hover/honors:opacity-55 hover:!opacity-100"
+                    >
+                      <div className="flex items-baseline justify-between gap-2 [font-variant-numeric:tabular-nums]">
+                        <span className="font-editorial text-sm font-semibold text-[#8A560B] transition-colors group-hover/item:text-[#B47A1E] dark:text-[#F3DF87]">
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        {period ? (
+                          <span className="font-mono text-xs text-[var(--app-muted)]">{period}</span>
+                        ) : null}
+                      </div>
+                      <p className="text-[15px] font-medium leading-snug text-[var(--app-ink)]">
+                        {main}
+                      </p>
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-[#C88A2B] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/item:scale-x-100"
+                      />
+                    </motion.div>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
         ) : null}
 
         <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-14">
-          {/* 左側黏性開放式個人檔案欄：雙層裱紙肖像 ＋ 真實學術座標 ＋ 細線分頁軌 */}
+          {/* 左側黏性畫廊肖像與個人檔案欄 */}
           <div className="lg:sticky lg:top-24 lg:col-span-4">
-            <div className="flex items-start gap-4">
-              <div className="group/portrait relative shrink-0">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-start lg:flex-col">
+              <div className="group/portrait relative h-48 w-48 shrink-0 sm:h-52 sm:w-52 lg:h-auto lg:w-full lg:max-w-[260px] lg:aspect-square">
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 translate-x-1.5 translate-y-1.5 rounded-xl border border-[#C88A2B]/40 bg-[#C88A2B]/10 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/portrait:translate-x-2.5 group-hover/portrait:translate-y-2.5"
+                  className="pointer-events-none absolute inset-0 translate-x-2 translate-y-2 rounded-2xl border border-[#C88A2B]/45 bg-[#C88A2B]/10 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/portrait:translate-x-3 group-hover/portrait:translate-y-3"
                 />
-                <div className="relative z-10 h-24 w-20 overflow-hidden rounded-xl border border-[var(--app-rule)]/70 bg-[var(--portrait-mat)]">
-                  {portraitError ? (
-                    <div className="font-editorial flex h-full w-full items-center justify-center text-lg font-semibold text-[var(--app-muted)]">
+                <div className="relative z-10 h-full w-full overflow-hidden rounded-2xl border border-[var(--app-rule)]/70 bg-[var(--portrait-mat)]">
+                  {portraitStage === 'fallback' ? (
+                    <div className="font-editorial flex h-full w-full items-center justify-center text-3xl font-semibold text-[var(--app-muted)]">
                       YRM
                     </div>
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       ref={portraitImgRef}
-                      src="/profile-avatar.webp"
+                      src={portraitStage === 'hd' ? '/profile-portrait.webp' : '/profile-avatar.webp'}
                       alt={isZh ? '馬遠榮副校長肖像照' : 'Portrait of Prof. Yuan-Ron Ma'}
-                      width={80}
-                      height={96}
+                      width={260}
+                      height={260}
                       loading="lazy"
-                      onError={() => setPortraitError(true)}
-                      className="h-full w-full scale-110 object-cover object-[50%_18%] mix-blend-multiply contrast-[1.04] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/portrait:scale-[1.15] dark:brightness-[0.95]"
+                      onError={() =>
+                        setPortraitStage((prev) => (prev === 'hd' ? 'avatar' : 'fallback'))
+                      }
+                      className="h-full w-full object-cover object-top mix-blend-multiply contrast-[1.04] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/portrait:scale-[1.035] dark:brightness-[0.95]"
                     />
                   )}
                 </div>
               </div>
-              <div className="min-w-0 pt-0.5">
-                <h3 className="font-editorial text-xl font-semibold text-[var(--app-ink)]">
-                  {isZh ? '馬遠榮 副校長' : 'Prof. Yuan-Ron Ma · Vice President'}
+
+              <div className="min-w-0 flex-1">
+                <h3 className="font-editorial text-2xl font-semibold text-[var(--app-ink)]">
+                  {isZh ? '馬遠榮 副校長' : 'Prof. Yuan-Ron Ma'}
                 </h3>
                 <p className="mt-1 text-sm text-[var(--app-muted)]">
                   {isZh ? '佛光大學 · 國立東華大學' : 'Fo Guang University · NDHU'}
@@ -273,33 +410,33 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                 <span className="mt-1.5 block font-mono text-xs text-[var(--app-accent)]">
                   {aboutText.leadership}
                 </span>
-              </div>
-            </div>
 
-            <p className="mt-5 text-base leading-[1.82] text-[var(--app-body)]">
-              {aboutText.leadershipDesc}
-            </p>
+                <p className="mt-4 text-base leading-[1.82] text-[var(--app-body)]">
+                  {aboutText.leadershipDesc}
+                </p>
 
-            {/* 精要真實學術座標摘要 */}
-            <div className="mt-5 grid grid-cols-2 gap-4 border-t border-[var(--app-rule)]/65 pt-4 text-xs">
-              <div>
-                <div className="font-medium text-[var(--app-ink)]">
-                  {isZh ? '英國諾丁漢大學' : 'Univ. of Nottingham'}
-                </div>
-                <div className="mt-0.5 text-[var(--app-muted)]">
-                  {isZh ? '物理暨天文學博士' : 'Ph.D. Physics & Astronomy'}
-                </div>
-              </div>
-              <div>
-                <div className="font-medium text-[var(--app-ink)] [font-variant-numeric:tabular-nums]">
-                  {isZh
-                    ? `${aboutText.admin.length} 項行政職務`
-                    : `${aboutText.admin.length} Admin Roles`}
-                </div>
-                <div className="mt-0.5 text-[var(--app-muted)] [font-variant-numeric:tabular-nums]">
-                  {isZh
-                    ? `${aboutText.awards.length} 項學術榮譽`
-                    : `${aboutText.awards.length} Honors & Awards`}
+                {/* 精要真實學術座標摘要 */}
+                <div className="mt-5 grid grid-cols-2 gap-4 border-t border-[var(--app-rule)]/65 pt-4 text-xs">
+                  <div>
+                    <div className="font-medium text-[var(--app-ink)]">
+                      {isZh ? '英國諾丁翰大學' : 'Univ. of Nottingham'}
+                    </div>
+                    <div className="mt-0.5 text-[var(--app-muted)]">
+                      {isZh ? '物理暨天文學博士' : 'Ph.D. Physics & Astronomy'}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="font-medium text-[var(--app-ink)] [font-variant-numeric:tabular-nums]">
+                      {isZh
+                        ? `${aboutText.admin.length} 項行政職務`
+                        : `${aboutText.admin.length} Admin Roles`}
+                    </div>
+                    <div className="mt-0.5 text-[var(--app-muted)] [font-variant-numeric:tabular-nums]">
+                      {isZh
+                        ? `${aboutText.awards.length} 項學術榮譽`
+                        : `${aboutText.awards.length} Honors & Awards`}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -484,17 +621,21 @@ function AboutSectionComponent({ aboutText, lang }: AboutSectionProps) {
                       return (
                         <div
                           key={`feat-${idx}`}
-                          className="flex flex-col gap-1 border-b border-[var(--app-rule)]/70 px-3 py-4 transition-colors duration-150 last:border-b-0 hover:bg-[var(--app-hover)]/60 sm:flex-row sm:items-baseline sm:gap-5"
+                          className="group/cv relative flex flex-col gap-1 border-b border-[var(--app-rule)]/70 px-3 py-4 transition-colors duration-150 last:border-b-0 hover:bg-[var(--app-hover)]/55 sm:flex-row sm:items-baseline sm:gap-5"
                         >
-                          <span className="font-mono text-sm leading-snug text-[var(--app-muted)] [font-variant-numeric:tabular-nums] sm:w-48 sm:shrink-0">
+                          <span className="font-mono text-sm leading-snug text-[var(--app-muted)] transition-colors duration-200 [font-variant-numeric:tabular-nums] group-hover/cv:text-[var(--app-accent)] sm:w-48 sm:shrink-0">
                             {period ?? '—'}
                           </span>
-                          <span className="flex flex-1 flex-wrap items-baseline gap-2 text-base leading-relaxed text-[var(--app-ink)]">
+                          <span className="flex flex-1 flex-wrap items-baseline gap-2 text-base leading-relaxed text-[var(--app-ink)] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/cv:translate-x-0.5">
                             <span>{main}</span>
                             <span className="rounded-md border border-[#C88A2B]/40 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#8A560B] dark:border-[#F3DF87]/35 dark:text-[#F3DF87]">
                               {isZh ? '精選' : 'Featured'}
                             </span>
                           </span>
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-[#C88A2B] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/cv:scale-x-100"
+                          />
                         </div>
                       );
                     })}

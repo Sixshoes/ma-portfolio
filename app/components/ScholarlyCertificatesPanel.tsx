@@ -61,7 +61,7 @@ function ScholarlyCertificatesPanelComponent({
 
   return (
     <LayoutGroup id="scholarly-certificates-gallery">
-      <div id="scholarly-certificates" className="mb-14 scroll-mt-24">
+      <div id="scholarly-certificates" className="mb-14 scroll-mt-28">
         <div className="mb-6 flex flex-col items-start justify-between gap-3 md:flex-row md:items-end">
           <div className="max-w-4xl">
             <div className="flex flex-wrap items-center gap-3">
@@ -137,7 +137,7 @@ function ScholarlyCertificatesPanelComponent({
                     </p>
                   </div>
 
-                  {/* 官方證書原圖框：柔和圓角相紙裱框，完整呈現 842:595 比例不裁切 */}
+                  {/* 官方證書深墨綠展櫃裱框：營造博物館級襯底層次，完整呈現 842:595 比例不裁切 */}
                   <div
                     role={imgFailed ? undefined : 'button'}
                     tabIndex={imgFailed ? undefined : 0}
@@ -149,11 +149,11 @@ function ScholarlyCertificatesPanelComponent({
                         openCertificateLightbox(cert);
                       }
                     }}
-                    className={`group relative overflow-hidden rounded-xl border border-[var(--app-rule)]/65 bg-[var(--app-figure-mat)] p-3 transition-colors hover:border-[#C88A2B]/80 focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] ${
+                    className={`group relative overflow-hidden rounded-xl bg-[#16231E] p-3.5 ring-1 ring-[#F3DF87]/20 transition-colors hover:ring-[#F3DF87]/55 focus-visible:outline-2 focus-visible:outline-[var(--app-accent)] sm:p-4 ${
                       imgFailed ? '' : 'cursor-zoom-in'
                     }`}
                   >
-                    <div className="relative aspect-[842/595] w-full overflow-hidden rounded-lg bg-[var(--app-figure-mat)]">
+                    <div className="relative aspect-[842/595] w-full overflow-hidden rounded-lg bg-[var(--app-figure-mat)] p-1">
                       {imgFailed ? (
                         <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-4 text-center text-sm text-[var(--app-muted)]">
                           <ShieldCheck className="h-6 w-6 text-[#C88A2B]" aria-hidden />
@@ -183,21 +183,21 @@ function ScholarlyCertificatesPanelComponent({
                     </div>
 
                     {!imgFailed ? (
-                      <span className="pointer-events-none absolute bottom-4 right-4 z-10 inline-flex items-center gap-1 rounded-lg border border-[#1A1205]/15 bg-[#152820]/90 px-2.5 py-1 text-[11px] font-medium text-[#F4F1EA] backdrop-blur-sm transition-colors group-hover:bg-[#D99B32] group-hover:text-[#1A1205]">
+                      <span className="pointer-events-none absolute bottom-5 right-5 z-10 inline-flex items-center gap-1 rounded-lg border border-[#F3DF87]/35 bg-[#152820]/95 px-2.5 py-1 text-[11px] font-medium text-[#F4F1EA] backdrop-blur-sm transition-colors group-hover:bg-[#D99B32] group-hover:text-[#1A1205]">
                         <ZoomIn className="h-3 w-3" aria-hidden />
                         {labels.inspectCert}
                       </span>
                     ) : null}
                   </div>
 
-                  {/* 四欄開放式水平細線量化指標（保留橫向節奏，去除垂直格線牢籠） */}
-                  <div className="grid grid-cols-2 gap-y-4 border-y border-[var(--app-rule)]/65 py-3.5 sm:grid-cols-4 sm:gap-x-4">
+                  {/* 四欄開放式水平細線量化指標（放大襯線讀數，保留清晰橫線） */}
+                  <div className="grid grid-cols-2 gap-y-4 border-y border-[var(--app-rule)]/65 py-4 sm:grid-cols-4 sm:gap-x-4">
                     {cert.metrics.map((metric) => (
                       <div key={metric.labelEn} className="min-w-0">
                         <div className="text-xs leading-snug text-[var(--app-muted)]">
                           {isZh ? metric.labelZh : metric.labelEn}
                         </div>
-                        <div className="font-editorial mt-1 text-lg font-semibold leading-tight text-[var(--app-ink)] [font-variant-numeric:tabular-nums]">
+                        <div className="font-editorial mt-1 text-xl font-semibold leading-tight text-[var(--app-ink)] [font-variant-numeric:tabular-nums] sm:text-[1.35rem]">
                           {metric.value}
                         </div>
                       </div>

@@ -89,6 +89,14 @@ function BottomSectionsComponent({
     }
   }, []);
 
+  const handleFooterJump = useCallback((e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    const target = document.getElementById(id);
+    if (!target) return;
+    e.preventDefault();
+    target.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'start' });
+    window.history.replaceState(null, '', `#${id}`);
+  }, []);
+
   useEffect(() => {
     if (!copiedField && !copyErrorField) return;
     const timer = window.setTimeout(() => {
@@ -157,8 +165,14 @@ function BottomSectionsComponent({
         </svg>
 
         <div className="relative z-10 mx-auto max-w-6xl px-6">
-          <div className="pb-4">
-            <div className="flex flex-col items-start justify-between gap-3 md:flex-row md:items-end">
+          <div className="relative pb-4">
+            <span
+              aria-hidden="true"
+              className="font-editorial pointer-events-none absolute -left-1 -top-5 z-0 select-none whitespace-nowrap text-5xl font-bold tracking-[0.06em] text-[var(--app-ink)]/[0.045] dark:text-[var(--app-ink)]/[0.065] sm:text-6xl lg:text-[4.25rem]"
+            >
+              GLOBAL IMPACT
+            </span>
+            <div className="relative z-10 flex flex-col items-start justify-between gap-3 md:flex-row md:items-end">
               <h2 className={uiTokens.sectionTitle}>
                 {lang === 'en'
                   ? `${t.impact.title} ${t.impact.subtitle}`
@@ -168,13 +182,41 @@ function BottomSectionsComponent({
                 {t.impact.source}
               </p>
             </div>
-            <p className="mt-2.5 text-sm leading-relaxed text-[var(--app-muted)]">
+            <p className="relative z-10 mt-2.5 text-sm leading-relaxed text-[var(--app-muted)]">
               {isZh
                 ? `口徑說明：首頁總覽採 Scopus 即時清單，H-Index ${hIndexValue}；官方證書區採 Scholarly Index 2026 版本 OpenAlex 資料庫統計至 2025/12/31，生涯著作 ${certWorks} 篇、H-Index ${certHIndex}；下方雙校排名採 AD Scientific Index Google Scholar 基準，東華 ${impactData.ndhu.hIndex.total}、佛大 ${impactData.fgu.hIndex.total}。`
                 : `Database methodology: overview metrics use live Scopus records (H-Index ${hIndexValue}); verified certificates follow Scholarly Index 2026 OpenAlex data through Dec 31, 2025 (${certWorks} works, H-Index ${certHIndex}); institutional emblems below use AD Scientific Index Google Scholar baselines (NDHU ${impactData.ndhu.hIndex.total}, FGU ${impactData.fgu.hIndex.total}).`}
             </p>
           </div>
-          <InkRule thick className="mb-10" />
+          <InkRule thick className="mb-8" />
+
+          {/* 三欄國際影響力關鍵頭條帶（源自官方驗證與雙校排名數據） */}
+          <div className="mb-12 grid grid-cols-1 divide-y divide-[var(--app-rule)]/60 border-b border-[var(--app-rule)]/75 pb-6 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:pb-8">
+            <div className="py-4 sm:py-0 sm:pr-6">
+              <div className="font-editorial text-3xl font-semibold tracking-tight text-[var(--app-ink)] sm:text-4xl">
+                Top 1%
+              </div>
+              <p className="mt-1.5 text-sm text-[var(--app-muted)]">
+                {isZh ? '材料科學全球頂尖學者 · Scholarly Index 2026' : 'Materials Science · Scholarly Index 2026'}
+              </p>
+            </div>
+            <div className="py-4 sm:px-6 sm:py-0">
+              <div className="font-editorial text-3xl font-semibold tracking-tight text-[var(--app-ink)] [font-variant-numeric:tabular-nums] sm:text-4xl">
+                #145 · TW #1
+              </div>
+              <p className="mt-1.5 text-sm text-[var(--app-muted)]">
+                {isZh ? '過渡金屬氧化物奈米材料 · 全球排名與台灣第 1' : 'Transition Metal Oxide Nanomaterials'}
+              </p>
+            </div>
+            <div className="py-4 sm:pl-6 sm:py-0">
+              <div className="font-editorial text-3xl font-semibold tracking-tight text-[var(--app-ink)] sm:text-4xl">
+                {isZh ? '東華 #1 · 佛光 #2' : 'NDHU #1 · FGU #2'}
+              </div>
+              <p className="mt-1.5 text-sm text-[var(--app-muted)]">
+                {isZh ? 'AD Scientific Index 雙校全校排名' : 'AD Scientific Index University Ranks'}
+              </p>
+            </div>
+          </div>
 
           {/* Scholarly Index 2026 官方簽署驗證證書雙展櫃 */}
           <ScholarlyCertificatesPanel lang={lang} labels={t.impact} />
@@ -191,8 +233,19 @@ function BottomSectionsComponent({
 
           <div
             ref={impactGridRef}
-            className="grid grid-cols-1 overflow-hidden rounded-2xl bg-[#16231E] text-[#F4F1EA] ring-1 ring-[#2C473C]/55 lg:grid-cols-2 lg:divide-x lg:divide-[#2B4339]/55"
+            className="relative grid grid-cols-1 overflow-hidden rounded-2xl bg-[#16231E] text-[#F4F1EA] ring-1 ring-[#2C473C]/55 lg:grid-cols-2 lg:divide-x lg:divide-[#2B4339]/55"
           >
+            {/* 角落極淡六角晶格網紋，呼應首屏光學晶格語彙 */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 220 180"
+              className="pointer-events-none absolute -bottom-6 -right-4 h-44 w-56 text-[#F3DF87] opacity-[0.08]"
+            >
+              <polygon points="60,20 100,43 100,89 60,112 20,89 20,43" fill="none" stroke="currentColor" strokeWidth="1" />
+              <polygon points="140,20 180,43 180,89 140,112 100,89 100,43" fill="none" stroke="currentColor" strokeWidth="1" />
+              <polygon points="100,89 140,112 140,158 100,181 60,158 60,112" fill="none" stroke="currentColor" strokeWidth="1" />
+            </svg>
+
             {institutions.map((inst, idx) => (
               <motion.div
                 key={inst.key}
@@ -203,9 +256,17 @@ function BottomSectionsComponent({
                   delay: reduceMotion ? 0 : idx * 0.04,
                   ease: EDITORIAL_EASE,
                 }}
-                className={`p-6 sm:p-8 ${idx > 0 ? 'border-t border-[#2B4339]/55 lg:border-t-0' : ''}`}
+                className={`group/inst relative p-6 sm:p-8 ${idx > 0 ? 'border-t border-[#2B4339]/55 lg:border-t-0' : ''}`}
               >
-                <div className="mb-6 flex flex-col items-start gap-2.5 border-b border-[#2B4339]/65 pb-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                {/* 懸停柔和機構主題色暈光 */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover/inst:opacity-100"
+                  style={{
+                    background: `radial-gradient(ellipse 65% 65% at 25% 55%, ${inst.gaugeColor}18, transparent 70%)`,
+                  }}
+                />
+                <div className="relative z-10 mb-6 flex flex-col items-start gap-2.5 border-b border-[#2B4339]/65 pb-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
                   <div>
                     <h3 className="font-editorial text-xl font-semibold text-[#F4F1EA] sm:text-2xl">
                       {inst.name}
@@ -223,7 +284,7 @@ function BottomSectionsComponent({
                 </div>
 
                 {/* 圓弧排名徽章 ＋ 無框細線機構指標規格表 */}
-                <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center">
+                <div className="relative z-10 flex flex-col items-center gap-6 sm:flex-row sm:items-center">
                   <RadialRankGauge
                     universityRank={inst.metrics.uniRank}
                     ratio={inst.ratio}
@@ -301,34 +362,53 @@ function BottomSectionsComponent({
           <InkRule thick />
 
           <div className="grid grid-cols-1 gap-10 pt-10 lg:grid-cols-12 lg:gap-12">
-            {/* 左 5 欄：標題、雙校區所屬機構、旋轉學術印記章與電子名片按鈕 */}
-            <div className="lg:col-span-5">
-              <div className="flex items-start justify-between gap-4">
+            {/* 左 5 欄：版本級大標、邀請語、雙校座標表、旋轉學術印記章與電子名片按鈕 */}
+            <div className="relative lg:col-span-5">
+              <span
+                aria-hidden="true"
+                className="font-editorial pointer-events-none absolute -left-1 -top-5 z-0 select-none whitespace-nowrap text-4xl font-bold tracking-[0.04em] text-[var(--app-ink)]/[0.04] dark:text-[var(--app-ink)]/[0.06] sm:text-5xl lg:text-[2.95rem]"
+              >
+                CORRESPONDENCE
+              </span>
+
+              <div className="relative z-10 flex items-start justify-between gap-4">
                 <div>
-                  <h2 className={uiTokens.sectionTitle}>
+                  <h2 className="font-editorial text-4xl font-semibold leading-[1.12] tracking-[-0.025em] text-[var(--app-ink)] sm:text-5xl">
                     {lang === 'en'
                       ? `${t.contact.title} ${t.contact.subtitle}`
                       : `${t.contact.title}${t.contact.subtitle}`}
                   </h2>
-
-                  <div className="mt-5 space-y-1.5 text-sm leading-relaxed text-[var(--app-body)] sm:text-base">
-                    <p>
-                      {isZh
-                        ? '佛光大學 · 宜蘭礁溪'
-                        : 'Fo Guang University · Jiaoxi, Yilan'}
-                    </p>
-                    <p>
-                      {isZh
-                        ? '國立東華大學物理學系 · 花蓮壽豐'
-                        : 'Dept. of Physics, NDHU · Shoufeng, Hualien'}
-                    </p>
-                  </div>
+                  <p className="mt-4 max-w-sm text-sm leading-relaxed text-[var(--app-body)] sm:text-[15px]">
+                    {isZh
+                      ? '歡迎學術研究合作、國際講學邀約，以及博士後與研究生指導洽詢。'
+                      : 'Open to international research collaborations, keynote lectures, and graduate supervision inquiries.'}
+                  </p>
                 </div>
 
-                <ColophonSeal className="hidden sm:inline-flex" />
+                <ColophonSeal className="hidden h-[112px] w-[112px] sm:inline-flex" />
               </div>
 
-              <div className="mt-7">
+              {/* 雙校區實地經緯座標細線條列 */}
+              <div className="relative z-10 mt-6 divide-y divide-[var(--app-rule)]/65 border-y border-[var(--app-rule)]/65 text-sm">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
+                  <span className="font-medium text-[var(--app-ink)]">
+                    {isZh ? '佛光大學 · 宜蘭礁溪' : 'Fo Guang Univ. · Yilan'}
+                  </span>
+                  <span className="font-mono text-[11px] text-[var(--app-muted)] [font-variant-numeric:tabular-nums]">
+                    24.81°N · 121.72°E
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
+                  <span className="font-medium text-[var(--app-ink)]">
+                    {isZh ? '國立東華大學物理系 · 花蓮壽豐' : 'NDHU Physics · Hualien'}
+                  </span>
+                  <span className="font-mono text-[11px] text-[var(--app-muted)] [font-variant-numeric:tabular-nums]">
+                    23.90°N · 121.54°E
+                  </span>
+                </div>
+              </div>
+
+              <div className="relative z-10 mt-7">
                 <MagneticWrapper strength={4}>
                   <button
                     type="button"
@@ -354,10 +434,10 @@ function BottomSectionsComponent({
               </div>
             </div>
 
-            {/* 右 7 欄：四列細線分隔通訊帳本（懸停墨線展開動畫，零空洞白卡） */}
+            {/* 右 7 欄：四列細線分隔通訊帳本（懸停墨線展開與柔背景回饋，零空洞白卡） */}
             <div className="divide-y divide-[var(--app-rule)]/75 border-y border-[var(--app-rule)]/75 lg:col-span-7">
               {/* 列 1：電子郵件 */}
-              <div className="group/row relative grid grid-cols-1 items-baseline gap-2 py-4 sm:grid-cols-[112px_1fr_auto] sm:gap-4">
+              <div className="group/row relative -mx-2 grid grid-cols-1 items-baseline gap-2 rounded-sm px-2 py-5 transition-colors hover:bg-[var(--app-surface-card)]/45 sm:grid-cols-[112px_1fr_auto] sm:gap-4">
                 <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--app-muted)]">
                   {t.contact.labelEmail}
                 </span>
@@ -366,7 +446,7 @@ function BottomSectionsComponent({
                     <a
                       key={val}
                       href={`mailto:${val}`}
-                      className="font-editorial break-words text-xl font-medium text-[var(--app-ink)] transition-colors hover:text-[var(--app-accent)] hover:underline sm:text-[1.35rem]"
+                      className="font-editorial break-words text-xl font-medium text-[var(--app-ink)] transition-colors hover:text-[var(--app-accent)] hover:underline sm:text-[1.42rem]"
                     >
                       {val}
                     </a>
@@ -399,13 +479,13 @@ function BottomSectionsComponent({
               </div>
 
               {/* 列 2：電話 */}
-              <div className="group/row relative grid grid-cols-1 items-baseline gap-2 py-4 sm:grid-cols-[112px_1fr_auto] sm:gap-4">
+              <div className="group/row relative -mx-2 grid grid-cols-1 items-baseline gap-2 rounded-sm px-2 py-5 transition-colors hover:bg-[var(--app-surface-card)]/45 sm:grid-cols-[112px_1fr_auto] sm:gap-4">
                 <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--app-muted)]">
                   {t.contact.labelPhone}
                 </span>
                 <a
                   href={phoneHref}
-                  className="font-editorial text-xl font-medium text-[var(--app-ink)] transition-colors hover:text-[var(--app-accent)] hover:underline [font-variant-numeric:tabular-nums] sm:text-[1.35rem]"
+                  className="font-editorial text-xl font-medium text-[var(--app-ink)] transition-colors hover:text-[var(--app-accent)] hover:underline [font-variant-numeric:tabular-nums] sm:text-[1.42rem]"
                 >
                   {t.contact.phone}
                 </a>
@@ -436,7 +516,7 @@ function BottomSectionsComponent({
               </div>
 
               {/* 列 3：傳真 */}
-              <div className="group/row relative grid grid-cols-1 items-baseline gap-2 py-4 sm:grid-cols-[112px_1fr_auto] sm:gap-4">
+              <div className="group/row relative -mx-2 grid grid-cols-1 items-baseline gap-2 rounded-sm px-2 py-5 transition-colors hover:bg-[var(--app-surface-card)]/45 sm:grid-cols-[112px_1fr_auto] sm:gap-4">
                 <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--app-muted)]">
                   {t.contact.labelFax}
                 </span>
@@ -470,7 +550,7 @@ function BottomSectionsComponent({
               </div>
 
               {/* 列 4：國際學術檔案連結（純文字底線排印，零膠囊標籤框） */}
-              <div className="group/row relative grid grid-cols-1 items-baseline gap-2 py-4 sm:grid-cols-[112px_1fr] sm:gap-4">
+              <div className="group/row relative -mx-2 grid grid-cols-1 items-baseline gap-2 rounded-sm px-2 py-5 transition-colors hover:bg-[var(--app-surface-card)]/45 sm:grid-cols-[112px_1fr] sm:gap-4">
                 <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--app-muted)]">
                   {isZh ? '學術檔案' : 'Profiles'}
                 </span>
@@ -496,11 +576,30 @@ function BottomSectionsComponent({
             </div>
           </div>
 
-          <footer className="mt-16 border-t border-[var(--app-rule)] pb-12 pt-6 text-base text-[var(--app-muted)]">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-              <p>
-                {t.contact.footer.replace(/\{year\}/g, String(serverYear))}
-              </p>
+          <footer className="mt-16 border-t border-[var(--app-rule)] pb-12 pt-6 text-sm text-[var(--app-muted)] sm:text-[15px]">
+            <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <p>
+                  {t.contact.footer.replace(/\{year\}/g, String(serverYear))}
+                </p>
+                <div className="hidden items-center gap-x-3.5 text-sm md:flex">
+                  {[
+                    { id: 'research', zh: '研究領域', en: 'Research' },
+                    { id: 'publications', zh: '發表著作', en: 'Publications' },
+                    { id: 'about', zh: '學術歷程', en: 'Journey' },
+                    { id: 'impact', zh: '學術影響力', en: 'Impact' },
+                  ].map((nav) => (
+                    <a
+                      key={nav.id}
+                      href={`#${nav.id}`}
+                      onClick={(e) => handleFooterJump(e, nav.id)}
+                      className="text-[var(--app-muted)] transition-colors hover:text-[var(--app-ink)]"
+                    >
+                      {isZh ? nav.zh : nav.en}
+                    </a>
+                  ))}
+                </div>
+              </div>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <span className="inline-flex items-center gap-1.5">
                   <span>
